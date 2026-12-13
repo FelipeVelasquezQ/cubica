@@ -1,0 +1,68 @@
+# Measurement criteria
+
+Measurement criteria are contract decisions: how a quantity is paid, not what the drawing shows.
+Each assembly in `data/library.json` declares the criteria that affect it; a project package
+answers them under `criteria`, and the default applies when it does not. The answers used are
+listed in the *Measurement criteria* sheet of the workbook.
+
+| Code | Question | Options | Default | Used by |
+|---|---|---|---|---|
+| `MC_BACKFILL_SOURCE` | Is backfill done with site material or with imported material? | `site_material`, `imported_material` | `imported_material` | STR-BEAM-GRD, STR-FTG-ISO |
+| `MC_BEAM_DEDUCTS_SLAB` | Is the slab thickness deducted from the beam depth? | `yes`, `no` | `yes` | STR-BEAM-SUS |
+| `MC_BLINDING` | Is blinding measured by area or by volume? | `m2`, `m3` | `m2` | STR-FTG-ISO |
+| `MC_BULKING` | Bulking factor for haul-off of surplus | `1.00`, `1.20`, `1.25`, `1.30` | `1.00` | MEP-PIPE-TRN, STR-BEAM-GRD, STR-FTG-ISO |
+| `MC_CEILING_VOIDS` | Are ceiling voids deducted? | `yes`, `no` | `yes` | ARC-CLG-SUS |
+| `MC_COLUMN_HEIGHT` | Is column height measured clear between slabs or floor to floor? | `clear`, `floor_to_floor` | `clear` | STR-COL-RECT |
+| `MC_DEDUCT_VOIDS` | Are slab voids deducted? | `yes`, `no` | `yes` | STR-SLAB-JST, STR-SLAB-SOG |
+| `MC_EXC_OVERBREAK` | Is excavation paid with working overbreak? | `theoretical_profile`, `with_overbreak` | `theoretical_profile` | STR-FTG-ISO |
+| `MC_FLOOR_WASTE` | Is tile waste included in the quantity or in the cost item? | `in_quantity`, `in_cost_item` | `in_quantity` | ARC-FLR-TIL |
+| `MC_FORMWORK_ITEM` | Is formwork paid as a separate item or included in the concrete cost item? | `separate_item`, `included_in_cost_item` | `included_in_cost_item` | STR-BEAM-GRD, STR-BEAM-SUS, STR-COL-RECT, STR-FTG-ISO, STR-SLAB-JST, STR-WALL-SHR |
+| `MC_GRADE_BEAM_LENGTH` | Is the grade beam measured centre to centre or deducting footings? | `centre_to_centre`, `deduct_footings` | `centre_to_centre` | STR-BEAM-GRD |
+| `MC_OPENING_DEDUCTION` | From what area are openings deducted? | `no_deduction`, `0.50`, `2.00` | `2.00` | ARC-WALL-MAS, ARC-WALL-PVP |
+| `MC_PVP_FINISH` | Is the surface finish included in the wall? | `included`, `separate_item` | `included` | ARC-WALL-PVP |
+| `MC_REBAR_GROUPED` | Is reinforcing steel measured per element or as a single global item? | `per_element`, `global` | `global` | STR-BEAM-GRD, STR-BEAM-SUS, STR-COL-RECT, STR-FTG-ISO, STR-SLAB-JST, STR-SLAB-SOG, STR-WALL-SHR |
+| `MC_RENDER_MEASUREMENT` | Is render measured by projection or by actual developed area? | `projected`, `developed` | `projected` | ARC-WALL-MAS |
+| `MC_ROOF_AREA` | Is the roof measured on projection or as developed area? | `projected`, `developed` | `developed` | ROOF-FIN-SHT |
+| `MC_SHORING` | Is trench shoring paid? | `yes`, `no` | `no` | MEP-PIPE-TRN |
+| `MC_SKIM_COAT` | Is skim coat applied before painting? | `yes`, `no` | `yes` | ARC-FIN-PNT |
+| `MC_STEEL_MINOR_PARTS` | Plates, gussets and minor parts | `0.05`, `0.08`, `0.10` | `0.05` | STR-ROOF-STL |
+| `MC_STEEL_WASTE` | Fabrication waste | `0.03`, `0.05`, `0.07` | `0.05` | STR-ROOF-STL |
+| `MC_TIE_COLUMNS` | Are tie columns deducted from the masonry area? | `yes`, `no` | `yes` | ARC-WALL-MAS |
+| `MC_VOID_FORMER` | Is the void former paid as a separate item? | `yes`, `no` | `no` | STR-SLAB-JST |
+
+## Quick take-off: concepts and assemblies
+
+In the GUI, each recognised concept is computed with one library assembly. Values that are not
+on the plan come from the assumptions below; the user confirms or changes them before computing,
+and every line item that uses one is marked as assumed.
+
+| Concept | Assembly | Measured on the plan | Assumptions |
+|---|---|---|---|
+| footing | `STR-FTG-ISO` | area | `footing_depth`, `pedestal_section`, `pedestal_height`, `excavation_depth` |
+| beam | `STR-BEAM-GRD` | length | `grade_beam_section`, `excavation_depth` |
+| slab | `STR-SLAB-SOG` | area | `slab_thickness` |
+| wall | `ARC-WALL-MAS` | length | `wall_height`, `wall_thickness` |
+| floor | `ARC-FLR-TIL` | area | - |
+| ceiling | `ARC-CLG-SUS` | area | - |
+| purlin | `STR-ROOF-STL` | length | - |
+
+Pedestals, columns, steel profiles, trusses, rebar and MEP devices are counted or measured
+directly (by count, length or profile weight) without an assembly.
+
+## Default assumptions
+
+| Key | Value | Unit | Source |
+|---|---|---|---|
+| `footing_depth` | 0.35 | m | usual depth for 1.20 to 2.00 m footings |
+| `excavation_depth` | 1.0 | m | usual founding depth for shallow foundations |
+| `blinding_thickness` | 0.05 | m | standard lean-concrete blinding |
+| `pedestal_height` | 0.85 | m | usual pedestal height |
+| `pedestal_section` | 0.45 | m | follows the column section |
+| `grade_beam_section` | 0.35 | m | usual grade beam section |
+| `column_height` | 3.6 | m | usual floor-to-floor height |
+| `slab_thickness` | 0.1 | m | 10 cm slab on steel deck |
+| `wall_height` | 2.8 | m | usual clear height |
+| `wall_thickness` | 0.15 | m | usual block masonry partition |
+| `purlin_spacing` | 1.1 | m | usual purlin spacing |
+| `waste` | 0.05 | - | fabrication waste |
+| `pipe_fittings` | 0.2 | - | fittings over pipe length |
