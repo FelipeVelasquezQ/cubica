@@ -12,12 +12,10 @@ import pytest
 
 from cubica.domain.takeoff import build_line_items, consolidate
 from cubica.infrastructure.dxf.extraction import read_drawing
-from cubica.infrastructure.excel.workbooks import (
-    write_project_workbook,
-    write_quick_takeoff_workbook,
-)
+from cubica.infrastructure.excel.workbooks import write_project_workbook
+from cubica.infrastructure.library_repository import load_library
 from cubica.services import classification, diagnosis, inventory
-from cubica.services.quantities import compute_project
+from cubica.services.quantities import compute_project, takeoff_from_line_items
 
 # --------------------------------------------------------------------------
 # Parametric engine (library + example project)
@@ -54,8 +52,9 @@ def test_engine_workbook(library, example_project, tmp_path, golden):
 
 
 def _quick_takeoff(path, learned=None, assumptions=None):
+    library = load_library()
     layers = classification.classify(read_drawing(path), learned or {})
-    items, warnings = build_line_items(layers, assumptions)
+    items, warnings = build_line_items(layers, library, assumptions)
     return layers, items, warnings, consolidate(items)
 
 
@@ -64,21 +63,34 @@ def test_quick_takeoff_synthetic(synthetic_plan, golden):
     golden(
         "quick_takeoff_synthetic",
         {
-            "layers": [[c.entities, c.length, c.confidence] for c in layers],
-            "items": [[i.quantity, i.unit, len(i.assumptions)] for i in items],
+            "layers": [
+                [c.layer, c.entities, c.length, c.area, c.pieces, c.confidence] for c in layers
+            ],
+            "items": [
+                [i.layer, i.cost_code, i.description, i.quantity, i.unit, len(i.assumptions)]
+                for i in items
+            ],
             "consolidated": [[c.quantity, c.unit] for c in consolidated],
-            "warnings": len(warnings),
+            "warnings": warnings,
         },
     )
 
 
-def test_quick_takeoff_workbook(synthetic_plan, tmp_path):
-    _, _, warnings, consolidated = _quick_takeoff(synthetic_plan)
+def test_quick_takeoff_workbook(synthetic_plan, library, tmp_path):
+    _, items, warnings, _ = _quick_takeoff(synthetic_plan)
+    takeoff = takeoff_from_line_items(items, library, {"name": "test"})
     out = tmp_path / "quick.xlsx"
-    assert write_quick_takeoff_workbook(consolidated, warnings, {}, out, project="test") == len(
-        consolidated
-    )
-    assert openpyxl.load_workbook(out).sheetnames[:2] == ["Quantities", "Assumptions"]
+    detail, consolidated = write_project_workbook(takeoff, out, {}, warnings)
+    assert detail == len(items)
+    assert consolidated == len(takeoff.items)
+    assert openpyxl.load_workbook(out).sheetnames == [
+        "Project",
+        "Quantities",
+        "Measurement criteria",
+        "Detail per element",
+        "Assumptions",
+        "Review",
+    ]
 
 
 def test_diagnosis_synthetic(synthetic_plan, golden):
@@ -111,7 +123,9 @@ def test_quick_takeoff_samples(sample_plans, golden):
     summary = {}
     for plan in sample_plans:
         layers, _items, warnings, consolidated = _quick_takeoff(plan)
+        units = read_drawing(plan).units
         summary[plan.stem] = {
+            "units": [units.declared, units.name],
             "layers": len(layers),
             "items": sorted(round(c.quantity, 2) for c in consolidated),
             "warnings": len(warnings),

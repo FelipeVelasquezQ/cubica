@@ -7,6 +7,7 @@ import threading
 import time
 import tkinter as tk
 
+import openpyxl
 import pytest
 
 from cubica.domain.tables import ASSUMPTIONS
@@ -75,9 +76,34 @@ def test_analysis_and_quantities(app, synthetic_plan, tmp_path):
     assert "DECISIONS REQUIRED" in log and "CONSTRUCTION QUANTITIES" in log
     # the GUI applies the learned-layer memory, exactly like the services do
     layers = classify(read_drawing(synthetic_plan), load_learned_layers())
-    expected = consolidate(build_line_items(layers, app.assumptions)[0])
-    assert app._quantities == expected
+    items, _warnings = build_line_items(layers, app._library, app.assumptions)
+    assert app._quantities == consolidate(items)
     assert str(app.btn_export["state"]) == "normal"
+
+    out = tmp_path / "gui.xlsx"
+    assert app.write_workbook(out) == len(app._quantities) - _merged_by_cost_code(app)
+    sheets = openpyxl.load_workbook(out).sheetnames
+    assert sheets[:4] == ["Project", "Quantities", "Measurement criteria", "Detail per element"]
+    assert "Assumptions" in sheets
+
+
+def _merged_by_cost_code(app) -> int:
+    """Lines with the same cost code and unit are one item in the workbook."""
+    codes = [(q.cost_code, q.unit) for q in app._quantities if q.cost_code]
+    return len(codes) - len(set(codes))
+
+
+def test_layer_confirmation_dialog_lists_uncertain_layers(app, synthetic_plan):
+    app._add_plans([str(synthetic_plan)])
+    layers = classify(read_drawing(synthetic_plan), {})
+    uncertain = [layer for layer in layers if layer.confidence < 3]
+    app._layer_dialog(uncertain)
+    app.update()
+    dialogs = [w for w in app.winfo_children() if isinstance(w, tk.Toplevel)]
+    assert dialogs, "the dialog did not open"
+    combos = [w for w in dialogs[-1].winfo_children() if w.winfo_class() == "TCombobox"]
+    assert len(combos) == len({layer.layer for layer in uncertain})
+    dialogs[-1].destroy()
 
 
 def test_a_failing_worker_reenables_the_interface(app):

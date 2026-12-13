@@ -91,7 +91,8 @@ def _cmd_measure(args: argparse.Namespace) -> int:
     from cubica.interfaces.text_reports import measurement_report
     from cubica.services.measurement import measure
 
-    result = measure(read_drawing(args.plan), read_json(args.mapping))
+    decisions = read_json(args.decisions)["decisions"] if args.decisions else None
+    result = measure(read_drawing(args.plan), read_json(args.mapping), decisions)
     _print(measurement_report(result))
     write_json(args.output, result)
     _print(f"\n  Measurement saved to: {args.output}")
@@ -191,6 +192,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("plan", help="DXF plan")
     p.add_argument("mapping", help="layer mapping JSON")
     p.add_argument("output", nargs="?", default="measurement.json")
+    p.add_argument("-d", "--decisions", help="diagnosis JSON with an 'answer' per decision")
     p.set_defaults(func=_cmd_measure)
 
     p = sub.add_parser("link", help="turn a measurement into a project package")

@@ -5,6 +5,7 @@ Run with ``python -m cubica gui`` or the packaged ``Cubica.exe``.
 
 from __future__ import annotations
 
+import datetime
 import os
 import queue
 import subprocess
@@ -13,17 +14,19 @@ import threading
 import tkinter as tk
 import traceback
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from cubica import APP_NAME, APP_TAGLINE, __version__
-from cubica.domain.models import ConsolidatedLine, LayerClassification
+from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import build_line_items, consolidate, required_assumptions
+from cubica.domain.vocabulary import CONCEPT_PATTERNS, IGNORE_CONCEPT
 from cubica.infrastructure import dwg_converter
 from cubica.infrastructure.dxf.extraction import read_drawing
-from cubica.infrastructure.excel.workbooks import write_quick_takeoff_workbook
-from cubica.infrastructure.json_files import load_learned_layers
+from cubica.infrastructure.excel.workbooks import write_project_workbook
+from cubica.infrastructure.json_files import load_learned_layers, save_learned_layers
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.paths import library_path
 from cubica.interfaces import text_reports
@@ -48,6 +51,7 @@ from cubica.interfaces.gui.theme import (
     draw_logo,
 )
 from cubica.services import classification, diagnosis, inventory
+from cubica.services.quantities import takeoff_from_line_items
 
 UI_POLL_MS = 50
 WORKER_THREAD_NAME = "cubica-worker"
@@ -74,6 +78,8 @@ class CubicaApp(tk.Tk):
         self.plans: list[str] = []
         self.assumptions: dict[str, float] = {}
         self._quantities: list[ConsolidatedLine] = []
+        self._items: list[LineItem] = []
+        self._library: dict = {}
         self._classification: list[list[LayerClassification]] = []
         self._warnings: list[str] = []
         self.output_dir = str(Path.cwd())
@@ -216,6 +222,8 @@ class CubicaApp(tk.Tk):
             side, text="Pending decisions", command=lambda: self.run_analysis("diagnose")
         )
         self.btn_diagnose.pack(fill="x", padx=24, pady=(7, 0))
+        self.btn_confirm = ttk.Button(side, text="Confirm layers…", command=self.confirm_layers)
+        self.btn_confirm.pack(fill="x", padx=24, pady=(7, 0))
 
         section("QUANTITIES")
         self.btn_compute = ttk.Button(
@@ -288,7 +296,14 @@ class CubicaApp(tk.Tk):
 
     def _set_busy(self, busy: bool, status: str = "Ready") -> None:
         state = "disabled" if busy else "normal"
-        for button in (self.btn_inventory, self.btn_classify, self.btn_diagnose, self.btn_compute):
+        buttons = (
+            self.btn_inventory,
+            self.btn_classify,
+            self.btn_diagnose,
+            self.btn_confirm,
+            self.btn_compute,
+        )
+        for button in buttons:
             button.config(state=state)
         if busy:
             self.progress.pack(side="right", padx=26)
@@ -396,6 +411,7 @@ class CubicaApp(tk.Tk):
         self.assumptions.clear()
         self._classification = []
         self._quantities = []
+        self._items = []
         self.btn_export.config(state="disabled")
         self._set_status("Ready")
 
@@ -472,7 +488,8 @@ class CubicaApp(tk.Tk):
             return
         plans = list(self.plans)
 
-        def work() -> tuple[list[list[dict]], list[str]]:
+        def work() -> tuple[list[list[LayerClassification]], list[str]]:
+            self._library = load_library()
             learned = self._learned()
             classified = [classification.classify(read_drawing(p), learned) for p in plans]
             missing: list[str] = []
@@ -545,14 +562,17 @@ class CubicaApp(tk.Tk):
         dialog.geometry(f"+{x}+{self.winfo_rooty() + 140}")
 
     def _finish_compute(self) -> None:
-        items, warnings = [], []
+        items: list[LineItem] = []
+        warnings: list[str] = []
         for path, layers in zip(self.plans, self._classification, strict=False):
-            plan_items, plan_warnings = build_line_items(layers, self.assumptions)
-            items += plan_items
-            warnings += [f"{Path(path).name}: {w}" for w in plan_warnings]
+            name = Path(path).name
+            plan_items, plan_warnings = build_line_items(layers, self._library, self.assumptions)
+            items += [replace(item, plan=name) for item in plan_items]
+            warnings += [f"{name}: {w}" for w in plan_warnings]
+        self._items = items
         self._show_quantities(consolidate(items), warnings)
 
-    def _show_quantities(self, consolidated: list[dict], warnings: list[str]) -> None:
+    def _show_quantities(self, consolidated: list[ConsolidatedLine], warnings: list[str]) -> None:
         self._quantities = consolidated
         self._warnings = warnings
         if not consolidated:
@@ -560,8 +580,8 @@ class CubicaApp(tk.Tk):
             self._set_status("No quantities")
             return
         self._log("\n  CONSTRUCTION QUANTITIES\n", "title")
-        self._log(f"  {'DESCRIPTION':38s}{'UNIT':6s}{'QUANTITY':>14s}   ORIGIN\n")
-        self._log("  " + "-" * 86 + "\n")
+        self._log(f"  {'CODE':10s}{'DESCRIPTION':38s}{'UNIT':6s}{'QUANTITY':>14s}   ORIGIN\n")
+        self._log("  " + "-" * 96 + "\n")
         assumed = 0
         for item in consolidated:
             origin = (
@@ -570,7 +590,10 @@ class CubicaApp(tk.Tk):
                 else "uses " + ", ".join(item.assumptions)
             )
             assumed += bool(item.assumptions)
-            self._log(f"  {item.description[:37]:38s}{item.unit:6s}{item.quantity:14,.2f}   ")
+            self._log(
+                f"  {item.cost_code or '-':10s}{item.description[:37]:38s}{item.unit:6s}"
+                f"{item.quantity:14,.2f}   "
+            )
             self._log(origin + "\n", "warn" if item.assumptions else "faint")
         self._log("\n")
         if assumed:
@@ -587,6 +610,88 @@ class CubicaApp(tk.Tk):
             self._log("\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.btn_export.config(state="normal")
+
+    def confirm_layers(self) -> None:
+        """Ask what the uncertain layers are and remember the answers for future plans."""
+        if not self._require_plans():
+            return
+        plans = list(self.plans)
+
+        def work() -> list[LayerClassification]:
+            learned = self._learned()
+            layers = [
+                layer
+                for path in plans
+                for layer in classification.classify(read_drawing(path), learned)
+            ]
+            return [x for x in layers if x.confidence < classification.CONFIDENT_SCORE]
+
+        def done(uncertain: list[LayerClassification]) -> None:
+            self._set_busy(False)
+            if not uncertain:
+                messagebox.showinfo(APP_NAME, "Every layer was recognised with enough evidence.")
+                return
+            self._layer_dialog(uncertain)
+
+        self._run_in_background(work, done, "Reading the plans…")
+
+    def _layer_dialog(self, uncertain: list[LayerClassification]) -> None:
+        dialog = tk.Toplevel(self)
+        dialog.title("Confirm layers")
+        dialog.configure(bg=PAPER)
+        dialog.resizable(False, False)
+        dialog.transient(self)
+        dialog.grab_set()
+        ttk.Label(dialog, text="What do these layers represent?", font=TITLE).grid(
+            row=0, column=0, columnspan=3, sticky="w", padx=24, pady=(22, 4)
+        )
+        ttk.Label(
+            dialog,
+            text="Your answer is remembered: the next plan with these layers will not ask again.",
+            foreground=DIM,
+        ).grid(row=1, column=0, columnspan=3, sticky="w", padx=24, pady=(0, 16))
+        options = ["", *sorted(CONCEPT_PATTERNS), IGNORE_CONCEPT]
+        choices: dict[str, ttk.Combobox] = {}
+        seen: set[str] = set()
+        for layer in uncertain:
+            if layer.layer in seen:
+                continue
+            seen.add(layer.layer)
+            row = len(choices) + 2
+            ttk.Label(dialog, text=layer.layer[:34]).grid(
+                row=row, column=0, sticky="w", padx=(24, 12), pady=4
+            )
+            box = ttk.Combobox(dialog, values=options, state="readonly", width=20, font=BODY)
+            box.set(layer.concept or "")
+            box.grid(row=row, column=1, pady=4)
+            hint = f"{layer.behaviour}, {layer.entities} entities"
+            ttk.Label(dialog, text=hint, foreground=DIM, font=SMALL).grid(
+                row=row, column=2, sticky="w", padx=(12, 24)
+            )
+            choices[layer.layer] = box
+
+        def save() -> None:
+            decisions = {name: box.get() for name, box in choices.items() if box.get()}
+            dialog.destroy()
+            if not decisions:
+                return
+            try:
+                total = save_learned_layers(decisions)
+            except OSError as exc:
+                messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
+                return
+            self._classification = []
+            self._log(f"\n  {len(decisions)} layer decision(s) saved ({total} in memory).\n", "ok")
+            self._set_status("Layer memory updated - compute again")
+
+        buttons = ttk.Frame(dialog)
+        buttons.grid(
+            row=len(choices) + 2, column=0, columnspan=3, sticky="e", padx=24, pady=(20, 22)
+        )
+        ttk.Button(buttons, text="Cancel", style="Light.TButton", command=dialog.destroy).pack(
+            side="left", padx=(0, 8)
+        )
+        ttk.Button(buttons, text="Save", style="Action.TButton", command=save).pack(side="left")
 
     def assumptions_dialog(self) -> None:
         """Let the user change the values that do not come from the plan."""
@@ -644,19 +749,12 @@ class CubicaApp(tk.Tk):
         )
         if not target:
             return
-        name = Path(self.plans[0]).name if self.plans else ""
         try:
-            count = write_quick_takeoff_workbook(
-                self._quantities,
-                self._warnings,
-                self.assumptions,
-                target,
-                project=f"Taken from {name}",
-            )
+            count = self.write_workbook(target)
         except OSError as exc:
             messagebox.showerror(APP_NAME, f"The workbook could not be written:\n\n{exc}")
             return
-        self._log(f"\n  Table exported: {count} line items\n", "ok")
+        self._log(f"\n  Table exported: {count} consolidated items\n", "ok")
         self._log(f"    {target}\n\n", "faint")
         self._set_status("Table exported")
         if messagebox.askyesno(APP_NAME, "Table exported.\n\nOpen it now?"):
@@ -664,6 +762,18 @@ class CubicaApp(tk.Tk):
                 open_in_shell(target)
             except OSError as exc:
                 messagebox.showerror(APP_NAME, f"The workbook could not be opened:\n{exc}")
+
+    def write_workbook(self, target: str | Path) -> int:
+        """Write the computed take-off to ``target``; return the consolidated item count."""
+        project = {
+            "name": "Quantities taken from the plans",
+            "plans": ", ".join(Path(p).name for p in self.plans),
+            "date": datetime.date.today().isoformat(),
+        }
+        takeoff = takeoff_from_line_items(self._items, self._library, project)
+        values = {key: self.assumptions.get(key, a.value) for key, a in ASSUMPTIONS.items()}
+        _detail, count = write_project_workbook(takeoff, target, values, self._warnings)
+        return count
 
 
 def _parse_number(text: str, fallback: float) -> float:

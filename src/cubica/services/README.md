@@ -8,6 +8,6 @@ none of them prints or formats text for display.
 | `classification.py` | Work out what each drawing layer represents, with evidence and confidence. |
 | `diagnosis.py` | Detect situations that need a decision before measuring. |
 | `inventory.py` | What a plan package lets you quantify, deduce, or not determine. |
-| `measurement.py` | Measure the layers listed in a mapping file. |
+| `measurement.py` | Measure the layers listed in a mapping file, applying answered diagnosis decisions. |
 | `linking.py` | Turn a measurement into a project package for the engine. |
-| `quantities.py` | Compute a project package and consolidate it by cost code. |
+| `quantities.py` | Compute a project package, or wrap quick take-off line items, and consolidate by cost code. |

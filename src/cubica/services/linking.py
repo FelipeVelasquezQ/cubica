@@ -73,8 +73,11 @@ def build_package(
             parameters[target] = value
 
         # check against the assembly definition
+        # a parameter already reported as missing from the measurement is not listed twice
+        reported = {entry.split(" ", 1)[0] for entry in pending}
         for p in assembly.parameters:
-            if p.required and p.code not in parameters and p.default is None:
+            missing = p.required and p.code not in parameters and p.default is None
+            if missing and p.code not in reported:
                 pending.append(f"{p.code} - {p.name} ({p.unit})")
 
         element = {

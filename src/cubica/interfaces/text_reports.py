@@ -207,9 +207,9 @@ def quick_takeoff_report(consolidated: list[ConsolidatedLine], warnings: list[st
         )
     lines = [
         "  CONSTRUCTION QUANTITIES",
-        f"  {'DESCRIPTION':38s}{'UNIT':6s}{'QUANTITY':>14s}   ORIGIN",
+        f"  {'CODE':10s}{'DESCRIPTION':38s}{'UNIT':6s}{'QUANTITY':>14s}   ORIGIN",
     ]
-    lines.append("  " + "-" * 86)
+    lines.append("  " + "-" * 96)
     for item in consolidated:
         origin = (
             "measured on the plan"
@@ -217,7 +217,8 @@ def quick_takeoff_report(consolidated: list[ConsolidatedLine], warnings: list[st
             else "uses " + ", ".join(item.assumptions)
         )
         lines.append(
-            f"  {item.description[:37]:38s}{item.unit:6s}{item.quantity:14,.2f}   {origin}"
+            f"  {item.cost_code or '-':10s}{item.description[:37]:38s}{item.unit:6s}"
+            f"{item.quantity:14,.2f}   {origin}"
         )
     if warnings:
         lines += ["", f"  {len(warnings)} point(s) to review:"] + [f"    {w}" for w in warnings]

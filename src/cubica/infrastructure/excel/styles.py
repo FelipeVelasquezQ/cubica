@@ -37,6 +37,6 @@ class WorkbookStyle:
         ws.row_dimensions[row].height = 30
 
 
+MEASURED_ORIGINS = ("measured_on_plan", "measured")  # origins painted green: no assumption
 PROJECT_STYLE = WorkbookStyle("1F3864", "FFFF00", "D9E2F3", "808080", "1F3864", "C00000")
-QUICK_STYLE = WorkbookStyle("12203A", "FDF0D8", "E8EDF5", "A9B2C3", "12203A", "B3382C")
 MEASURED_FILL = PatternFill("solid", fgColor="E2EFDA")

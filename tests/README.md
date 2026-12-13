@@ -6,7 +6,8 @@ Run with `.venv\Scripts\python -m pytest -q`.
 |---|---|
 | `architecture/` | Layer rules enforced on the source code (imports, forbidden calls, READMEs). |
 | `regression/` | Golden-file tests that freeze the numbers CUBICA computes. |
-| `unit/` | Fast tests of single modules (formulas, geometry, reader). |
+| `unit/` | Fast tests of single modules (formulas, geometry, reader, units). |
+| `services/` | Use cases on purpose-built drawings: areas, units, take-off warnings, closed loops. |
 | `interfaces/` | CLI and GUI smoke tests. |
 | `fixtures/` | Generated test drawings. |
 

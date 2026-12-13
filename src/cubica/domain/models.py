@@ -10,12 +10,13 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from cubica.domain.engine import Criterion
+from cubica.domain.units import DrawingUnits
 
 Point = tuple[float, float]
 BBox = tuple[float, float, float, float]  # x_min, y_min, x_max, y_max
 
 # --------------------------------------------------------------------------
-# Drawing content (produced by infrastructure/dxf, in drawing units)
+# Drawing content (produced by infrastructure/dxf, already converted to metres)
 # --------------------------------------------------------------------------
 
 
@@ -26,7 +27,7 @@ class Shape:
     layer: str
     kind: str  # DXF type: LINE, LWPOLYLINE, POLYLINE, ARC, CIRCLE
     length: float  # closed polylines include their closing segment
-    open_length: float  # without the closing segment (still used by classification/inventory)
+    area: float  # enclosed area of closed polylines and circles, otherwise 0
     closed: bool
     vertices: int
     bbox: BBox | None
@@ -38,6 +39,11 @@ class BlockInsert:
     layer: str
     block: str
     position: Point | None
+    size: tuple[float, float] | None  # footprint (width, height) including the insert scale
+
+    @property
+    def footprint(self) -> float:
+        return self.size[0] * self.size[1] if self.size else 0.0
 
 
 @dataclass(frozen=True)
@@ -51,11 +57,20 @@ class Drawing:
     """Everything the services need from a DXF file."""
 
     path: str
+    units: DrawingUnits
     entities: list[Shape | BlockInsert]  # model-space order
     texts: list[TextNote]
-    block_sizes: dict[str, tuple[float, float]]  # width, height of each inserted block
     layer_names: list[str]  # layer table, including layers without geometry
     warnings: list[str] = field(default_factory=list)
+
+    @property
+    def block_sizes(self) -> dict[str, tuple[float, float]]:
+        """Footprint of each block, taken from its first insert that has geometry."""
+        sizes: dict[str, tuple[float, float]] = {}
+        for entity in self.entities:
+            if isinstance(entity, BlockInsert) and entity.size and entity.block not in sizes:
+                sizes[entity.block] = entity.size
+        return sizes
 
 
 # --------------------------------------------------------------------------
@@ -77,6 +92,8 @@ class LayerClassification:
     unit: str
     entities: int
     length: float
+    area: float  # closed outlines plus block footprints, m2
+    pieces: int  # closed outlines plus blocks with geometry (footings, slabs, rooms...)
     typical: float
     concept: str | None
     discipline: str | None
@@ -94,10 +111,14 @@ class LineItem:
     origin: str  # measured | measured + assumed
     assumptions: tuple[str, ...]
     formula: str
+    cost_code: str | None = None  # set when the item comes from a library assembly
+    assembly: str | None = None
+    plan: str = ""  # file the layer comes from
 
 
 @dataclass(frozen=True)
 class ConsolidatedLine:
+    cost_code: str | None
     description: str
     unit: str
     quantity: float

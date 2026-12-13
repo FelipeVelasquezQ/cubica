@@ -24,14 +24,14 @@ def _only_shape(doc):
 
 def test_line_length_and_bbox():
     s = _only_shape(_doc_with(lambda m: m.add_line((0, 0), (3, 4))))
-    assert (s.length, s.open_length, s.bbox, s.anchor) == (5.0, 5.0, (0, 0, 3, 4), (0, 0))
+    assert (s.length, s.area, s.bbox, s.anchor) == (5.0, 0.0, (0, 0, 3, 4), (0, 0))
 
 
 def test_closed_polyline_counts_the_closing_segment():
     s = _only_shape(
         _doc_with(lambda m: m.add_lwpolyline([(0, 0), (2, 0), (2, 1), (0, 1)], close=True))
     )
-    assert s.closed and s.length == 6.0 and s.open_length == 5.0 and s.vertices == 4
+    assert s.closed and s.length == 6.0 and s.area == 2.0 and s.vertices == 4
 
 
 def test_arc_and_circle():

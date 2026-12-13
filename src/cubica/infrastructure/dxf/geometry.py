@@ -1,15 +1,22 @@
-"""Geometry of DXF entities: the single implementation of lengths, bounding boxes and outlines.
+"""Geometry of DXF entities: the single implementation of lengths, areas, bounding boxes and
+outlines.
 
-Values are in drawing units. Entities without measurable geometry return ``0.0`` or ``None``.
+:func:`shape` works in drawing units; :func:`scaled` converts a shape to metres. Entities without
+measurable geometry return ``0.0`` or ``None``. Polyline bulges (arc segments) are measured as
+straight chords.
 """
 
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 from cubica.domain.models import BBox, Point, Shape
 
 MEASURABLE = ("LINE", "LWPOLYLINE", "POLYLINE", "ARC", "CIRCLE")
+
+# Entities that represent linear work (lengths are added up); circles are usually symbols.
+LINEAR = ("LINE", "LWPOLYLINE", "POLYLINE", "ARC")
 
 # An outline drawn with 4-5 vertices whose bounding box is this many times longer than wide is a
 # linear element drawn by its faces (a beam or purlin), not an area.
@@ -36,6 +43,18 @@ def path_length(points: list[Point], closed: bool) -> float:
     return length
 
 
+def polygon_area(points: list[Point]) -> float:
+    """Enclosed area of a vertex ring (shoelace formula); the ring closes implicitly."""
+    if len(points) < 3:
+        return 0.0
+    twice = sum(
+        points[i][0] * points[(i + 1) % len(points)][1]
+        - points[(i + 1) % len(points)][0] * points[i][1]
+        for i in range(len(points))
+    )
+    return abs(twice) / 2
+
+
 def bbox_of(points: list[Point]) -> BBox | None:
     if not points:
         return None
@@ -54,27 +73,54 @@ def shape(entity) -> Shape | None:
         a, b = entity.dxf.start, entity.dxf.end
         length = math.dist((a.x, a.y), (b.x, b.y))
         points = [(a.x, a.y), (b.x, b.y)]
-        return Shape(layer, kind, length, length, False, 2, bbox_of(points), points[0])
+        return Shape(layer, kind, length, 0.0, False, 2, bbox_of(points), points[0])
     if kind in ("ARC", "CIRCLE"):
         radius = entity.dxf.radius
-        if kind == "ARC":
-            length = abs(math.radians(entity.dxf.end_angle - entity.dxf.start_angle)) * radius
-        else:
-            length = 2 * math.pi * radius
         centre = (entity.dxf.center.x, entity.dxf.center.y)
-        return Shape(layer, kind, length, length, kind == "CIRCLE", 0, None, centre)
+        if kind == "ARC":
+            sweep = (entity.dxf.end_angle - entity.dxf.start_angle) % 360
+            length = math.radians(sweep) * radius
+            return Shape(layer, kind, length, 0.0, False, 0, None, centre)
+        x, y = centre
+        circle_box = (x - radius, y - radius, x + radius, y + radius)
+        area = math.pi * radius**2
+        return Shape(layer, kind, 2 * math.pi * radius, area, True, 0, circle_box, centre)
     points = vertices(entity)
     closed = bool(entity.closed if kind == "LWPOLYLINE" else entity.is_closed)
     return Shape(
         layer,
         kind,
         path_length(points, closed),
-        path_length(points, False),
+        polygon_area(points) if closed else 0.0,
         closed,
         len(points),
         bbox_of(points),
         points[0] if points else None,
     )
+
+
+def scaled(s: Shape, k: float) -> Shape:
+    """The same shape with coordinates multiplied by ``k`` (drawing units -> metres)."""
+    if k == 1.0:
+        return s
+    return replace(
+        s,
+        length=s.length * k,
+        area=s.area * k * k,
+        bbox=tuple(v * k for v in s.bbox) if s.bbox else None,
+        anchor=(s.anchor[0] * k, s.anchor[1] * k) if s.anchor else None,
+    )
+
+
+def insert_size(
+    definition: tuple[float, float], x_scale: float, y_scale: float, rotation: float
+) -> tuple[float, float]:
+    """Footprint of a block insert from its definition size, scale factors and rotation."""
+    width, height = definition[0] * abs(x_scale), definition[1] * abs(y_scale)
+    quarter_turns = round(rotation / 90) % 2
+    if quarter_turns and abs(rotation - round(rotation / 90) * 90) < 1:
+        width, height = height, width
+    return width, height
 
 
 def is_elongated_outline(s: Shape) -> bool:

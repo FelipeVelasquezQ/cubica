@@ -23,8 +23,9 @@ Two entry points share the same services:
 2. **Never drop or zero a line item without a visible warning.** Empty layers, failing formulas,
    unknown profile weights and unrecognised layers all produce warnings that reach the user.
 3. **Internal length unit is the metre.** Every DXF is opened through
-   `infrastructure/dxf/reader.py`, which resolves the drawing scale (header `$INSUNITS` checked
-   against the drawing extents, because headers are often wrong) and exposes it to the services.
+   `infrastructure/dxf/extraction.read_drawing`, which resolves the drawing scale
+   (`domain/units.py`: header `$INSUNITS` checked against the drawing extents, because headers
+   are often wrong), converts every coordinate to metres and warns when it had to infer the scale.
 4. **Measurement criteria come from the contract, never from the drawing.**
 5. **Editable data lives outside the code** (`data/`), and next to the executable when packaged.
    Always resolve data paths through `infrastructure/paths.py`.
@@ -105,9 +106,11 @@ the search).
 |---|---|
 | `src/cubica/domain/engine.py` | Parametric assemblies: parameters, criteria, chained quantities, catalogs |
 | `src/cubica/domain/formulas.py` | Safe formula evaluator (AST whitelist) |
-| `src/cubica/domain/tables.py` | Profile/rebar weights, default assumptions, reference ranges |
+| `src/cubica/domain/tables.py` | Profile/rebar weights and default assumptions |
 | `src/cubica/domain/vocabulary.py` | Concept patterns used to recognise layers, blocks and labels |
-| `src/cubica/domain/disciplines.py` | Discipline catalog: patterns, units, deductions, requirements |
+| `src/cubica/domain/disciplines.py` | Discipline catalog: patterns, units, deductions, requirements, reference ranges |
+| `src/cubica/domain/takeoff.py` | Classified layers → library assemblies → line items (quick take-off) |
+| `src/cubica/domain/units.py` | Drawing unit resolution (header checked against extents) |
 | `src/cubica/domain/models.py` | Dataclasses exchanged between layers |
 | `src/cubica/services/` | Use cases: classification, diagnosis, inventory, measurement, linking, take-off |
 | `src/cubica/infrastructure/dxf/` | DXF opening/repair/units, geometry, entity extraction |

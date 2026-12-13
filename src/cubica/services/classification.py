@@ -43,9 +43,6 @@ UNIT_BY_BEHAVIOUR = {
     "empty": "-",
 }
 
-# Entity kinds that take part in the geometric behaviour of a layer.
-_CLASSIFIED_SHAPES = ("LINE", "LWPOLYLINE", "ARC", "CIRCLE")
-
 
 def behaviour(stats: dict) -> str:
     """Classify a layer by how its geometry behaves, without looking at its name."""
@@ -69,7 +66,16 @@ def behaviour(stats: dict) -> str:
 def layer_statistics(drawing: Drawing) -> dict[str, dict]:
     """Per-layer counts, lengths, closed shapes, positions and block names."""
     layers: dict[str, dict] = collections.defaultdict(
-        lambda: {"n": 0, "lengths": [], "inserts": 0, "closed": 0, "positions": [], "blocks": set()}
+        lambda: {
+            "n": 0,
+            "lengths": [],
+            "area": 0.0,
+            "pieces": 0,
+            "inserts": 0,
+            "closed": 0,
+            "positions": [],
+            "blocks": set(),
+        }
     )
     for entity in drawing.entities:
         stats = layers[entity.layer]
@@ -78,15 +84,19 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             stats["inserts"] += 1
             stats["lengths"].append(0.0)
             stats["blocks"].add(entity.block)
+            stats["area"] += entity.footprint
+            stats["pieces"] += entity.size is not None
             if entity.position:
                 stats["positions"].append(entity.position)
             continue
-        if entity.kind not in _CLASSIFIED_SHAPES or entity.open_length <= 0:
+        if entity.length <= 0:
             continue
         stats["n"] += 1
-        stats["lengths"].append(entity.open_length)
+        stats["lengths"].append(entity.length)
+        stats["area"] += entity.area
         if entity.closed:
             stats["closed"] += 1
+            stats["pieces"] += 1
         if entity.anchor:
             stats["positions"].append(entity.anchor)
     return layers
@@ -165,6 +175,8 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
                 unit=UNIT_BY_BEHAVIOUR[kind],
                 entities=stats["n"],
                 length=round(sum(stats["lengths"]), 1),
+                area=round(stats["area"], 2),
+                pieces=stats["pieces"],
                 typical=round(lengths[len(lengths) // 2], 2) if lengths else 0,
                 concept=concept,
                 discipline=CONCEPT_DISCIPLINE.get(concept),
