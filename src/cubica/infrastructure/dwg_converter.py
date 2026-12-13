@@ -93,10 +93,7 @@ def convert(
     output = target / (dwg.stem + ".dxf")
     if output.exists():
         return str(output)
-    # some builds rename the output: take the most recent DXF
-    hits = sorted(target.glob("*.dxf"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if hits:
-        return str(hits[0])
+    # Never fall back to another DXF of the shared cache folder: it may be a different plan.
     raise ConversionError(
         "ODA File Converter did not produce a DXF file.\n"
         "Check that the DWG is not damaged or protected."

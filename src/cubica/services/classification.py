@@ -23,6 +23,7 @@ from cubica.domain.vocabulary import (
     CONCEPT_PATTERNS,
     IGNORE_CONCEPT,
 )
+from cubica.infrastructure.dxf.geometry import nested_outlines
 
 # Weight of each signal in the vote.
 WEIGHT_LEARNED = 6
@@ -64,7 +65,12 @@ def behaviour(stats: dict) -> str:
 
 
 def layer_statistics(drawing: Drawing) -> dict[str, dict]:
-    """Per-layer counts, lengths, closed shapes, positions and block names."""
+    """Per-layer counts, lengths, closed shapes, positions and block names.
+
+    A closed outline drawn inside another outline of the same layer (a pedestal inside its
+    footing, an opening inside a slab, an outline drawn twice) is not another piece: it is left
+    out of ``pieces`` and ``area`` and counted in ``nested``.
+    """
     layers: dict[str, dict] = collections.defaultdict(
         lambda: {
             "n": 0,
@@ -75,6 +81,8 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             "closed": 0,
             "positions": [],
             "blocks": set(),
+            "outlines": [],  # (bbox, area) of closed shapes
+            "nested": 0,
         }
     )
     for entity in drawing.entities:
@@ -97,8 +105,16 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
         if entity.closed:
             stats["closed"] += 1
             stats["pieces"] += 1
+            if entity.bbox:
+                stats["outlines"].append((entity.bbox, entity.area))
         if entity.anchor:
             stats["positions"].append(entity.anchor)
+    for stats in layers.values():
+        outlines = stats["outlines"]
+        for i in nested_outlines([box for box, _area in outlines]):
+            stats["nested"] += 1
+            stats["pieces"] -= 1
+            stats["area"] -= outlines[i][1]
     return layers
 
 
@@ -113,8 +129,7 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
     result: list[LayerClassification] = []
 
     for name, stats in sorted(layers.items(), key=lambda item: -sum(item[1]["lengths"])):
-        if stats["n"] < 2:
-            continue
+        # a layer with a single element (one slab, one panelboard) is still quantified
         kind = behaviour(stats)
         if kind in ("empty", "detail") and stats["inserts"] == 0:
             continue
@@ -182,6 +197,7 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
                 discipline=CONCEPT_DISCIPLINE.get(concept),
                 confidence=confidence,
                 evidence=tuple(evidence[:4]),
+                nested=stats["nested"],
             )
         )
     return result

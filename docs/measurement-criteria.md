@@ -5,11 +5,16 @@ Each assembly in `data/library.json` declares the criteria that affect it; a pro
 answers them under `criteria`, and the default applies when it does not. The answers used are
 listed in the *Measurement criteria* sheet of the workbook.
 
+A criterion may also choose the unit of a quantity: `"unit_from": "MC_BLINDING"` makes the
+quantity's unit the criterion's answer (`m2` or `m3`). Quantities that share a cost code are
+added together, so they must share a unit; `cubica validate` reports any cost code measured in
+two units, and the take-off never adds quantities of different units.
+
 | Code | Question | Options | Default | Used by |
 |---|---|---|---|---|
 | `MC_BACKFILL_SOURCE` | Is backfill done with site material or with imported material? | `site_material`, `imported_material` | `imported_material` | STR-BEAM-GRD, STR-FTG-ISO |
 | `MC_BEAM_DEDUCTS_SLAB` | Is the slab thickness deducted from the beam depth? | `yes`, `no` | `yes` | STR-BEAM-SUS |
-| `MC_BLINDING` | Is blinding measured by area or by volume? | `m2`, `m3` | `m2` | STR-FTG-ISO |
+| `MC_BLINDING` | Is blinding measured by area or by volume? | `m2`, `m3` | `m2` | STR-BEAM-GRD, STR-FTG-ISO |
 | `MC_BULKING` | Bulking factor for haul-off of surplus | `1.00`, `1.20`, `1.25`, `1.30` | `1.00` | MEP-PIPE-TRN, STR-BEAM-GRD, STR-FTG-ISO |
 | `MC_CEILING_VOIDS` | Are ceiling voids deducted? | `yes`, `no` | `yes` | ARC-CLG-SUS |
 | `MC_COLUMN_HEIGHT` | Is column height measured clear between slabs or floor to floor? | `clear`, `floor_to_floor` | `clear` | STR-COL-RECT |

@@ -7,4 +7,6 @@ Editable data, read at run time (copied next to `Cubica.exe` when packaged):
 | `library.json` | Assembly library: parameters, measurement criteria, quantity formulas, catalogs. |
 | `learned_layers.json` | Layer name to concept decisions confirmed in earlier projects. |
 
-Check the library after editing it: `python -m cubica validate`.
+Check the library after editing it: `python -m cubica validate`. Besides formulas and names, it
+checks that every cost code is measured in a single unit (a quantity whose unit is chosen by a
+criterion declares it with `"unit_from"`).
