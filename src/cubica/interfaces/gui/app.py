@@ -535,8 +535,13 @@ class CubicaApp(tk.Tk):
                 for key in required_assumptions(layers):
                     if key not in missing and key not in self.assumptions:
                         missing.append(key)
-            # the scale CUBICA had to infer comes first: if it is wrong, every quantity is
-            notes = [f"{Path(p).name}: {w}" for p in plans for w in self._read(p).warnings]
+            # what changes every quantity comes first: an inferred scale, then open decisions
+            notes = [
+                f"{Path(p).name}: {w}"
+                for p in plans
+                for w in self._read(p).warnings
+                + text_reports.open_decision_warnings(diagnosis.analyze(self._read(p)))
+            ]
             return classified, missing, notes
 
         def done(result) -> None:

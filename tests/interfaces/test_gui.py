@@ -279,3 +279,12 @@ def test_assumptions_dialog_fits_a_laptop_screen(app):
         assert len(_entries(dialog)) == len(ASSUMPTIONS)
     finally:
         dialog.destroy()
+
+
+def test_open_diagnosis_decisions_are_points_to_review(app, synthetic_plan):
+    _computed(app, synthetic_plan)
+    # the synthetic VIGAS layer holds one 400 m line against a median of 4.8 m: the take-off
+    # included it (440.7 m of grade beams instead of 40.7 m) and said nothing
+    (warning,) = [w for w in app._warnings if "VIGAS" in w and "400.0 m" in w]
+    assert "included in the quantities" in warning
+    assert app._warnings.index(warning) < 3  # shown among the first points, not after six
