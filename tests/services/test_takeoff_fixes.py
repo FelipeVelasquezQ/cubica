@@ -137,3 +137,54 @@ def test_assembly_range_errors_are_warnings(make_plan, library):
     items, warnings = build_line_items([_footing_layer(make_plan(draw))], library)
     assert items == []
     assert any("could not be computed" in w and "minimum" in w for w in warnings)
+
+
+def test_layer_with_a_single_outline_is_quantified(make_plan, library):
+    def draw(doc, msp):  # one 20 x 10 m slab, alone on its layer
+        msp.add_lwpolyline(
+            [(0, 0), (20, 0), (20, 10), (0, 10)], close=True, dxfattribs={"layer": "LOSA"}
+        )
+
+    layers = classify(read_drawing(make_plan(draw)), {})
+    slab = next(layer for layer in layers if layer.layer == "LOSA")  # was skipped (< 2 entities)
+    assert (slab.concept, slab.pieces, slab.area) == ("slab", 1, pytest.approx(200.0))
+    items, _ = build_line_items(layers, library)
+    assert any(i.layer == "LOSA" and i.assembly == "STR-SLAB-SOG" for i in items)
+
+
+def test_every_unrecognised_layer_is_reported(make_plan, library):
+    def draw(doc, msp):  # a single 5 m line on a layer no signal recognises
+        msp.add_line((0, 0), (5, 0), dxfattribs={"layer": "XYZ"})
+        msp.add_line((0, 0), (30, 0), dxfattribs={"layer": "EJES"})
+
+    _, warnings = build_line_items(classify(read_drawing(make_plan(draw)), {}), library)
+    assert any(w.startswith("Unclassified layer: XYZ") for w in warnings)  # was silent (<= 5)
+
+
+def test_pedestal_drawn_inside_the_footing_is_not_another_footing(make_plan, library):
+    def draw(doc, msp):  # 4 footings 1.50 x 1.50 m, each with its 0.45 m pedestal inside
+        for i in range(4):
+            _square(msp, i * 5, 0, 1.5, "ZAPATAS")
+            _square(msp, i * 5 + 0.525, 0.525, 0.45, "ZAPATAS")
+
+    layer = _footing_layer(make_plan(draw))
+    assert layer.pieces == 4  # was 8
+    assert layer.area == pytest.approx(4 * 1.5**2)  # 9.00 m2; was 9.81 with the pedestals
+    assert layer.nested == 4
+    items, warnings = build_line_items([layer], library)
+    # 4 x 1.50 x 1.50 x 0.35 = 3.15 m3; was 3.43 with N = 8 footings of 1.107 m
+    assert _item(items, "Footing concrete").quantity == pytest.approx(3.15)
+    # 4 x 0.45 x 0.45 x 0.85 = 0.6885 m3; was 1.38 (8 pedestals)
+    assert _item(items, "Pedestal concrete").quantity == pytest.approx(0.69)
+    assert any("ZAPATAS" in w and "inside other outlines" in w for w in warnings)
+
+
+def test_outline_drawn_twice_counts_once(make_plan):
+    def draw(doc, msp):
+        for i in range(3):
+            _square(msp, i * 5, 0, 1.5, "ZAPATAS")
+        _square(msp, 0, 0, 1.5, "ZAPATAS")  # duplicate of the first footing
+
+    layer = _footing_layer(make_plan(draw))
+    assert (layer.pieces, layer.nested) == (3, 1)
+    assert layer.area == pytest.approx(3 * 1.5**2)

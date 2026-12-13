@@ -141,3 +141,25 @@ def bbox_inside(box: BBox | None, zone: BBox) -> bool:
         return False
     x0, y0, x1, y1 = zone
     return x0 <= box[0] and box[2] <= x1 and y0 <= box[1] and box[3] <= y1
+
+
+def nested_outlines(boxes: list[BBox]) -> set[int]:
+    """Indexes of the outlines drawn inside another outline of the list, by bounding box.
+
+    A pedestal drawn inside its footing, an opening inside a slab or an outline drawn twice is
+    not another element. Of two identical outlines, the first one listed is the element.
+    """
+    outer: list[BBox] = []
+    nested: set[int] = set()
+    # largest first: an outline can only lie inside a larger (or equal) one.
+    # shortcut: compares each outline with every outer one, O(n^2) per layer; about 0.5 s for
+    # 3000 separate outlines on one layer. Use a spatial index if layers grow far beyond that.
+    order = sorted(
+        range(len(boxes)), key=lambda i: -(boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])
+    )
+    for i in order:
+        if any(bbox_inside(boxes[i], box) for box in outer):
+            nested.add(i)
+        else:
+            outer.append(boxes[i])
+    return nested

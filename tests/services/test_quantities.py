@@ -1,0 +1,83 @@
+"""Project take-off: consolidation by cost code and unit, and the library checks behind it."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from cubica.infrastructure.library_repository import validate_library
+from cubica.services.quantities import compute_project
+
+
+def _package(blinding: str) -> dict:
+    return {
+        "measurement_criteria": {"MC_BLINDING": blinding},
+        "elements": [
+            {
+                "mark": "Z-1",
+                "assembly": "STR-FTG-ISO",
+                "parameters": {
+                    "N": 2, "Lx": 1.5, "Ly": 1.5, "h": 0.4,
+                    "a": 0.3, "b": 0.3, "h_ped": 0.8, "H_exc": 1.2,
+                },
+            },
+            {
+                "mark": "GB-1",
+                "assembly": "STR-BEAM-GRD",
+                "parameters": {"L": 10.0, "b": 0.3, "h": 0.5, "H_exc": 0.9},
+            },
+        ],
+    }  # fmt: skip
+
+
+def _blinding(takeoff):
+    return [(i.unit, i.quantity) for i in takeoff.items if i.cost_code == "02.02.01"]
+
+
+def test_blinding_by_area_has_one_unit(library):
+    # footing (1.50 + 0.10)^2 x 2 = 5.12 m2; beam 10 x (0.30 + 0.10) = 4.00 m2
+    assert _blinding(compute_project(_package("m2"), library)) == [("m2", 9.12)]
+
+
+def test_blinding_by_volume_never_adds_square_metres(library):
+    # footing 5.12 m2 x 0.05 = 0.256 m3; beam 4.00 m2 x 0.05 = 0.200 m3 -> 0.456 m3.
+    # Was 4.256 "m2/m3": the beam blinding stayed in m2 and was added to the m3.
+    assert _blinding(compute_project(_package("m3"), library)) == [("m3", 0.46)]
+    details = compute_project(_package("m3"), library).detail
+    assert {d.unit for d in details if d.cost_code == "02.02.01"} == {"m3"}
+
+
+def test_same_cost_code_in_two_units_is_kept_apart(library):
+    takeoff = compute_project(_package("m3"), library)
+    keys = [(i.cost_code, i.unit) for i in takeoff.items]
+    assert len(keys) == len(set(keys))
+
+
+def _library_file(tmp_path, second_unit: str) -> str:
+    def assembly(aid, unit):
+        return {
+            "id": aid,
+            "name": aid,
+            "parameters": [{"code": "L", "name": "Length", "unit": "m"}],
+            "quantities": [
+                {"code": "Q", "name": "Q", "unit": unit, "formula": "L", "cost_code": "9.9"}
+            ],
+        }
+
+    path = tmp_path / "library.json"
+    data = {"assemblies": [assembly("A", "m2"), assembly("B", second_unit)]}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize(("unit", "valid"), [("m2", True), ("m3", False)])
+def test_validation_rejects_a_cost_code_with_two_units(tmp_path, unit, valid):
+    problems = validate_library(_library_file(tmp_path, unit))
+    assert (problems == []) is valid
+    if not valid:
+        assert any("9.9" in p and "m2" in p and "m3" in p for p in problems)
+
+
+def test_real_library_has_one_unit_per_cost_code():
+    assert validate_library() == []

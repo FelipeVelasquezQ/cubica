@@ -220,11 +220,12 @@
         {
           "code": "BLINDING",
           "name": "Lean concrete blinding t=5cm",
-          "unit": "m2/m3",
+          "unit": "m2",
           "formula": "(Lx + 0.10) * (Ly + 0.10) * N * (1 if MC_BLINDING == 'm2' else blinding_thk)",
           "cost_code": "02.02.01",
           "billable": true,
-          "note": "Unit defined by the contract"
+          "note": "Unit (m2 or m3) defined by the contract",
+          "unit_from": "MC_BLINDING"
         },
         {
           "code": "CONC_FTG",
@@ -413,6 +414,18 @@
           ]
         },
         {
+          "code": "MC_BLINDING",
+          "question": "Is blinding measured by area or by volume?",
+          "options": [
+            "m2",
+            "m3"
+          ],
+          "default": "m2",
+          "affects": [
+            "BLINDING_GB"
+          ]
+        },
+        {
           "code": "MC_FORMWORK_ITEM",
           "question": "Is formwork paid as a separate item or included in the concrete cost item?",
           "options": [
@@ -491,9 +504,11 @@
           "code": "BLINDING_GB",
           "name": "Lean concrete blinding under beam",
           "unit": "m2",
-          "formula": "_L * (b + 0.10)",
+          "formula": "_L * (b + 0.10) * (1 if MC_BLINDING == 'm2' else blinding_thk)",
           "cost_code": "02.02.01",
-          "billable": true
+          "billable": true,
+          "unit_from": "MC_BLINDING",
+          "note": "Unit (m2 or m3) defined by the contract"
         },
         {
           "code": "CONC_GB",

@@ -99,6 +99,7 @@ class LayerClassification:
     discipline: str | None
     confidence: int
     evidence: tuple[Evidence, ...]
+    nested: int = 0  # closed outlines inside another outline: not counted in pieces or area
 
 
 @dataclass(frozen=True)
