@@ -17,9 +17,11 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from cubica import APP_NAME, APP_TAGLINE, __version__
+from cubica.domain.models import ConsolidatedLine, LayerClassification
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import build_line_items, consolidate, required_assumptions
 from cubica.infrastructure import dwg_converter
+from cubica.infrastructure.dxf.extraction import read_drawing
 from cubica.infrastructure.excel.workbooks import write_quick_takeoff_workbook
 from cubica.infrastructure.json_files import load_learned_layers
 from cubica.infrastructure.library_repository import load_library
@@ -48,6 +50,7 @@ from cubica.interfaces.gui.theme import (
 from cubica.services import classification, diagnosis, inventory
 
 UI_POLL_MS = 50
+WORKER_THREAD_NAME = "cubica-worker"
 
 
 def open_in_shell(path: str) -> None:
@@ -70,8 +73,8 @@ class CubicaApp(tk.Tk):
 
         self.plans: list[str] = []
         self.assumptions: dict[str, float] = {}
-        self._quantities: list[dict] = []
-        self._classification: list[list[dict]] = []
+        self._quantities: list[ConsolidatedLine] = []
+        self._classification: list[list[LayerClassification]] = []
         self._warnings: list[str] = []
         self.output_dir = str(Path.cwd())
         # worker threads never touch Tk: they post callbacks here and the UI thread runs them
@@ -310,7 +313,7 @@ class CubicaApp(tk.Tk):
                 return
             self.post_to_ui(on_done, result)
 
-        threading.Thread(target=worker, daemon=True).start()
+        threading.Thread(target=worker, name=WORKER_THREAD_NAME, daemon=True).start()
 
     def post_to_ui(self, callback: Callable, *args) -> None:
         """Thread-safe: schedule ``callback(*args)`` on the UI thread."""
@@ -429,13 +432,15 @@ class CubicaApp(tk.Tk):
         def work() -> str:
             if action == "inventory":
                 return text_reports.inventory_report(
-                    inventory.build_inventory([inventory.read_plan(p) for p in plans])
+                    inventory.build_inventory(
+                        [inventory.summarize_plan(read_drawing(p)) for p in plans]
+                    )
                 )
             blocks = []
             if action == "classify":
                 learned = self._learned()
                 for path in plans:
-                    layers, _ = classification.classify(path, learned)
+                    layers = classification.classify(read_drawing(path), learned)
                     blocks.append(
                         f"  {Path(path).name}\n"
                         + text_reports.classification_report(
@@ -449,7 +454,7 @@ class CubicaApp(tk.Tk):
                     blocks.append(
                         f"  {Path(path).name}\n"
                         + text_reports.diagnosis_report(
-                            diagnosis.analyze(path), show_questions=False
+                            diagnosis.analyze(read_drawing(path)), show_questions=False
                         )
                     )
             return "\n\n".join(blocks)
@@ -469,7 +474,7 @@ class CubicaApp(tk.Tk):
 
         def work() -> tuple[list[list[dict]], list[str]]:
             learned = self._learned()
-            classified = [classification.classify(p, learned)[0] for p in plans]
+            classified = [classification.classify(read_drawing(p), learned) for p in plans]
             missing: list[str] = []
             for layers in classified:
                 for key in required_assumptions(layers):
@@ -561,14 +566,12 @@ class CubicaApp(tk.Tk):
         for item in consolidated:
             origin = (
                 "measured on the plan"
-                if not item["assumptions"]
-                else "uses " + ", ".join(item["assumptions"])
+                if not item.assumptions
+                else "uses " + ", ".join(item.assumptions)
             )
-            assumed += bool(item["assumptions"])
-            self._log(
-                f"  {item['description'][:37]:38s}{item['unit']:6s}{item['quantity']:14,.2f}   "
-            )
-            self._log(origin + "\n", "warn" if item["assumptions"] else "faint")
+            assumed += bool(item.assumptions)
+            self._log(f"  {item.description[:37]:38s}{item.unit:6s}{item.quantity:14,.2f}   ")
+            self._log(origin + "\n", "warn" if item.assumptions else "faint")
         self._log("\n")
         if assumed:
             self._log(

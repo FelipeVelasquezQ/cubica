@@ -13,8 +13,8 @@ the source of the assumption is shown.
 
 from __future__ import annotations
 
-import collections
-
+from cubica.domain.formulas import FormulaError, evaluate, referenced_names
+from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
 
 # concept -> [(description, unit, formula over the available variables)]
@@ -113,7 +113,7 @@ def profile_weight(layer: str, concept: str) -> float | None:
     return None
 
 
-def required_assumptions(classification: list[dict]) -> list[str]:
+def required_assumptions(classification: list[LayerClassification]) -> list[str]:
     """Assumptions needed to quantify THIS plan.
 
     Asking for all of them every time would be a survey; only those used by the line items
@@ -122,20 +122,19 @@ def required_assumptions(classification: list[dict]) -> list[str]:
     needed: list[str] = []
     seen: set[str] = set()
     for layer in classification:
-        concept = layer.get("concept")
+        concept = layer.concept
         if not concept or concept not in TAKEOFF_RULES or concept in seen:
             continue
         seen.add(concept)
         for _description, _unit, formula in TAKEOFF_RULES[concept]:
-            for key in ASSUMPTIONS:
-                if key in formula and key not in needed:
-                    needed.append(key)
+            used = referenced_names(formula)
+            needed += [key for key in ASSUMPTIONS if key in used and key not in needed]
     return needed
 
 
 def build_line_items(
-    classification: list[dict], assumptions: dict | None = None
-) -> tuple[list[dict], list[str]]:
+    classification: list[LayerClassification], assumptions: dict[str, float] | None = None
+) -> tuple[list[LineItem], list[str]]:
     """Turn the classifier output into line items.
 
     Returns ``(items, warnings)``. Each item says whether its value came from the plan or from
@@ -145,85 +144,76 @@ def build_line_items(
     if assumptions:
         values.update(assumptions)
 
-    items: list[dict] = []
+    items: list[LineItem] = []
     warnings: list[str] = []
 
     for layer in classification:
-        concept = layer.get("concept")
+        concept = layer.concept
         if not concept or concept not in TAKEOFF_RULES:
-            if concept is None and layer["entities"] > 5:
+            if concept is None and layer.entities > 5:
                 warnings.append(
-                    f"Unclassified layer: {layer['layer']} "
-                    f"({layer['entities']} entities, {layer['length']:,.1f} m)"
+                    f"Unclassified layer: {layer.layer} "
+                    f"({layer.entities} entities, {layer.length:,.1f} m)"
                 )
             continue
 
         context = dict(values)
-        context["count"] = layer["entities"]
-        context["length"] = layer["length"]
+        context["count"] = layer.entities
+        context["length"] = layer.length
         # an area layer measures area; a linear layer measures length
-        context["area"] = layer["length"] if layer["behaviour"] == "area" else 0.0
-        weight = profile_weight(layer["layer"], concept)
+        context["area"] = layer.length if layer.behaviour == "area" else 0.0
+        weight = profile_weight(layer.layer, concept)
         context["weight"] = weight or 0.0
 
         for description, unit, formula in TAKEOFF_RULES[concept]:
             try:
-                value = eval(formula, {"__builtins__": {}}, context)
-            except Exception:
+                value = evaluate(formula, context)
+            except FormulaError as exc:
+                warnings.append(f"{layer.layer}: line item '{description}' failed ({exc})")
                 continue
             if not value or value <= 0:
                 continue
-            tokens = set(
-                formula.replace("*", " ")
-                .replace("+", " ")
-                .replace("-", " ")
-                .replace("(", " ")
-                .replace(")", " ")
-                .split()
-            )
-            assumed = sorted(tokens & set(ASSUMPTIONS))
-            if "weight" in tokens and weight is None:
+            used = referenced_names(formula)
+            assumed = tuple(sorted(used & set(ASSUMPTIONS)))
+            if "weight" in used and weight is None:
                 warnings.append(
-                    f"{layer['layer']}: the linear weight could not be inferred; "
+                    f"{layer.layer}: the linear weight could not be inferred; "
                     f"line item '{description}' was not computed"
                 )
                 continue
             items.append(
-                {
-                    "layer": layer["layer"],
-                    "concept": concept,
-                    "description": description,
-                    "unit": unit,
-                    "quantity": round(value, 2),
-                    "origin": "measured" if not assumed else "measured + assumed",
-                    "assumptions": assumed,
-                    "formula": formula,
-                }
+                LineItem(
+                    layer=layer.layer,
+                    concept=concept,
+                    description=description,
+                    unit=unit,
+                    quantity=round(value, 2),
+                    origin="measured" if not assumed else "measured + assumed",
+                    assumptions=assumed,
+                    formula=formula,
+                )
             )
 
     return items, warnings
 
 
-def consolidate(items: list[dict]) -> list[dict]:
+def consolidate(items: list[LineItem]) -> list[ConsolidatedLine]:
     """Add up identical line items while keeping the traceability of each one."""
-    grouped: collections.OrderedDict = collections.OrderedDict()
+    grouped: dict[tuple[str, str], dict] = {}
     for item in items:
-        key = (item["description"], item["unit"])
-        if key not in grouped:
-            grouped[key] = {
-                "description": item["description"],
-                "unit": item["unit"],
-                "quantity": 0.0,
-                "layers": [],
-                "assumptions": set(),
-            }
-        grouped[key]["quantity"] += item["quantity"]
-        grouped[key]["layers"].append(item["layer"])
-        grouped[key]["assumptions"].update(item["assumptions"])
-    output = []
-    for entry in grouped.values():
-        entry["quantity"] = round(entry["quantity"], 2)
-        entry["assumptions"] = sorted(entry["assumptions"])
-        entry["layers"] = sorted(set(entry["layers"]))
-        output.append(entry)
-    return output
+        entry = grouped.setdefault(
+            (item.description, item.unit), {"quantity": 0.0, "layers": set(), "assumptions": set()}
+        )
+        entry["quantity"] += item.quantity
+        entry["layers"].add(item.layer)
+        entry["assumptions"].update(item.assumptions)
+    return [
+        ConsolidatedLine(
+            description=description,
+            unit=unit,
+            quantity=round(entry["quantity"], 2),
+            layers=tuple(sorted(entry["layers"])),
+            assumptions=tuple(sorted(entry["assumptions"])),
+        )
+        for (description, unit), entry in grouped.items()
+    ]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict, is_dataclass
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,9 @@ def read_json(path: str | Path) -> Any:
 
 
 def write_json(path: str | Path, data: Any) -> None:
+    """Write ``data`` (plain JSON values or a dataclass) as indented UTF-8 JSON."""
+    if is_dataclass(data) and not isinstance(data, type):
+        data = asdict(data)
     with Path(path).open("w", encoding="utf-8", newline="\n") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=2)
         fh.write("\n")

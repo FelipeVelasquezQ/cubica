@@ -1,0 +1,81 @@
+"""Every CLI command runs end to end on the synthetic plan and the example project."""
+
+from __future__ import annotations
+
+import json
+
+import openpyxl
+
+from cubica.interfaces.cli import main
+
+ROOT_EXAMPLES = "examples"
+
+
+def test_validate(capsys):
+    assert main(["validate"]) == 0
+    assert "NO ERRORS - 25 assemblies loaded" in capsys.readouterr().out
+
+
+def test_quantities_writes_the_workbook(tmp_path, capsys):
+    out = tmp_path / "q.xlsx"
+    assert main(["quantities", f"{ROOT_EXAMPLES}/example_project.json", str(out)]) == 0
+    assert "consolidated items" in capsys.readouterr().out
+    assert openpyxl.load_workbook(out).sheetnames == [
+        "Project",
+        "Quantities",
+        "Measurement criteria",
+        "Detail per element",
+    ]
+
+
+def test_quantities_reports_a_missing_file(tmp_path, capsys):
+    assert main(["quantities", str(tmp_path / "none.json"), str(tmp_path / "q.xlsx")]) == 1
+    assert "file not found" in capsys.readouterr().out
+
+
+def test_plan_commands(synthetic_plan, tmp_path, capsys):
+    plan = str(synthetic_plan)
+    assert main(["classify", plan, "--learned", str(tmp_path / "none.json")]) == 0
+    assert main(["diagnose", plan, "-o", str(tmp_path / "d.json")]) == 0
+    assert main(["inventory", plan, "-o", str(tmp_path / "i.json")]) == 0
+    out = capsys.readouterr().out
+    assert "BEHAVIOUR" in out and "DECISIONS REQUIRED" in out and "DETECTED AND MEASURABLE" in out
+    assert json.loads((tmp_path / "d.json").read_text(encoding="utf-8"))["decisions"]
+    assert "detected" in json.loads((tmp_path / "i.json").read_text(encoding="utf-8"))
+
+
+def test_measure_link_quantities_chain(synthetic_plan, tmp_path, library):
+    mapping = {
+        "plan": "S-1",
+        "revision": "0",
+        "elements": [
+            {"mark": "Purlin", "layer": "PHRC-203X67", "rule": "axis"},
+            {"mark": "Beam", "layer": "VIGAS", "rule": "length"},
+        ],
+    }
+    link = {
+        "project": {"name": "Test"},
+        "measurement_criteria": {},
+        "elements": [
+            {
+                "mark": "Roof",
+                "assembly": "STR-ROOF-STL",
+                "from_measurement": {
+                    "n_purlins": "Purlin.count",
+                    "L_purlin": "Purlin.total_length",
+                    "n_trusses": "Beam.count",
+                    "truss_span": "Beam.unit_length",
+                },
+                "fixed_parameters": {"L_bracing": 10, "roof_area": 100},
+            }
+        ],
+    }
+    paths = {name: tmp_path / name for name in ("map.json", "link.json", "m.json", "p.json")}
+    paths["map.json"].write_text(json.dumps(mapping), encoding="utf-8")
+    paths["link.json"].write_text(json.dumps(link), encoding="utf-8")
+    assert main(["measure", str(synthetic_plan), str(paths["map.json"]), str(paths["m.json"])]) == 0
+    assert main(["link", str(paths["m.json"]), str(paths["link.json"]), str(paths["p.json"])]) == 0
+    package = json.loads(paths["p.json"].read_text(encoding="utf-8"))
+    assert package["elements"][0]["parameters"]["n_purlins"] == 10
+    assert "pending" not in package["elements"][0]
+    assert main(["quantities", str(paths["p.json"]), str(tmp_path / "q.xlsx")]) == 0

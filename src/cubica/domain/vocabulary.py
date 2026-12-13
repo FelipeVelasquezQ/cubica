@@ -112,3 +112,19 @@ ANNOTATION_LAYER = re.compile(
 
 # Value stored in the layer memory to mark a layer that is not construction work.
 IGNORE_CONCEPT = "_ignore"
+
+# Names of steel profiles, on layers or in labels (IPE300, HEA200, PHR C 203x67, TR-150X150X6...).
+PROFILE_NAME = re.compile(r"^(IPE|HEA|HEB|PHR|TR-|PTE|TUB|HSS|W\d|C\d+X)", re.IGNORECASE)
+
+# Purlin profiles (cold-formed PHR sections) among the profile names.
+PURLIN_PROFILE = re.compile(r"^PHR", re.IGNORECASE)
+
+# Layers of structural elements that the diagnosis inspects besides profile layers.
+STRUCTURAL_LAYER = re.compile(r"^(VIGA|COLUMNA|ZAPAT|CERCHA|CORREA)", re.IGNORECASE)
+
+# Titles of drawing views (plans, sections, elevations, details, schedules).
+VIEW_TITLE = re.compile(
+    r"^(PLANTA|CORTE|ELEVACI|ALZADO|DETALLE|DESPIECE|SECCI|LISTA)", re.IGNORECASE
+)
+MAX_VIEW_TITLE_LENGTH = 80
+MAX_PROFILE_LABEL_LENGTH = 40

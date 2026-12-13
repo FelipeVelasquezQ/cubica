@@ -13,11 +13,7 @@ schedule and no budget to compare against.
 from __future__ import annotations
 
 import collections
-import math
 import re
-
-import ezdxf
-from ezdxf import recover
 
 from cubica.domain.disciplines import (
     DISCIPLINES,
@@ -26,100 +22,53 @@ from cubica.domain.disciplines import (
     VIEW_CLASSES,
     detect_discipline,
 )
-
-PROFILE = re.compile(r"^(IPE|HEA|HEB|PHR|TR-|PTE|TUB|HSS|W\d)", re.IGNORECASE)
-VIEW_TITLE = re.compile(
-    r"^(PLANTA|CORTE|ELEVACI|ALZADO|DETALLE|DESPIECE|SECCI|LISTA)", re.IGNORECASE
+from cubica.domain.models import (
+    BlockInsert,
+    DeducedElement,
+    Drawing,
+    InventoryResult,
+    MissingData,
 )
-_MTEXT_CODES = re.compile(r"\{?\\[A-Za-z][^;]*;")
+from cubica.domain.vocabulary import (
+    MAX_PROFILE_LABEL_LENGTH,
+    MAX_VIEW_TITLE_LENGTH,
+    PROFILE_NAME,
+    PURLIN_PROFILE,
+    VIEW_TITLE,
+)
 
 DEFAULT_DISCIPLINE = "structure"
 
-
-def _length(e) -> float:
-    kind = e.dxftype()
-    if kind == "LINE":
-        a, b = e.dxf.start, e.dxf.end
-        return math.dist((a.x, a.y), (b.x, b.y))
-    if kind == "LWPOLYLINE":
-        p = [(x, y) for x, y, *_ in e.get_points()]
-        return sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1))
-    return 0.0
+# Entity kinds whose length counts in the layer statistics of the inventory.
+_INVENTORIED_SHAPES = ("LINE", "LWPOLYLINE")
 
 
-def _bbox(e):
-    kind = e.dxftype()
-    if kind == "LINE":
-        a, b = e.dxf.start, e.dxf.end
-        return min(a.x, b.x), min(a.y, b.y), max(a.x, b.x), max(a.y, b.y)
-    if kind == "LWPOLYLINE":
-        p = [(x, y) for x, y, *_ in e.get_points()]
-        xs = [q[0] for q in p]
-        ys = [q[1] for q in p]
-        return min(xs), min(ys), max(xs), max(ys)
-    return None
-
-
-def _block_size(doc, name: str) -> tuple[float, float] | None:
-    xs, ys = [], []
-    try:
-        for entity in doc.blocks[name]:
-            b = _bbox(entity)
-            if b:
-                xs += [b[0], b[2]]
-                ys += [b[1], b[3]]
-    except (KeyError, ValueError):
-        return None
-    if not xs:
-        return None
-    return round(max(xs) - min(xs), 3), round(max(ys) - min(ys), 3)
-
-
-def read_plan(path) -> dict:
-    """Collect view titles, layer lengths, block counts/sizes and profile labels."""
-    try:
-        doc = ezdxf.readfile(path)
-    except (OSError, ezdxf.DXFError):
-        doc, _ = recover.readfile(path)
-    msp = doc.modelspace()
-
-    views: list[str] = []
+def summarize_plan(drawing: Drawing) -> dict:
+    """View titles, layer lengths, block counts/sizes and profile labels of one plan."""
+    views = [
+        t.text
+        for t in drawing.texts
+        if VIEW_TITLE.match(t.text) and len(t.text) < MAX_VIEW_TITLE_LENGTH
+    ]
+    labels = collections.Counter(
+        t.text
+        for t in drawing.texts
+        if PROFILE_NAME.match(t.text) and len(t.text) < MAX_PROFILE_LABEL_LENGTH
+    )
     layers = collections.defaultdict(lambda: {"n": 0, "L": 0.0})
     blocks: collections.Counter = collections.Counter()
-    block_sizes: dict[str, tuple[float, float]] = {}
-    labels: collections.Counter = collections.Counter()
-    for e in msp:
-        kind = e.dxftype()
-        if kind in ("MTEXT", "TEXT"):
-            try:
-                s = (e.text if kind == "MTEXT" else e.dxf.text) or ""
-            except AttributeError:
-                s = ""
-            s = _MTEXT_CODES.sub("", s).replace("\\P", " ").strip()
-            if not s:
-                continue
-            if VIEW_TITLE.match(s) and len(s) < 80:
-                views.append(s)
-            if PROFILE.match(s) and len(s) < 40:
-                labels[s] += 1
+    for entity in drawing.entities:
+        if isinstance(entity, BlockInsert):
+            blocks[entity.block] += 1
             continue
-        if kind == "INSERT":
-            blocks[e.dxf.name] += 1
-            if e.dxf.name not in block_sizes:
-                size = _block_size(doc, e.dxf.name)
-                if size:
-                    block_sizes[e.dxf.name] = size
-            continue
-        if kind in ("LINE", "LWPOLYLINE", "ARC"):
-            length = _length(e)
-            if length > 0:
-                layers[e.dxf.layer]["n"] += 1
-                layers[e.dxf.layer]["L"] += length
+        if entity.kind in _INVENTORIED_SHAPES and entity.open_length > 0:
+            layers[entity.layer]["n"] += 1
+            layers[entity.layer]["L"] += entity.open_length
     return {
         "views": views,
         "layers": dict(layers),
         "blocks": dict(blocks),
-        "block_sizes": block_sizes,
+        "block_sizes": {name: size for name, size in drawing.block_sizes.items() if name in blocks},
         "labels": dict(labels),
     }
 
@@ -152,23 +101,17 @@ def _discipline_inventory(discipline_key, layers, labels, view_classes):
             "length": round(length, 1),
         }
     deduced = [
-        {
-            "element": d.then_exists,
-            "because": d.reason,
-            "computed_from": d.computed_from,
-            "based_on": d.if_present,
-        }
+        DeducedElement(d.then_exists, d.reason, d.computed_from, d.if_present)
         for d in discipline["deductions"]
         if d.if_present in detected and d.then_exists not in detected
     ]
     missing = [
-        {"data": key, "requires": r.needs, "because": r.because}
-        for key, r in discipline["requirements"].items()
+        MissingData(key, r.needs, r.because) for key, r in discipline["requirements"].items()
     ]
     return detected, deduced, missing, discipline
 
 
-def build_inventory(plans: list[dict]) -> dict:
+def build_inventory(plans: list[dict]) -> InventoryResult:
     """Merge the data of several plans and answer: what is there, what follows, what is unknown."""
     views: list[str] = []
     layers = collections.defaultdict(lambda: {"n": 0, "L": 0.0})
@@ -221,9 +164,9 @@ def build_inventory(plans: list[dict]) -> dict:
             "types": [f"{p[0]} of {p[1]:.2f}x{p[2]:.2f}" for p in pedestals],
         }
     for name, stats in layers.items():
-        if not PROFILE.match(name):
+        if not PROFILE_NAME.match(name):
             continue
-        if re.match(r"^PHR", name, re.IGNORECASE):
+        if PURLIN_PROFILE.match(name):
             purlin = detected.setdefault("purlin", {"gross_length": 0})
             purlin["gross_length"] += round(stats["L"], 1)
         else:
@@ -242,12 +185,7 @@ def build_inventory(plans: list[dict]) -> dict:
 
     # --- 2. deduced ----------------------------------------------------
     deduced = [
-        {
-            "element": d.then_exists,
-            "because": d.reason,
-            "computed_from": d.computed_from,
-            "based_on": d.if_present,
-        }
+        DeducedElement(d.then_exists, d.reason, d.computed_from, d.if_present)
         for d in PLAN_DEDUCTIONS
         if d.if_present in detected and d.then_exists not in detected
     ]
@@ -258,7 +196,7 @@ def build_inventory(plans: list[dict]) -> dict:
     def require(key: str, condition: bool) -> None:
         if condition:
             r = PLAN_REQUIREMENTS[key]
-            missing.append({"data": key, "requires": r.needs, "because": r.because})
+            missing.append(MissingData(key, r.needs, r.because))
 
     require("column_height", "elevation" not in view_classes and "pedestal" in detected)
     require(
@@ -281,13 +219,13 @@ def build_inventory(plans: list[dict]) -> dict:
     if discipline_key != DEFAULT_DISCIPLINE:
         detected, deduced, missing = d_detected, d_deduced, d_missing
 
-    return {
-        "discipline": discipline["name"],
-        "discipline_key": discipline_key,
-        "scores": scores,
-        "views": view_classes,
-        "detected": detected,
-        "deduced": deduced,
-        "undeterminable": missing,
-        "labels": dict(labels.most_common(20)),
-    }
+    return InventoryResult(
+        discipline=discipline["name"],
+        discipline_key=discipline_key,
+        scores=scores,
+        views=view_classes,
+        detected=detected,
+        deduced=deduced,
+        undeterminable=missing,
+        labels=dict(labels.most_common(20)),
+    )
