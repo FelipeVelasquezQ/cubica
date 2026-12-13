@@ -80,6 +80,8 @@ def validate_library(path: Path | str | None = None) -> list[str]:
 
     problems: list[str] = []
     seen: set[str] = set()
+    # cost code -> {units it is measured in: (unit, "[assembly] quantity")}
+    units_by_cost_code: dict[str, dict[str, str]] = {}
     for d in data.get("assemblies", []):
         aid = d.get("id", "(no id)")
         if aid in seen:
@@ -116,11 +118,25 @@ def validate_library(path: Path | str | None = None) -> list[str]:
                     f"[{aid}] formula of '{q.code}' uses {sorted(missing)}, which are not "
                     f"parameters, criteria or earlier quantities"
                 )
+            criteria = {c.code: c for c in assembly.criteria}
             if q.alt_cost_code:
                 code = q.alt_cost_code[0]
-                if code not in {c.code for c in assembly.criteria}:
+                if code not in criteria:
                     problems.append(
                         f"[{aid}] '{q.code}' points to criterion '{code}', which is not declared"
+                    )
+            if q.unit_from and q.unit_from not in criteria:
+                problems.append(
+                    f"[{aid}] '{q.code}' takes its unit from criterion '{q.unit_from}', "
+                    f"which is not declared"
+                )
+            elif q.billable:
+                # a unit chosen by a criterion is one unit per option, never "m2/m3"
+                unit = "/".join(criteria[q.unit_from].options) if q.unit_from else q.unit
+                codes = [q.cost_code, q.alt_cost_code[2] if q.alt_cost_code else None]
+                for cost_code in filter(None, codes):
+                    units_by_cost_code.setdefault(cost_code, {}).setdefault(
+                        unit, f"[{aid}] {q.code}"
                     )
             quantity_codes.append(q.code)
 
@@ -141,4 +157,10 @@ def validate_library(path: Path | str | None = None) -> list[str]:
                     f"[{aid}] criterion '{c.code}' has default '{c.default}', "
                     f"which is not among its options {c.options}"
                 )
+
+    # quantities under one cost code are added together, so they must share a unit
+    for cost_code, units in sorted(units_by_cost_code.items()):
+        if len(units) > 1:
+            where = ", ".join(f"{unit} ({source})" for unit, source in sorted(units.items()))
+            problems.append(f"cost code '{cost_code}' is measured in different units: {where}")
     return problems

@@ -92,6 +92,12 @@ class Quantity:
     # Alternative cost code when the contract groups items:
     # (criterion_code, value_that_activates_it, alternative_cost_code)
     alt_cost_code: tuple | None = None
+    # Criterion whose value is the unit (e.g. blinding paid in m2 or m3 by contract).
+    unit_from: str | None = None
+
+    def effective_unit(self, criteria: dict) -> str:
+        """Unit that applies under the project's measurement criteria."""
+        return str(criteria[self.unit_from]) if self.unit_from else self.unit
 
     def effective_cost_code(self, criteria: dict) -> str | None:
         """Cost code that applies under the project's measurement criteria."""
@@ -184,7 +190,7 @@ class Assembly:
             effective = {c.code: namespace[c.code] for c in self.criteria}
             result[q.code] = {
                 "name": q.name,
-                "unit": q.unit,
+                "unit": q.effective_unit(effective),
                 "value": value,
                 "cost_code": q.effective_cost_code(effective),
                 "billable": q.billable,
