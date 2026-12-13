@@ -11,6 +11,7 @@ import openpyxl
 import pytest
 
 from cubica.domain.takeoff import build_line_items, consolidate
+from cubica.infrastructure.dxf.extraction import read_drawing
 from cubica.infrastructure.excel.workbooks import (
     write_project_workbook,
     write_quick_takeoff_workbook,
@@ -53,7 +54,7 @@ def test_engine_workbook(library, example_project, tmp_path, golden):
 
 
 def _quick_takeoff(path, learned=None, assumptions=None):
-    layers, _ = classification.classify(str(path), learned or {})
+    layers = classification.classify(read_drawing(path), learned or {})
     items, warnings = build_line_items(layers, assumptions)
     return layers, items, warnings, consolidate(items)
 
@@ -63,9 +64,9 @@ def test_quick_takeoff_synthetic(synthetic_plan, golden):
     golden(
         "quick_takeoff_synthetic",
         {
-            "layers": [[c["entities"], c["length"], c["confidence"]] for c in layers],
-            "items": [[i["quantity"], i["unit"], len(i["assumptions"])] for i in items],
-            "consolidated": [[c["quantity"], c["unit"]] for c in consolidated],
+            "layers": [[c.entities, c.length, c.confidence] for c in layers],
+            "items": [[i.quantity, i.unit, len(i.assumptions)] for i in items],
+            "consolidated": [[c.quantity, c.unit] for c in consolidated],
             "warnings": len(warnings),
         },
     )
@@ -81,21 +82,21 @@ def test_quick_takeoff_workbook(synthetic_plan, tmp_path):
 
 
 def test_diagnosis_synthetic(synthetic_plan, golden):
-    result = diagnosis.analyze(str(synthetic_plan))
+    result = diagnosis.analyze(read_drawing(synthetic_plan))
     golden(
         "diagnosis_synthetic",
-        sorted([d["impact_m"], len(d["detail"]) > 0] for d in result["decisions"]),
+        sorted([d.impact_m, len(d.detail) > 0] for d in result.decisions),
     )
 
 
 def test_inventory_synthetic(synthetic_plan, golden):
-    inv = inventory.build_inventory([inventory.read_plan(str(synthetic_plan))])
+    inv = inventory.build_inventory([inventory.summarize_plan(read_drawing(synthetic_plan))])
     golden(
         "inventory_synthetic",
         {
-            "detected": len(inv["detected"]),
-            "deduced": len(inv["deduced"]),
-            "unknown": len(inv["undeterminable"]),
+            "detected": len(inv.detected),
+            "deduced": len(inv.deduced),
+            "unknown": len(inv.undeterminable),
         },
     )
 
@@ -112,7 +113,7 @@ def test_quick_takeoff_samples(sample_plans, golden):
         layers, _items, warnings, consolidated = _quick_takeoff(plan)
         summary[plan.stem] = {
             "layers": len(layers),
-            "items": sorted(round(c["quantity"], 2) for c in consolidated),
+            "items": sorted(round(c.quantity, 2) for c in consolidated),
             "warnings": len(warnings),
         }
     golden("quick_takeoff_samples", summary)
@@ -122,7 +123,8 @@ def test_quick_takeoff_samples(sample_plans, golden):
 def test_analysis_samples(sample_plans, golden):
     summary = {}
     for plan in sample_plans:
-        decisions = diagnosis.analyze(str(plan))["decisions"]
-        inv = inventory.build_inventory([inventory.read_plan(str(plan))])
-        summary[plan.stem] = [len(decisions), len(inv["detected"]), len(inv["deduced"])]
+        drawing = read_drawing(plan)
+        decisions = diagnosis.analyze(drawing).decisions
+        inv = inventory.build_inventory([inventory.summarize_plan(drawing)])
+        summary[plan.stem] = [len(decisions), len(inv.detected), len(inv.deduced)]
     golden("analysis_samples", summary)

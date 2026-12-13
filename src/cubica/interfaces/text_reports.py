@@ -4,12 +4,19 @@ from __future__ import annotations
 
 from cubica.domain.diagnostics import RULES
 from cubica.domain.disciplines import REFERENCE_RANGES
+from cubica.domain.models import (
+    ConsolidatedLine,
+    DiagnosisResult,
+    InventoryResult,
+    LayerClassification,
+    MeasurementResult,
+)
 
 VIEW_ORDER = ("foundation", "floor_framing", "roof", "elevation", "bar_schedule", "detail")
 
 
 def classification_report(
-    layers: list[dict], discipline_scores: dict[str, int], confident_score: int = 3
+    layers: list[LayerClassification], discipline_scores: dict[str, int], confident_score: int = 3
 ) -> str:
     top = ", ".join(f"{k} ({v})" for k, v in list(discipline_scores.items())[:3])
     lines = [f"  DISCIPLINE: {top or 'undetermined'}", ""]
@@ -18,25 +25,27 @@ def classification_report(
     )
     lines.append("  " + "-" * 88)
     for layer in layers:
-        measure = f"{layer['length']:,.1f}" if layer["length"] else str(layer["entities"])
-        flag = "" if layer["confidence"] >= confident_score else "   <-- confirm"
+        measure = f"{layer.length:,.1f}" if layer.length else str(layer.entities)
+        flag = "" if layer.confidence >= confident_score else "   <-- confirm"
         lines.append(
-            f"  {layer['layer'][:25]:26s}{layer['behaviour']:16s}{layer['unit']:5s}"
-            f"{layer['entities']:7d}{measure:>11s}  {layer['concept'] or '?'}{flag}"
+            f"  {layer.layer[:25]:26s}{layer.behaviour:16s}{layer.unit:5s}"
+            f"{layer.entities:7d}{measure:>11s}  {layer.concept or '?'}{flag}"
         )
     return "\n".join(lines)
 
 
-def uncertain_layers_report(layers: list[dict], memory_file: str, confident_score: int = 3) -> str:
-    doubtful = [layer for layer in layers if layer["confidence"] < confident_score]
+def uncertain_layers_report(
+    layers: list[LayerClassification], memory_file: str, confident_score: int = 3
+) -> str:
+    doubtful = [layer for layer in layers if layer.confidence < confident_score]
     lines = []
     if doubtful:
         lines.append(f"  {len(doubtful)} layer(s) without enough evidence. Confirm what they are:")
         for layer in doubtful[:10]:
-            hint = layer["evidence"][0] if layer["evidence"] else None
+            hint = layer.evidence[0] if layer.evidence else None
             lines.append(
-                f"    {layer['layer'][:30]:32s} behaviour {layer['behaviour']}"
-                + (f" - hint: {hint[2]}" if hint else "")
+                f"    {layer.layer[:30]:32s} behaviour {layer.behaviour}"
+                + (f" - hint: {hint.text}" if hint else "")
             )
         lines.append("")
         lines.append("    Record the answer in the memory file and it will not be asked again.")
@@ -45,25 +54,24 @@ def uncertain_layers_report(layers: list[dict], memory_file: str, confident_scor
     return "\n".join(lines)
 
 
-def diagnosis_report(result: dict, show_questions: bool = True) -> str:
-    decisions = result["decisions"]
+def diagnosis_report(result: DiagnosisResult, show_questions: bool = True) -> str:
+    decisions = result.decisions
     if not decisions:
         return "  NO PENDING DECISIONS - the plan can be quantified directly."
     lines = [f"  DECISIONS REQUIRED: {len(decisions)}", ""]
     for i, d in enumerate(decisions, 1):
-        rule = RULES[d["rule"]]
-        lines.append(f"  {i}. {rule.title} - {d['layer']}")
-        lines.append(f"     {d['detail']}")
-        if d["impact_m"]:
-            lines.append(f"     impact: {d['impact_m']:,.1f} m")
+        rule = RULES[d.rule]
+        lines.append(f"  {i}. {rule.title} - {d.layer}")
+        lines.append(f"     {d.detail}")
+        if d.impact_m:
+            lines.append(f"     impact: {d.impact_m:,.1f} m")
         if show_questions:
             lines.append(f"     {rule.question}")
         if rule.options:
             lines.append(
                 "     "
                 + "  ".join(
-                    f"[{o}]" + (" <- suggested" if o == d["suggested"] else "")
-                    for o in rule.options
+                    f"[{o}]" + (" <- suggested" if o == d.suggested else "") for o in rule.options
                 )
             )
         elif show_questions:
@@ -72,10 +80,10 @@ def diagnosis_report(result: dict, show_questions: bool = True) -> str:
     return "\n".join(lines)
 
 
-def inventory_report(inv: dict) -> str:
-    views = inv["views"]
-    lines = [f"  DISCIPLINE DETECTED: {inv.get('discipline', '-')}"]
-    scores = inv.get("scores", {})
+def inventory_report(inv: InventoryResult) -> str:
+    views = inv.views
+    lines = [f"  DISCIPLINE DETECTED: {inv.discipline}"]
+    scores = inv.scores
     others = [f"{k} ({v})" for k, v in list(scores.items())[1:4] if v > 0]
     if others:
         lines.append(f"    other matches: {', '.join(others)}")
@@ -86,7 +94,7 @@ def inventory_report(inv: dict) -> str:
         lines.append(f"    [{flag}] {key:14s} {len(found) if found else ''}")
 
     lines += ["", "  DETECTED AND MEASURABLE"]
-    for key, value in inv["detected"].items():
+    for key, value in inv.detected.items():
         if key == "steel_profiles":
             for name, d in sorted(value.items(), key=lambda item: -item[1]["length"])[:8]:
                 lines.append(f"    {name[:26]:28s} {d['entities']:5d} ent   {d['length']:10,.1f} m")
@@ -107,52 +115,50 @@ def inventory_report(inv: dict) -> str:
         else:
             lines.append(f"    {key:28s}       {value.get('note', '')}")
 
-    if inv["deduced"]:
+    if inv.deduced:
         lines += ["", "  DEDUCED - exists by relationship, even if not drawn"]
-        for d in inv["deduced"]:
-            lines.append(f"    {d['element']:20s} {d['because']}")
-            lines.append(f"    {'':20s} computed from: {d['computed_from']}")
+        for d in inv.deduced:
+            lines.append(f"    {d.element:20s} {d.because}")
+            lines.append(f"    {'':20s} computed from: {d.computed_from}")
 
-    if inv["undeterminable"]:
+    if inv.undeterminable:
         lines += ["", "  NOT DETERMINABLE WITH THIS PACKAGE"]
-        for m in inv["undeterminable"]:
-            lines.append(f"    {m['data']:20s} requires: {m['requires']}")
-            lines.append(f"    {'':20s} {m['because']}")
+        for m in inv.undeterminable:
+            lines.append(f"    {m.data:20s} requires: {m.requires}")
+            lines.append(f"    {'':20s} {m.because}")
         lines += ["", "  REFERENCE RANGES"]
-        for m in inv["undeterminable"]:
-            ranges = REFERENCE_RANGES.get(m["data"])
+        for m in inv.undeterminable:
+            ranges = REFERENCE_RANGES.get(m.data)
             if not ranges:
                 continue
-            lines.append(f"    {m['data']}:")
+            lines.append(f"    {m.data}:")
             for case, (low, high) in ranges.items():
                 lines.append(f"        {case:34s} {low:5.2f} - {high:5.2f} m")
     return "\n".join(lines)
 
 
-def measurement_report(result: dict) -> str:
-    flagged = {k: v for k, v in result["layer_inventory"].items() if v.get("warnings")}
-    lines = [f"  Layers with geometry: {len(result['layer_inventory'])}"]
-    for warning in result.get("warnings", []):
+def measurement_report(result: MeasurementResult) -> str:
+    flagged = {k: v for k, v in result.layer_inventory.items() if v.warnings}
+    lines = [f"  Layers with geometry: {len(result.layer_inventory)}"]
+    for warning in result.warnings:
         lines.append(f"  warning: {warning}")
     if flagged:
         lines += ["", f"  DIAGNOSIS - {len(flagged)} layer(s) need review:"]
         for name, info in list(flagged.items())[:8]:
             lines.append(f"    {name}")
-            lines += [f"       - {w}" for w in info["warnings"]]
+            lines += [f"       - {w}" for w in info.warnings]
         if len(flagged) > 8:
             lines.append(f"    ... and {len(flagged) - 8} more (see the output file)")
     lines.append("  " + "-" * 62)
     lines.append(f"  {'MARK':22s}{'RULE':10s}{'COUNT':>6s}{'TOTAL LENGTH':>14s}")
     lines.append("  " + "-" * 62)
     empty = 0
-    for m in result["measurements"]:
-        if m["status"] == "EMPTY_LAYER":
-            lines.append(f"  {m['mark'][:21]:22s}{'-':10s}{'-':>6s}{'EMPTY LAYER':>14s}")
+    for m in result.measurements:
+        if m.status == "EMPTY_LAYER":
+            lines.append(f"  {m.mark[:21]:22s}{'-':10s}{'-':>6s}{'EMPTY LAYER':>14s}")
             empty += 1
         else:
-            lines.append(
-                f"  {m['mark'][:21]:22s}{m['rule']:10s}{m['count']:6d}{m['total_length']:14,.2f}"
-            )
+            lines.append(f"  {m.mark[:21]:22s}{m.rule:10s}{m.count:6d}{m.total_length:14,.2f}")
     lines.append("  " + "-" * 62)
     if empty:
         lines += [
@@ -193,7 +199,7 @@ def library_report(problems: list[str], library: dict | None) -> str:
     return "\n".join(lines)
 
 
-def quick_takeoff_report(consolidated: list[dict], warnings: list[str]) -> str:
+def quick_takeoff_report(consolidated: list[ConsolidatedLine], warnings: list[str]) -> str:
     if not consolidated:
         return (
             "  No quantities were obtained from these plans.\n"
@@ -207,11 +213,11 @@ def quick_takeoff_report(consolidated: list[dict], warnings: list[str]) -> str:
     for item in consolidated:
         origin = (
             "measured on the plan"
-            if not item["assumptions"]
-            else "uses " + ", ".join(item["assumptions"])
+            if not item.assumptions
+            else "uses " + ", ".join(item.assumptions)
         )
         lines.append(
-            f"  {item['description'][:37]:38s}{item['unit']:6s}{item['quantity']:14,.2f}   {origin}"
+            f"  {item.description[:37]:38s}{item.unit:6s}{item.quantity:14,.2f}   {origin}"
         )
     if warnings:
         lines += ["", f"  {len(warnings)} point(s) to review:"] + [f"    {w}" for w in warnings]

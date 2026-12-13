@@ -14,12 +14,9 @@ signals are universal because they depend on how things are drawn, not on how th
 from __future__ import annotations
 
 import collections
-import math
 import re
 
-import ezdxf
-from ezdxf import recover
-
+from cubica.domain.models import BlockInsert, Drawing, Evidence, LayerClassification
 from cubica.domain.vocabulary import (
     ANNOTATION_LAYER,
     CONCEPT_DISCIPLINE,
@@ -46,7 +43,8 @@ UNIT_BY_BEHAVIOUR = {
     "empty": "-",
 }
 
-_MTEXT_CODES = re.compile(r"\{?\\[A-Za-z][^;]*;")
+# Entity kinds that take part in the geometric behaviour of a layer.
+_CLASSIFIED_SHAPES = ("LINE", "LWPOLYLINE", "ARC", "CIRCLE")
 
 
 def behaviour(stats: dict) -> str:
@@ -68,93 +66,41 @@ def behaviour(stats: dict) -> str:
     return "detail"  # small geometry: details, hatch, symbols
 
 
-def _length(e) -> float:
-    kind = e.dxftype()
-    if kind == "LINE":
-        a, b = e.dxf.start, e.dxf.end
-        return math.dist((a.x, a.y), (b.x, b.y))
-    if kind == "LWPOLYLINE":
-        p = [(x, y) for x, y, *_ in e.get_points()]
-        return sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1))
-    if kind == "ARC":
-        return abs(math.radians(e.dxf.end_angle - e.dxf.start_angle)) * e.dxf.radius
-    if kind == "CIRCLE":
-        return 2 * math.pi * e.dxf.radius
-    return 0.0
-
-
-def _position(e):
-    kind = e.dxftype()
-    try:
-        if kind == "LINE":
-            return (e.dxf.start.x, e.dxf.start.y)
-        if kind == "LWPOLYLINE":
-            p = list(e.get_points())
-            return (p[0][0], p[0][1]) if p else None
-        if kind in ("INSERT", "MTEXT", "TEXT"):
-            return (e.dxf.insert.x, e.dxf.insert.y)
-        if kind in ("CIRCLE", "ARC"):
-            return (e.dxf.center.x, e.dxf.center.y)
-    except AttributeError:
-        return None
-    return None
-
-
-def read_drawing(path):
-    """Collect per-layer statistics and the texts of a DXF model space."""
-    try:
-        doc = ezdxf.readfile(path)
-    except (OSError, ezdxf.DXFError):
-        doc, _ = recover.readfile(path)
-    msp = doc.modelspace()
-
-    layers = collections.defaultdict(
+def layer_statistics(drawing: Drawing) -> dict[str, dict]:
+    """Per-layer counts, lengths, closed shapes, positions and block names."""
+    layers: dict[str, dict] = collections.defaultdict(
         lambda: {"n": 0, "lengths": [], "inserts": 0, "closed": 0, "positions": [], "blocks": set()}
     )
-    texts = []  # (text, x, y)
-    for e in msp:
-        kind = e.dxftype()
-        if kind in ("MTEXT", "TEXT"):
-            try:
-                s = (e.text if kind == "MTEXT" else e.dxf.text) or ""
-            except AttributeError:
-                s = ""
-            s = _MTEXT_CODES.sub("", s).replace("\\P", " ").strip()
-            p = _position(e)
-            if s and p:
-                texts.append((s, p[0], p[1]))
-            continue
-        stats = layers[e.dxf.layer]
-        p = _position(e)
-        if kind == "INSERT":
+    for entity in drawing.entities:
+        stats = layers[entity.layer]
+        if isinstance(entity, BlockInsert):
             stats["n"] += 1
             stats["inserts"] += 1
             stats["lengths"].append(0.0)
-            stats["blocks"].add(e.dxf.name)
-            if p:
-                stats["positions"].append(p)
+            stats["blocks"].add(entity.block)
+            if entity.position:
+                stats["positions"].append(entity.position)
             continue
-        length = _length(e)
-        if length <= 0:
+        if entity.kind not in _CLASSIFIED_SHAPES or entity.open_length <= 0:
             continue
         stats["n"] += 1
-        stats["lengths"].append(length)
-        if (kind == "LWPOLYLINE" and e.closed) or kind == "CIRCLE":
+        stats["lengths"].append(entity.open_length)
+        if entity.closed:
             stats["closed"] += 1
-        if p:
-            stats["positions"].append(p)
-    return doc, layers, texts
+        if entity.anchor:
+            stats["positions"].append(entity.anchor)
+    return layers
 
 
-def classify(path, learned: dict | None = None) -> tuple[list[dict], list]:
-    """Classify every relevant layer of the drawing at ``path``.
+def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[LayerClassification]:
+    """Classify every relevant layer of ``drawing``.
 
     ``learned`` maps layer names to concepts confirmed by the user in earlier projects.
-    Returns ``(layers, texts)``.
     """
-    _doc, layers, texts = read_drawing(path)
+    layers = layer_statistics(drawing)
+    texts = [(t.text, t.position[0], t.position[1]) for t in drawing.texts if t.position]
     learned = learned or {}
-    result = []
+    result: list[LayerClassification] = []
 
     for name, stats in sorted(layers.items(), key=lambda item: -sum(item[1]["lengths"])):
         if stats["n"] < 2:
@@ -165,7 +111,7 @@ def classify(path, learned: dict | None = None) -> tuple[list[dict], list]:
         if ANNOTATION_LAYER.search(name):
             continue
 
-        evidence = []
+        evidence: list[Evidence] = []
         votes: collections.Counter = collections.Counter()
 
         # --- signal: labels next to each entity -------------------------
@@ -185,20 +131,20 @@ def classify(path, learned: dict | None = None) -> tuple[list[dict], list]:
                     # the vote grows with how many entities share the label
                     shared = sum(near[h] for h in hits) >= len(sample) * 0.3
                     votes[concept] += WEIGHT_LABEL_STRONG if shared else WEIGHT_LABEL
-                    evidence.append(("label", concept, hits[0][:34]))
+                    evidence.append(Evidence("label", concept, hits[0][:34]))
 
         # --- signal: block names ----------------------------------------
         for block in stats["blocks"]:
             for concept, pattern in CONCEPT_PATTERNS.items():
                 if re.search(pattern, block, re.IGNORECASE):
                     votes[concept] += WEIGHT_BLOCK
-                    evidence.append(("block", concept, block[:26]))
+                    evidence.append(Evidence("block", concept, block[:26]))
 
         # --- signal: layer name (the weakest) ---------------------------
         for concept, pattern in CONCEPT_PATTERNS.items():
             if re.search(pattern, name, re.IGNORECASE):
                 votes[concept] += WEIGHT_LAYER_NAME
-                evidence.append(("layer", concept, name[:26]))
+                evidence.append(Evidence("layer", concept, name[:26]))
 
         # --- signal: memory of earlier projects -------------------------
         key = name.strip().upper()
@@ -207,32 +153,32 @@ def classify(path, learned: dict | None = None) -> tuple[list[dict], list]:
             continue
         if remembered:
             votes[remembered] += WEIGHT_LEARNED  # the user's decision outweighs everything
-            evidence.append(("learned", remembered, "previous decision"))
+            evidence.append(Evidence("learned", remembered, "previous decision"))
 
         concept = votes.most_common(1)[0][0] if votes else None
         confidence = votes[concept] if concept else 0
         lengths = sorted(stats["lengths"])
         result.append(
-            {
-                "layer": name,
-                "behaviour": kind,
-                "unit": UNIT_BY_BEHAVIOUR[kind],
-                "entities": stats["n"],
-                "length": round(sum(stats["lengths"]), 1),
-                "typical": round(lengths[len(lengths) // 2], 2) if lengths else 0,
-                "concept": concept,
-                "discipline": CONCEPT_DISCIPLINE.get(concept),
-                "confidence": confidence,
-                "evidence": evidence[:4],
-            }
+            LayerClassification(
+                layer=name,
+                behaviour=kind,
+                unit=UNIT_BY_BEHAVIOUR[kind],
+                entities=stats["n"],
+                length=round(sum(stats["lengths"]), 1),
+                typical=round(lengths[len(lengths) // 2], 2) if lengths else 0,
+                concept=concept,
+                discipline=CONCEPT_DISCIPLINE.get(concept),
+                confidence=confidence,
+                evidence=tuple(evidence[:4]),
+            )
         )
-    return result, texts
+    return result
 
 
-def discipline_summary(layers: list[dict]) -> dict[str, int]:
+def discipline_summary(layers: list[LayerClassification]) -> dict[str, int]:
     """Total confidence per discipline, highest first."""
     scores: collections.Counter = collections.Counter()
     for layer in layers:
-        if layer["discipline"]:
-            scores[layer["discipline"]] += layer["confidence"]
+        if layer.discipline:
+            scores[layer.discipline] += layer.confidence
     return dict(scores.most_common())

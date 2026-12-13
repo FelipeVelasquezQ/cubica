@@ -9,48 +9,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import openpyxl
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
-from openpyxl.utils import get_column_letter
+from openpyxl.styles import Alignment, Font
 
 from cubica import APP_NAME
-from cubica.domain.models import ProjectTakeoff
+from cubica.domain.models import ConsolidatedLine, ProjectTakeoff
 from cubica.domain.tables import ASSUMPTIONS
-
-FONT = "Arial"
-
-
-class _Style:
-    def __init__(self, header: str, accent: str, band: str, border: str, title: str, alert: str):
-        side = Side(style="thin", color=border)
-        self.border = Border(left=side, right=side, top=side, bottom=side)
-        self.header_fill = PatternFill("solid", fgColor=header)
-        self.accent_fill = PatternFill("solid", fgColor=accent)
-        self.band_fill = PatternFill("solid", fgColor=band)
-        self.header_font = Font(name=FONT, bold=True, color="FFFFFF", size=10)
-        self.bold = Font(name=FONT, bold=True, size=10)
-        self.normal = Font(name=FONT, size=10)
-        self.italic = Font(name=FONT, size=9, italic=True)
-        self.alert = Font(name=FONT, size=9, bold=True, color=alert)
-        self.input = Font(name=FONT, size=10, color="0000FF")
-        self.title_color = title
-
-    def title(self, size: int) -> Font:
-        return Font(name=FONT, bold=True, size=size, color=self.title_color)
-
-    def header(self, ws, row: int, columns: list[str], widths: list[int]) -> None:
-        for i, (text, width) in enumerate(zip(columns, widths, strict=True), 1):
-            cell = ws.cell(row=row, column=i, value=text)
-            cell.font = self.header_font
-            cell.fill = self.header_fill
-            cell.border = self.border
-            cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            ws.column_dimensions[get_column_letter(i)].width = width
-        ws.row_dimensions[row].height = 30
-
-
-PROJECT_STYLE = _Style("1F3864", "FFFF00", "D9E2F3", "808080", "1F3864", "C00000")
-QUICK_STYLE = _Style("12203A", "FDF0D8", "E8EDF5", "A9B2C3", "12203A", "B3382C")
-MEASURED_FILL = PatternFill("solid", fgColor="E2EFDA")
+from cubica.infrastructure.excel.styles import FONT, MEASURED_FILL, PROJECT_STYLE, QUICK_STYLE
 
 
 def write_project_workbook(takeoff: ProjectTakeoff, path: str | Path) -> tuple[int, int]:
@@ -178,7 +142,7 @@ def write_project_workbook(takeoff: ProjectTakeoff, path: str | Path) -> tuple[i
 
 
 def write_quick_takeoff_workbook(
-    consolidated: list[dict],
+    consolidated: list[ConsolidatedLine],
     warnings: list[str],
     assumptions: dict,
     path: str | Path,
@@ -199,21 +163,21 @@ def write_quick_takeoff_workbook(
     )
     row = 5
     for item in consolidated:
-        ws.cell(row=row, column=1, value=item["description"]).font = s.normal
-        ws.cell(row=row, column=2, value=item["unit"]).font = s.normal
-        cell = ws.cell(row=row, column=3, value=item["quantity"])
+        ws.cell(row=row, column=1, value=item.description).font = s.normal
+        ws.cell(row=row, column=2, value=item.unit).font = s.normal
+        cell = ws.cell(row=row, column=3, value=item.quantity)
         cell.number_format = "#,##0.00"
         cell.font = s.normal
         origin = (
             "measured on the plan"
-            if not item["assumptions"]
-            else "assumes: " + ", ".join(item["assumptions"])
+            if not item.assumptions
+            else "assumes: " + ", ".join(item.assumptions)
         )
         origin_cell = ws.cell(row=row, column=4, value=origin)
         origin_cell.font = s.italic
-        if item["assumptions"]:
+        if item.assumptions:
             origin_cell.fill = s.accent_fill
-        ws.cell(row=row, column=5, value=", ".join(item["layers"])).font = s.italic
+        ws.cell(row=row, column=5, value=", ".join(item.layers)).font = s.italic
         for j in range(1, 6):
             ws.cell(row=row, column=j).border = s.border
         row += 1

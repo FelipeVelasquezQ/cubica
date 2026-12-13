@@ -26,9 +26,10 @@ def _print(text: str = "") -> None:
 
 
 def _cmd_inventory(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.dxf.extraction import read_drawing
     from cubica.infrastructure.json_files import write_json
     from cubica.interfaces.text_reports import inventory_report
-    from cubica.services.inventory import build_inventory, read_plan
+    from cubica.services.inventory import build_inventory, summarize_plan
 
     plans = []
     for path in args.plans:
@@ -36,7 +37,7 @@ def _cmd_inventory(args: argparse.Namespace) -> int:
             _print(f"  not found: {path}")
             continue
         _print(f"  reading {Path(path).name}")
-        plans.append(read_plan(path))
+        plans.append(summarize_plan(read_drawing(path)))
     if not plans:
         return 1
     inventory = build_inventory(plans)
@@ -48,6 +49,7 @@ def _cmd_inventory(args: argparse.Namespace) -> int:
 
 
 def _cmd_classify(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.dxf.extraction import read_drawing
     from cubica.infrastructure.json_files import load_learned_layers
     from cubica.infrastructure.paths import learned_layers_path
     from cubica.interfaces.text_reports import classification_report, uncertain_layers_report
@@ -57,7 +59,7 @@ def _cmd_classify(args: argparse.Namespace) -> int:
     learned = load_learned_layers(memory)
     if learned:
         _print(f"  memory: {len(learned)} layers learned from earlier projects")
-    layers, _texts = classify(args.plan, learned)
+    layers = classify(read_drawing(args.plan), learned)
     _print(classification_report(layers, discipline_summary(layers), CONFIDENT_SCORE))
     _print()
     _print(uncertain_layers_report(layers, str(memory), CONFIDENT_SCORE))
@@ -65,14 +67,15 @@ def _cmd_classify(args: argparse.Namespace) -> int:
 
 
 def _cmd_diagnose(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.dxf.extraction import read_drawing
     from cubica.infrastructure.json_files import write_json
     from cubica.interfaces.text_reports import diagnosis_report
     from cubica.services.diagnosis import analyze
 
-    result = analyze(args.plan)
-    _print(f"  Layers with geometry: {len(result['layers'])}")
-    _print(f"  Views identified:     {len(result['views'])}")
-    for view in result["views"][:10]:
+    result = analyze(read_drawing(args.plan))
+    _print(f"  Layers with geometry: {len(result.layers)}")
+    _print(f"  Views identified:     {len(result.views)}")
+    for view in result.views[:10]:
         _print(f"      {view[:66]}")
     _print()
     _print(diagnosis_report(result))
@@ -83,11 +86,12 @@ def _cmd_diagnose(args: argparse.Namespace) -> int:
 
 
 def _cmd_measure(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.dxf.extraction import read_drawing
     from cubica.infrastructure.json_files import read_json, write_json
     from cubica.interfaces.text_reports import measurement_report
     from cubica.services.measurement import measure
 
-    result = measure(args.plan, read_json(args.mapping))
+    result = measure(read_drawing(args.plan), read_json(args.mapping))
     _print(measurement_report(result))
     write_json(args.output, result)
     _print(f"\n  Measurement saved to: {args.output}")

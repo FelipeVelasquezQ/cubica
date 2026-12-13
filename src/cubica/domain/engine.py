@@ -5,8 +5,8 @@ described by parameters, contract measurement criteria and chained quantity form
 keeps three concerns apart: geometry (formulas), measurement criteria (contract) and price (cost
 items, priced outside CUBICA).
 
-Formulas are evaluated in a restricted namespace holding the assembly parameters, the project
-criteria and the quantities already computed, which allows chaining.
+Formulas are evaluated by :mod:`cubica.domain.formulas` (never ``eval``) with the assembly
+parameters, the project criteria and the quantities already computed, which allows chaining.
 """
 
 from __future__ import annotations
@@ -14,6 +14,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from math import ceil, floor, sqrt
 from typing import Any
+
+from cubica.domain.formulas import FormulaError, evaluate
 
 # Linear weight of deformed reinforcing bars, kg/m, by bar number (eighths of an inch).
 REBAR_WEIGHT = {3: 0.560, 4: 0.994, 5: 1.552, 6: 2.235, 7: 3.042, 8: 3.973}
@@ -24,6 +26,7 @@ def rebar_weight(bar_number: int, length: float, count: float) -> float:
     return REBAR_WEIGHT[int(bar_number)] * length * count
 
 
+# Functions a formula may call.
 FORMULA_FUNCTIONS: dict[str, Any] = {
     "floor": floor,
     "ceil": ceil,
@@ -34,11 +37,13 @@ FORMULA_FUNCTIONS: dict[str, Any] = {
     "round": round,
     "sum": sum,
     "rebar_weight": rebar_weight,
-    "REBAR_WEIGHT": REBAR_WEIGHT,
     "float": float,
     "int": int,
     "len": len,
 }
+
+# Constant tables a formula may read.
+FORMULA_CONSTANTS: dict[str, Any] = {"REBAR_WEIGHT": REBAR_WEIGHT}
 
 
 @dataclass
@@ -114,8 +119,8 @@ class Catalog:
         factor = self.factor
         if isinstance(factor, str):
             try:
-                factor = eval(factor, {"__builtins__": {}, **values}, {})
-            except Exception as exc:
+                factor = evaluate(factor, values, FORMULA_FUNCTIONS)
+            except FormulaError as exc:
                 raise ValueError(f"catalog factor '{self.parameter}' failed: {exc}") from exc
         data = values.get(self.parameter) or {}
         if not isinstance(data, dict):
@@ -158,7 +163,7 @@ class Assembly:
     version: str = "1.0"
 
     def compute(self, values: dict, project_criteria: dict) -> dict:
-        namespace = dict(FORMULA_FUNCTIONS)
+        namespace: dict[str, Any] = dict(FORMULA_CONSTANTS)
 
         # 1. validated parameters
         for p in self.parameters:
@@ -172,9 +177,8 @@ class Assembly:
         result = {}
         for q in self.quantities:
             try:
-                # namespace goes in as globals: generator expressions cannot see locals
-                value = eval(q.formula, {"__builtins__": {}, **namespace}, {})
-            except Exception as exc:
+                value = evaluate(q.formula, namespace, FORMULA_FUNCTIONS)
+            except FormulaError as exc:
                 raise ValueError(f"[{self.id}] formula of {q.code} failed: {exc}") from exc
             namespace[q.code] = value
             effective = {c.code: namespace[c.code] for c in self.criteria}

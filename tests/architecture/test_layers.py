@@ -92,9 +92,6 @@ def test_layer_calls(layer: str) -> None:
     assert not problems, "\n".join(problems)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="phase 4: the AST evaluator in domain/formulas.py replaces eval"
-)
 def test_no_dynamic_code_execution() -> None:
     problems = []
     for path in _modules():
@@ -109,7 +106,6 @@ def test_no_dynamic_code_execution() -> None:
     assert not problems, "\n".join(problems)
 
 
-@pytest.mark.xfail(strict=True, reason="phase 4: DXF access moves to infrastructure/dxf")
 def test_services_do_not_parse_file_formats() -> None:
     """Services work on models; reading DXF and writing Excel belong to infrastructure."""
     problems = []
@@ -149,3 +145,38 @@ def test_every_folder_has_a_readme() -> None:
             if not (folder / "README.md").is_file() and not (folder / "SKILL.md").is_file():
                 missing.append(str(folder.relative_to(ROOT)))
     assert not missing, "folders without README.md:\n" + "\n".join(missing)
+
+
+# third-party I/O library -> the only package allowed to import it
+IO_OWNERS = {
+    "ezdxf": "infrastructure/dxf",
+    "openpyxl": "infrastructure/excel",
+    "tkinter": "interfaces/gui",
+}
+
+
+@pytest.mark.parametrize("library", sorted(IO_OWNERS))
+def test_io_libraries_stay_in_their_adapter(library: str) -> None:
+    owner = PACKAGE / IO_OWNERS[library]
+    problems = []
+    for path in _modules():
+        if owner in path.parents:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        if any(_violates(module, {library}) for module in _imports(tree)):
+            problems.append(str(path.relative_to(ROOT)))
+    assert not problems, f"{library} imported outside {IO_OWNERS[library]}:\n" + "\n".join(problems)
+
+
+def test_geometry_is_not_reimplemented() -> None:
+    """Distances and polyline traversal live only in infrastructure/dxf/geometry.py."""
+    geometry = PACKAGE / "infrastructure" / "dxf" / "geometry.py"
+    problems = []
+    for path in _modules():
+        if path == geometry:
+            continue
+        calls = _calls(ast.parse(path.read_text(encoding="utf-8")))
+        bad = calls & {"dist", "get_points", "hypot"}
+        if bad:
+            problems.append(f"{path.relative_to(ROOT)} calls {sorted(bad)}")
+    assert not problems, "\n".join(problems)

@@ -7,10 +7,10 @@ objects and reports every structural problem it can detect before a project is c
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from cubica.domain.engine import (
+    FORMULA_CONSTANTS,
     FORMULA_FUNCTIONS,
     Assembly,
     Catalog,
@@ -18,9 +18,8 @@ from cubica.domain.engine import (
     Parameter,
     Quantity,
 )
+from cubica.domain.formulas import FormulaError, referenced_names, validate
 from cubica.infrastructure.paths import library_path
-
-PYTHON_KEYWORDS = {"if", "else", "and", "or", "not", "in", "for", "None", "True", "False", "is"}
 
 
 def _assembly(d: dict) -> Assembly:
@@ -99,18 +98,19 @@ def validate_library(path: Path | str | None = None) -> list[str]:
 
         names = {p.code for p in assembly.parameters}
         names |= {c.code for c in assembly.criteria}
-        names |= set(FORMULA_FUNCTIONS)
+        names |= set(FORMULA_CONSTANTS)
         quantity_codes: list[str] = []
 
         for q in assembly.quantities:
             if q.code in quantity_codes:
                 problems.append(f"[{aid}] quantity '{q.code}' declared twice")
-            # names used by the formula, ignoring string literals and generator variables
-            expr = re.sub(r"'[^']*'|\"[^\"]*\"", " ", q.formula)
-            local_names = set(re.findall(r"\bfor\s+([A-Za-z_][A-Za-z_0-9]*)", expr))
-            used = set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*", expr))
-            used -= PYTHON_KEYWORDS | local_names
-            missing = used - names - set(quantity_codes)
+            try:
+                validate(q.formula, FORMULA_FUNCTIONS)
+            except FormulaError as exc:
+                problems.append(f"[{aid}] formula of '{q.code}' is not valid: {exc}")
+                quantity_codes.append(q.code)
+                continue
+            missing = referenced_names(q.formula) - names - set(quantity_codes)
             if missing:
                 problems.append(
                     f"[{aid}] formula of '{q.code}' uses {sorted(missing)}, which are not "
