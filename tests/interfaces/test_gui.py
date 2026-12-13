@@ -229,3 +229,21 @@ def test_a_damaged_layer_memory_is_shown_not_fatal(app, monkeypatch, tmp_path):
         assert time.monotonic() - start < TIMEOUT_S, "the warning was never shown"
         app.update()
         time.sleep(0.02)
+
+
+def test_plan_reading_warnings_reach_the_user(app, tmp_path):
+    import ezdxf
+
+    doc = ezdxf.new()
+    doc.header["$INSUNITS"] = 4  # declares millimetres, drawn in metres
+    for i in range(5):
+        doc.modelspace().add_line((0, i * 4), (20, i * 4), dxfattribs={"layer": "MUROS"})
+    plan = tmp_path / "wrong_header.dxf"
+    doc.saveas(plan)
+    app._add_plans([str(plan)])
+    app.assumptions = {key: a.value for key, a in ASSUMPTIONS.items()}
+    app.compute()
+    _wait_until_idle(app)
+    # the inferred scale was only shown by the CLI 'measure' command
+    assert any("wrong_header.dxf: The drawing declares" in w for w in app._warnings)
+    assert "The drawing declares" in _log(app)

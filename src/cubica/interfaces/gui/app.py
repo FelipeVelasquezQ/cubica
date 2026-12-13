@@ -83,6 +83,7 @@ class CubicaApp(tk.Tk):
         self._library: dict = {}
         self._classification: list[list[LayerClassification]] = []
         self._warnings: list[str] = []
+        self._plan_warnings: list[str] = []  # from reading the plans: scale, blocks, geometry
         self._drawings: dict[tuple[str, int], Drawing] = {}  # (path, modified) -> drawing
         self.output_dir = str(Path.cwd())
         # worker threads never touch Tk: they post callbacks here and the UI thread runs them
@@ -525,7 +526,7 @@ class CubicaApp(tk.Tk):
             return
         plans = list(self.plans)
 
-        def work() -> tuple[list[list[LayerClassification]], list[str]]:
+        def work() -> tuple[list[list[LayerClassification]], list[str], list[str]]:
             self._library = load_library()
             learned = self._learned()
             classified = [classification.classify(self._read(p), learned) for p in plans]
@@ -534,10 +535,12 @@ class CubicaApp(tk.Tk):
                 for key in required_assumptions(layers):
                     if key not in missing and key not in self.assumptions:
                         missing.append(key)
-            return classified, missing
+            # the scale CUBICA had to infer comes first: if it is wrong, every quantity is
+            notes = [f"{Path(p).name}: {w}" for p in plans for w in self._read(p).warnings]
+            return classified, missing, notes
 
         def done(result) -> None:
-            self._classification, missing = result
+            self._classification, missing, self._plan_warnings = result
             self._set_busy(False)
             if missing:
                 self._ask_missing_values(missing)
@@ -602,7 +605,7 @@ class CubicaApp(tk.Tk):
 
     def _finish_compute(self) -> None:
         items: list[LineItem] = []
-        warnings: list[str] = []
+        warnings: list[str] = list(self._plan_warnings)
         for path, layers in zip(self.plans, self._classification, strict=True):
             name = Path(path).name
             plan_items, plan_warnings = build_line_items(layers, self._library, self.assumptions)

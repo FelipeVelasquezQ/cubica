@@ -1,6 +1,7 @@
 # Roadmap
 
-Known limits and the next steps, in rough order of value.
+Next steps, in rough order of value. The limits they address, and how each one shows up in a
+take-off today, are listed in [accuracy.md](accuracy.md).
 
 ## Diagnosis rules without a detector
 
@@ -23,6 +24,11 @@ service detects them yet:
   block scaled differently in X and Y become ellipses and are not measured yet.
 - Unit inference picks the first plausible scale (metres, millimetres, centimetres). Very small or
   very large buildings may need the scale confirmed by the user.
+- Labels are matched to the nearest entities by extent; assigning each label to the single
+  entity it sits on or points to (leaders, text inside closed outlines) would stop a footing label
+  from voting for the grade beam that touches the footing.
+- Read paper space viewports and bound external references.
+- Measure splines and ellipses (today they are listed in a warning).
 
 ## Product
 

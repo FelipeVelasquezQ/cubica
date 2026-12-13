@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from cubica.domain.models import LayerClassification
@@ -185,3 +187,128 @@ def test_a_damaged_layer_memory_is_reported_not_fatal(tmp_path):
     warnings: list[str] = []
     assert load_learned_layers(memory, warnings) == {}  # was a JSONDecodeError crash
     assert any("learned_layers.json" in w for w in warnings)
+
+
+def test_a_large_outline_does_not_take_the_labels_of_distant_pieces(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # a 20 x 10 m slab 10 m away from four labelled footings
+        for i in range(4):
+            x = i * 6
+            square = [(x, 0), (x + 1.5, 0), (x + 1.5, 1.5), (x, 1.5)]
+            msp.add_lwpolyline(square, close=True, dxfattribs={"layer": "ZAPATAS"})
+            msp.add_text("ZAPATA Z-1", dxfattribs={"insert": (x + 0.2, 0.4), "height": 0.2})
+        slab = [(0, 10), (20, 10), (20, 20), (0, 20)]
+        msp.add_lwpolyline(slab, close=True, dxfattribs={"layer": "LOSA"})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    # the search radius came from the 60 m perimeter: 36 m around a corner, so it was a footing
+    assert layers["LOSA"].concept == "slab"
+    assert layers["ZAPATAS"].concept == "footing"
+
+
+def test_layer_length_keeps_millimetres(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # half circle of radius 5 m: 15.708 m
+        msp.add_lwpolyline([(0, 0, 0, 0, 1), (10, 0)], format="xyseb", dxfattribs={"layer": "M"})
+
+    (layer,) = classify(read_drawing(make_plan(draw)), {"M": "wall"})
+    assert layer.length == pytest.approx(5 * math.pi, abs=0.001)  # was rounded to 15.7
+
+
+# --- beams: grade or suspended ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "level"),
+    [
+        ("VIGAS DE CIMENTACION", "foundation"),
+        ("VIGA DE AMARRE VC-1", "foundation"),
+        ("GRADE BEAMS", "foundation"),
+        ("VIGAS AEREAS", "suspended"),
+        ("VIGAS ENTREPISO N+3.20", "suspended"),
+        ("S-BEAM-LEVEL 2", "suspended"),
+        ("VIGAS", None),  # nothing says the level
+        ("VIGAS CUBIERTAS VC", None),  # negative: "VC" without a number is not a mark
+    ],
+)
+def test_beam_level_vocabulary(text, level):
+    from cubica.domain.vocabulary import beam_level
+
+    assert beam_level([text]) == level
+
+
+def _beam(name, evidence_text=None):
+    from cubica.domain.models import Evidence
+
+    evidence = (Evidence("label", "beam", evidence_text),) if evidence_text else ()
+    return LayerClassification(
+        name, "linear_regular", "m", 4, 20.0, 0.0, 4, 1.0, "beam", None, 3, evidence
+    )
+
+
+def test_suspended_beams_have_no_earthworks(library):
+    items, _ = build_line_items([_beam("VIGAS AEREAS")], library)
+    descriptions = {i.description for i in items}
+    assert not any("xcavation" in d or "ackfill" in d for d in descriptions)  # were invented
+    concrete = _item(items, "Suspended beam concrete")
+    assert concrete.quantity == pytest.approx(20 * 0.30 * 0.45)  # L x b x h = 2.70 m3
+    assert {"beam_width", "beam_depth"} <= set(concrete.assumptions)
+
+
+def test_foundation_label_makes_a_grade_beam(library):
+    items, warnings = build_line_items([_beam("VIGAS", "VIGA DE CIMENTACION VC-1")], library)
+    assert _item(items, "Grade beam concrete").quantity == pytest.approx(20 * 0.35 * 0.35)
+    assert not any("grade beams" in w for w in warnings)
+
+
+def test_beam_level_unknown_is_a_grade_beam_with_a_warning(library):
+    items, warnings = build_line_items([_beam("VIGAS")], library)
+    assert _item(items, "Grade beam concrete")  # unchanged default, but now visible:
+    assert any(w.startswith("VIGAS: quantified as grade beams") for w in warnings)
+
+
+def test_suspended_beams_ask_for_their_own_section():
+    from cubica.domain.takeoff import required_assumptions
+
+    assert required_assumptions([_beam("VIGAS AEREAS")]) == ["beam_width", "beam_depth"]
+    assert "grade_beam_section" in required_assumptions([_beam("VIGAS DE CIMENTACION")])
+
+
+# --- geometry CUBICA does not measure is reported -------------------------------------------
+
+
+def test_unmeasured_geometry_is_reported_not_dropped(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+
+    def draw(doc, msp):  # walls drawn as splines and a slab drawn only as a hatch
+        msp.add_line((0, 0), (30, 0), dxfattribs={"layer": "EJES"})
+        for i in range(4):
+            fit = [(0, i * 3), (5, i * 3 + 1), (10, i * 3)]
+            msp.add_spline(fit, dxfattribs={"layer": "MUROS"})
+        hatch = msp.add_hatch(dxfattribs={"layer": "LOSA"})
+        hatch.paths.add_polyline_path([(0, 20), (10, 20), (10, 30), (0, 30)], is_closed=True)
+
+    warnings = read_drawing(make_plan(draw)).warnings
+    (warning,) = [w for w in warnings if "not measured" in w]  # both were dropped silently
+    assert "MUROS: 4 SPLINE" in warning and "LOSA: 1 HATCH" in warning
+
+
+def test_block_attributes_are_labels(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # footing blocks on a generic layer, marked by an attribute
+        block = doc.blocks.new("B1")
+        block.add_lwpolyline([(0, 0), (1.5, 0), (1.5, 1.5), (0, 1.5)], close=True)
+        block.add_attdef("MARK", (0.2, 0.2))
+        for i in range(3):
+            insert = msp.add_blockref("B1", (i * 5, 0), dxfattribs={"layer": "CAPA-7"})
+            insert.add_auto_attribs({"MARK": "ZAPATA Z-1"})
+        msp.add_line((0, 0), (30, 0), dxfattribs={"layer": "EJES"})
+
+    (layer,) = [x for x in classify(read_drawing(make_plan(draw)), {}) if x.layer == "CAPA-7"]
+    assert layer.concept == "footing"  # the attribute text was never read
