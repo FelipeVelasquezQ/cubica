@@ -1,0 +1,18 @@
+{
+  "PHRC-203X67 (2.5)": "correa",
+  "L1": "varilla",
+  "L3": "varilla",
+  "ACEROS": "varilla",
+  "VIGAS": "viga",
+  "C1": "columna",
+  "C3": "columna",
+  "TR-150X150X6": "perfil_metalico",
+  "IPE160": "perfil_metalico",
+  "IPE240": "perfil_metalico",
+  "ARQ_VENTANA": "ventana",
+  "000_losa": "losa",
+  "000_ESCALERAS": "losa",
+  "DETALLE": "_ignorar",
+  "P": "_ignorar",
+  "EJES NUEVO": "_ignorar"
+}

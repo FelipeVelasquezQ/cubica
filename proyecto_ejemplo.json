@@ -1,0 +1,561 @@
+{
+  "proyecto": {
+    "nombre": "Proyecto de prueba",
+    "contrato": "N/A",
+    "cliente": "Cliente de ejemplo",
+    "ubicacion": "Ciudad de ejemplo",
+    "elaboro": "Direccion Operativa",
+    "fecha": "2026-07-28"
+  },
+  "criterios_medida": {
+    "CM_EXC_SOBREANCHO": "con_sobreancho",
+    "CM_SOLADO": "m2",
+    "CM_ESPONJAMIENTO": "1.00",
+    "CM_ALTURA_COL": "libre",
+    "CM_DESCUENTO_VACIOS": "si",
+    "CM_CASETON": "no",
+    "CM_DESCUENTO_VANOS": "2.00",
+    "CM_COLUMNETAS": "si",
+    "CM_PANETE_DESARROLLO": "proyeccion",
+    "CM_DESPERDICIO_MET": "0.05",
+    "CM_MENORES_MET": "0.05",
+    "CM_ENTIBADO": "no",
+    "CM_DESPERDICIO_PISO": "cantidad",
+    "CM_ESTUCO": "si",
+    "CM_FORMALETA_ITEM": "incluida_en_apu",
+    "CM_ACERO_AGRUPADO": "global",
+    "CM_REUTILIZACION": "material_importado",
+    "CM_VIGA_DESCUENTA_PLACA": "si",
+    "CM_ACABADO_AZE": "incluido",
+    "CM_AREA_CUBIERTA": "desarrollada",
+    "CM_DESCUENTO_CIELO": "si"
+  },
+  "elementos": [
+    {
+      "marca": "Z-1",
+      "tipologia": "EST-ZAP-AIS",
+      "origen": "medido_en_plano",
+      "plano": "E-02",
+      "revision": "1",
+      "parametros": {
+        "N": 14,
+        "Lx": 2.0,
+        "Ly": 2.0,
+        "h": 0.5,
+        "a": 0.4,
+        "b": 0.4,
+        "h_dado": 0.8,
+        "H_exc": 1.5
+      }
+    },
+    {
+      "marca": "Z-2",
+      "tipologia": "EST-ZAP-AIS",
+      "origen": "medido_en_plano",
+      "plano": "E-02",
+      "revision": "1",
+      "parametros": {
+        "N": 6,
+        "Lx": 1.4,
+        "Ly": 1.4,
+        "h": 0.4,
+        "a": 0.3,
+        "b": 0.3,
+        "h_dado": 0.8,
+        "H_exc": 1.3,
+        "num_x": 4,
+        "num_y": 4
+      }
+    },
+    {
+      "marca": "VC-1 perimetral",
+      "tipologia": "EST-VIG-CIM",
+      "origen": "medido_en_plano",
+      "plano": "E-02",
+      "revision": "1",
+      "parametros": {
+        "L": 86.4,
+        "b": 0.3,
+        "h": 0.5,
+        "H_exc": 0.9
+      }
+    },
+    {
+      "marca": "C-1 primer piso",
+      "tipologia": "EST-COL-REC",
+      "origen": "medido_en_plano",
+      "plano": "E-04",
+      "revision": "1",
+      "parametros": {
+        "N": 24,
+        "a": 0.3,
+        "b": 0.3,
+        "H": 2.9
+      }
+    },
+    {
+      "marca": "Placa entrepiso N+3.00",
+      "tipologia": "EST-PLA-ALI",
+      "origen": "medido_en_plano",
+      "plano": "E-05",
+      "revision": "1",
+      "parametros": {
+        "Lx": 18.0,
+        "Ly": 12.0,
+        "e_total": 0.35,
+        "vacios": 6.5
+      }
+    },
+    {
+      "marca": "M-1 fachada oriental",
+      "tipologia": "ARQ-MUR-MAM",
+      "origen": "medido_en_plano",
+      "plano": "A-03",
+      "revision": "2",
+      "parametros": {
+        "L": 12.0,
+        "H": 2.6,
+        "e": 0.12,
+        "col_cantidad": 4,
+        "vanos": [
+          [
+            0.9,
+            2.05,
+            2
+          ],
+          [
+            1.2,
+            1.1,
+            3
+          ],
+          [
+            0.6,
+            0.6,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "marca": "M-2 divisiones internas",
+      "tipologia": "ARQ-MUR-MAM",
+      "origen": "ingresado_manual",
+      "plano": "A-03",
+      "revision": "2",
+      "parametros": {
+        "L": 34.5,
+        "H": 2.4,
+        "e": 0.1,
+        "col_cantidad": 9,
+        "vanos": [
+          [
+            0.8,
+            2.05,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "marca": "Cubierta liviana",
+      "tipologia": "EST-CUB-MET",
+      "origen": "medido_en_plano",
+      "plano": "E-03",
+      "revision": "1",
+      "parametros": {
+        "n_correas": 12,
+        "L_correa": 455.56,
+        "n_cerchas": 6,
+        "luz_cercha": 64.67,
+        "L_arriostre": 219.79,
+        "area_cubierta": 360.0
+      }
+    },
+    {
+      "marca": "Red sanitaria externa",
+      "tipologia": "INS-TUB-ZAN",
+      "origen": "medido_en_plano",
+      "plano": "H-02",
+      "revision": "1",
+      "parametros": {
+        "L": 120.0,
+        "b": 0.6,
+        "H": 1.2,
+        "diam": 0.2
+      }
+    },
+    {
+      "marca": "Pisos primer nivel",
+      "tipologia": "ARQ-PIS-ENC",
+      "origen": "calculado",
+      "plano": "A-05",
+      "revision": "1",
+      "parametros": {
+        "area": 248.0,
+        "perimetro": 186.0,
+        "vanos_puerta": 9.6
+      }
+    },
+    {
+      "marca": "Pintura muros interiores",
+      "tipologia": "ARQ-ACA-PIN",
+      "origen": "calculado",
+      "plano": "A-05",
+      "revision": "1",
+      "parametros": {
+        "area": 640.0
+      }
+    },
+    {
+      "marca": "Placa sobrepiso primer nivel",
+      "tipologia": "EST-PLA-SOB",
+      "origen": "medido_en_plano",
+      "plano": "E-05",
+      "revision": "1",
+      "parametros": {
+        "area": 1240.0,
+        "vacios": 18.0
+      }
+    },
+    {
+      "marca": "Muros estructurales nucleo",
+      "tipologia": "EST-MUR-EST",
+      "origen": "medido_en_plano",
+      "plano": "E-06",
+      "revision": "1",
+      "parametros": {
+        "L": 48.0,
+        "H": 3.2,
+        "e": 0.2,
+        "vanos": [
+          [
+            1.0,
+            2.1,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "marca": "Vigas aereas N+3.00",
+      "tipologia": "EST-VIG-AER",
+      "origen": "medido_en_plano",
+      "plano": "E-05",
+      "revision": "1",
+      "parametros": {
+        "L": 186.0,
+        "b": 0.3,
+        "h": 0.45,
+        "h_placa": 0.15
+      }
+    },
+    {
+      "marca": "Muros AZEMBLA divisorios",
+      "tipologia": "ARQ-MUR-AZE",
+      "origen": "medido_en_plano",
+      "plano": "A-04",
+      "revision": "2",
+      "parametros": {
+        "L": 420.0,
+        "H": 2.8,
+        "vanos": [
+          [
+            0.9,
+            2.05,
+            38
+          ],
+          [
+            1.5,
+            1.2,
+            26
+          ]
+        ]
+      }
+    },
+    {
+      "marca": "Instalaciones electricas",
+      "tipologia": "INS-SAL-ELE",
+      "origen": "ingresado_manual",
+      "plano": "E-EL-01",
+      "revision": "1",
+      "parametros": {
+        "dispositivos": {
+          "luminaria_led_36w": 248,
+          "luminaria_led_18w": 64,
+          "luminaria_emergencia": 22,
+          "interruptor_sencillo": 86,
+          "interruptor_doble": 31,
+          "interruptor_conmutable": 18,
+          "toma_doble_pt": 174,
+          "toma_doble_pt_reg": 42,
+          "salida_ventilador": 36,
+          "caja_inspeccion_40": 14,
+          "letrero_salida": 9
+        },
+        "tuberia": {
+          "pvc_4": 180,
+          "pvc_2": 420,
+          "pvc_1": 1260
+        },
+        "acometidas": {
+          "3x4_1x4_6": 85,
+          "3x8_1x8_10": 210
+        }
+      }
+    },
+    {
+      "marca": "Instalaciones hidrosanitarias",
+      "tipologia": "INS-PTO-HID",
+      "origen": "ingresado_manual",
+      "plano": "E-HS-01",
+      "revision": "1",
+      "parametros": {
+        "puntos": {
+          "hidraulico_agua_fria": 96,
+          "sanitario": 78,
+          "aguas_lluvias": 34
+        },
+        "aparatos": {
+          "sanitario_completo": 32,
+          "lavamanos": 34,
+          "orinal": 12,
+          "lavaplatos": 6,
+          "lavatraperos": 4
+        },
+        "red_negras": {
+          "pvc_4": 312,
+          "pvc_3": 186,
+          "pvc_2": 94
+        },
+        "red_lluvias": {
+          "pvc_4": 240,
+          "pvc_6": 118
+        },
+        "red_suministro": {
+          "pf_1_2": 480,
+          "pf_3_4": 220,
+          "pf_1": 95
+        }
+      }
+    },
+    {
+      "marca": "Cubierta y pergolas",
+      "tipologia": "CUB-ACA-TEJ",
+      "origen": "medido_en_plano",
+      "plano": "A-06",
+      "revision": "1",
+      "parametros": {
+        "areas": {
+          "teja_termoacustica": 1816.0,
+          "manto_asfaltico": 257.78,
+          "pergola_policarbonato": 534.0
+        },
+        "pendiente": 0.151
+      }
+    },
+    {
+      "marca": "Acabados de piso",
+      "tipologia": "ARQ-PIS-ACA",
+      "origen": "medido_en_plano",
+      "plano": "A-05",
+      "revision": "1",
+      "parametros": {
+        "acabados": {
+          "concreto_esmaltado": 70.85,
+          "concreto_escobeado": 322.2,
+          "ceramica": 61.65,
+          "grano_marmol": 1640.24,
+          "enchape_muro": 4.67
+        },
+        "lineales": {
+          "bocapuerta_gravilla": 54.7,
+          "guarda_pintura": 80.45,
+          "guarda_ceramica": 65.12,
+          "guarda_marmol": 679.44,
+          "media_cana": 129.2
+        },
+        "area_nivelacion": 1701.89
+      }
+    },
+    {
+      "marca": "Carpinteria",
+      "tipologia": "ARQ-CAR-VAR",
+      "origen": "medido_en_plano",
+      "plano": "A-07",
+      "revision": "1",
+      "parametros": {
+        "unidades": {
+          "puerta_pvc": 63,
+          "puerta_subestacion": 1,
+          "puerta_cuartos_tec": 2,
+          "division_bano": 1,
+          "escalera_gato": 1
+        },
+        "superficies": {
+          "ventana_pvc": 545.45,
+          "rejilla_r1": 31.68,
+          "rejilla_r2": 17.5,
+          "rejilla_r3": 6.86,
+          "rejilla_r4": 2.1,
+          "rejilla_r5": 0.91
+        }
+      }
+    },
+    {
+      "marca": "Urbanismo exterior",
+      "tipologia": "URB-EXT-VAR",
+      "origen": "medido_en_plano",
+      "plano": "U-01",
+      "revision": "1",
+      "parametros": {
+        "superficies": {
+          "placa_escobeada": 318.08,
+          "geotextil": 346.57,
+          "placa_parqueadero": 364.57,
+          "demarcacion": 150.0
+        },
+        "lineales": {
+          "bordillo": 116.0,
+          "sardinel_a10": 116.0,
+          "filtro_perimetral": 208.0,
+          "muro_concreto_20": 40.45,
+          "cerramiento_ext": 121.76,
+          "cerramiento_int": 138.72
+        },
+        "volumenes": {
+          "base_granular": 104.1
+        },
+        "vegetacion": {
+          "arbol": 1,
+          "iraca": 11,
+          "oreja_burro": 4,
+          "velero": 2
+        }
+      }
+    },
+    {
+      "marca": "Preliminares",
+      "tipologia": "PRE-LOC-REP",
+      "origen": "medido_en_plano",
+      "plano": "E-01",
+      "revision": "1",
+      "parametros": {
+        "area": 2969.75
+      }
+    },
+    {
+      "marca": "Cielos rasos",
+      "tipologia": "ARQ-CIE-RAS",
+      "origen": "medido_en_plano",
+      "plano": "A-08",
+      "revision": "1",
+      "parametros": {
+        "area": 680.07
+      }
+    },
+    {
+      "marca": "Aparatos sanitarios",
+      "tipologia": "INS-APA-SAN",
+      "origen": "ingresado_manual",
+      "plano": "A-09",
+      "revision": "1",
+      "parametros": {
+        "aparatos": {
+          "lavaplatos_laboratorio": 7,
+          "poceta_lavamanos": 2,
+          "lavamanos_institucional": 3,
+          "sanitario_tanque": 15,
+          "sanitario_entrada_sup": 3,
+          "barra_discapacitados": 2,
+          "lavamanos_free": 18,
+          "orinal": 4,
+          "dispensador_jabon": 19,
+          "protector_papel": 17,
+          "dispensador_toallas": 19,
+          "poceta_aseo": 1
+        }
+      }
+    },
+    {
+      "marca": "Mobiliario y espejos",
+      "tipologia": "ARQ-MOB-VAR",
+      "origen": "ingresado_manual",
+      "plano": "A-10",
+      "revision": "1",
+      "parametros": {
+        "elementos": {
+          "mobiliario_laboratorio": 1,
+          "mobiliario_cocina": 1,
+          "espejo": 6
+        }
+      }
+    },
+    {
+      "marca": "Climatizacion",
+      "tipologia": "INS-CLI-GLB",
+      "origen": "ingresado_manual",
+      "plano": "E-CL-01",
+      "revision": "1",
+      "parametros": {
+        "globales": {
+          "unidades_interiores": 1,
+          "unidades_exteriores": 1,
+          "tuberia_refrigerante": 1,
+          "balanceo_arranque": 1,
+          "sistema_control": 1,
+          "mano_obra": 1
+        }
+      }
+    },
+    {
+      "marca": "Voz y datos",
+      "tipologia": "INS-VOZ-DAT",
+      "origen": "ingresado_manual",
+      "plano": "E-VD-01",
+      "revision": "1",
+      "parametros": {
+        "dispositivos": {
+          "punto_red": 117,
+          "patch_panel": 6,
+          "organizador_2ru": 12,
+          "patch_cord_corto": 117,
+          "patch_cord_largo": 117
+        },
+        "canalizacion": {
+          "imc_1": 111,
+          "emt_1": 60,
+          "emt_3": 12,
+          "emt_1_2": 201,
+          "pvc_1": 63
+        }
+      }
+    },
+    {
+      "marca": "Porteria — zapatas",
+      "tipologia": "EST-ZAP-AIS",
+      "origen": "medido_en_plano",
+      "plano": "E-20",
+      "revision": "1",
+      "parametros": {
+        "N": 6,
+        "Lx": 1.0,
+        "Ly": 1.0,
+        "h": 0.3,
+        "a": 0.25,
+        "b": 0.25,
+        "h_dado": 0.6,
+        "H_exc": 0.9,
+        "num_x": 4,
+        "num_y": 4
+      },
+      "remapeo_apu": {
+        "EXCAVACION": "20.1",
+        "RELLENO": "20.2",
+        "RETIRO": "20.3",
+        "CONC_ZAP": "20.4",
+        "CONC_DADO": "20.4",
+        "ACERO": "20.9"
+      }
+    }
+  ]
+}
