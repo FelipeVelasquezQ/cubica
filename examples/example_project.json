@@ -1,0 +1,561 @@
+{
+  "project": {
+    "name": "Example project",
+    "contract": "N/A",
+    "client": "Example client",
+    "location": "Example city",
+    "prepared_by": "Estimating team",
+    "date": "2026-07-28"
+  },
+  "measurement_criteria": {
+    "MC_EXC_OVERBREAK": "with_overbreak",
+    "MC_BLINDING": "m2",
+    "MC_BULKING": "1.00",
+    "MC_COLUMN_HEIGHT": "clear",
+    "MC_DEDUCT_VOIDS": "yes",
+    "MC_VOID_FORMER": "no",
+    "MC_OPENING_DEDUCTION": "2.00",
+    "MC_TIE_COLUMNS": "yes",
+    "MC_RENDER_MEASUREMENT": "projected",
+    "MC_STEEL_WASTE": "0.05",
+    "MC_STEEL_MINOR_PARTS": "0.05",
+    "MC_SHORING": "no",
+    "MC_FLOOR_WASTE": "in_quantity",
+    "MC_SKIM_COAT": "yes",
+    "MC_FORMWORK_ITEM": "included_in_cost_item",
+    "MC_REBAR_GROUPED": "global",
+    "MC_BACKFILL_SOURCE": "imported_material",
+    "MC_BEAM_DEDUCTS_SLAB": "yes",
+    "MC_PVP_FINISH": "included",
+    "MC_ROOF_AREA": "developed",
+    "MC_CEILING_VOIDS": "yes"
+  },
+  "elements": [
+    {
+      "mark": "Z-1",
+      "assembly": "STR-FTG-ISO",
+      "origin": "measured_on_plan",
+      "plan": "E-02",
+      "revision": "1",
+      "parameters": {
+        "N": 14,
+        "Lx": 2.0,
+        "Ly": 2.0,
+        "h": 0.5,
+        "a": 0.4,
+        "b": 0.4,
+        "h_ped": 0.8,
+        "H_exc": 1.5
+      }
+    },
+    {
+      "mark": "Z-2",
+      "assembly": "STR-FTG-ISO",
+      "origin": "measured_on_plan",
+      "plan": "E-02",
+      "revision": "1",
+      "parameters": {
+        "N": 6,
+        "Lx": 1.4,
+        "Ly": 1.4,
+        "h": 0.4,
+        "a": 0.3,
+        "b": 0.3,
+        "h_ped": 0.8,
+        "H_exc": 1.3,
+        "bar_x": 4,
+        "bar_y": 4
+      }
+    },
+    {
+      "mark": "GB-1 perimeter",
+      "assembly": "STR-BEAM-GRD",
+      "origin": "measured_on_plan",
+      "plan": "E-02",
+      "revision": "1",
+      "parameters": {
+        "L": 86.4,
+        "b": 0.3,
+        "h": 0.5,
+        "H_exc": 0.9
+      }
+    },
+    {
+      "mark": "C-1 first floor",
+      "assembly": "STR-COL-RECT",
+      "origin": "measured_on_plan",
+      "plan": "E-04",
+      "revision": "1",
+      "parameters": {
+        "N": 24,
+        "a": 0.3,
+        "b": 0.3,
+        "H": 2.9
+      }
+    },
+    {
+      "mark": "Floor slab EL+3.00",
+      "assembly": "STR-SLAB-JST",
+      "origin": "measured_on_plan",
+      "plan": "E-05",
+      "revision": "1",
+      "parameters": {
+        "Lx": 18.0,
+        "Ly": 12.0,
+        "total_thk": 0.35,
+        "voids": 6.5
+      }
+    },
+    {
+      "mark": "W-1 east facade",
+      "assembly": "ARC-WALL-MAS",
+      "origin": "measured_on_plan",
+      "plan": "A-03",
+      "revision": "2",
+      "parameters": {
+        "L": 12.0,
+        "H": 2.6,
+        "e": 0.12,
+        "tie_col_count": 4,
+        "openings": [
+          [
+            0.9,
+            2.05,
+            2
+          ],
+          [
+            1.2,
+            1.1,
+            3
+          ],
+          [
+            0.6,
+            0.6,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "mark": "W-2 internal partitions",
+      "assembly": "ARC-WALL-MAS",
+      "origin": "manual_entry",
+      "plan": "A-03",
+      "revision": "2",
+      "parameters": {
+        "L": 34.5,
+        "H": 2.4,
+        "e": 0.1,
+        "tie_col_count": 9,
+        "openings": [
+          [
+            0.8,
+            2.05,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "mark": "Light roof",
+      "assembly": "STR-ROOF-STL",
+      "origin": "measured_on_plan",
+      "plan": "E-03",
+      "revision": "1",
+      "parameters": {
+        "n_purlins": 12,
+        "L_purlin": 455.56,
+        "n_trusses": 6,
+        "truss_span": 64.67,
+        "L_bracing": 219.79,
+        "roof_area": 360.0
+      }
+    },
+    {
+      "mark": "External sewer line",
+      "assembly": "MEP-PIPE-TRN",
+      "origin": "measured_on_plan",
+      "plan": "H-02",
+      "revision": "1",
+      "parameters": {
+        "L": 120.0,
+        "b": 0.6,
+        "H": 1.2,
+        "diam": 0.2
+      }
+    },
+    {
+      "mark": "First-level flooring",
+      "assembly": "ARC-FLR-TIL",
+      "origin": "calculated",
+      "plan": "A-05",
+      "revision": "1",
+      "parameters": {
+        "area": 248.0,
+        "perimeter": 186.0,
+        "door_openings": 9.6
+      }
+    },
+    {
+      "mark": "Interior wall painting",
+      "assembly": "ARC-FIN-PNT",
+      "origin": "calculated",
+      "plan": "A-05",
+      "revision": "1",
+      "parameters": {
+        "area": 640.0
+      }
+    },
+    {
+      "mark": "First-level slab on grade",
+      "assembly": "STR-SLAB-SOG",
+      "origin": "measured_on_plan",
+      "plan": "E-05",
+      "revision": "1",
+      "parameters": {
+        "area": 1240.0,
+        "voids": 18.0
+      }
+    },
+    {
+      "mark": "Core shear walls",
+      "assembly": "STR-WALL-SHR",
+      "origin": "measured_on_plan",
+      "plan": "E-06",
+      "revision": "1",
+      "parameters": {
+        "L": 48.0,
+        "H": 3.2,
+        "e": 0.2,
+        "openings": [
+          [
+            1.0,
+            2.1,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "mark": "Suspended beams EL+3.00",
+      "assembly": "STR-BEAM-SUS",
+      "origin": "measured_on_plan",
+      "plan": "E-05",
+      "revision": "1",
+      "parameters": {
+        "L": 186.0,
+        "b": 0.3,
+        "h": 0.45,
+        "h_slab": 0.15
+      }
+    },
+    {
+      "mark": "PVC-panel partition walls",
+      "assembly": "ARC-WALL-PVP",
+      "origin": "measured_on_plan",
+      "plan": "A-04",
+      "revision": "2",
+      "parameters": {
+        "L": 420.0,
+        "H": 2.8,
+        "openings": [
+          [
+            0.9,
+            2.05,
+            38
+          ],
+          [
+            1.5,
+            1.2,
+            26
+          ]
+        ]
+      }
+    },
+    {
+      "mark": "Electrical installations",
+      "assembly": "MEP-ELE-OUT",
+      "origin": "manual_entry",
+      "plan": "E-EL-01",
+      "revision": "1",
+      "parameters": {
+        "devices": {
+          "led_luminaire_36w": 248,
+          "led_luminaire_18w": 64,
+          "emergency_luminaire": 22,
+          "single_switch": 86,
+          "double_switch": 31,
+          "two_way_switch": 18,
+          "duplex_outlet_gnd": 174,
+          "duplex_outlet_gnd_reg": 42,
+          "ceiling_fan_outlet": 36,
+          "pull_box_40": 14,
+          "exit_sign": 9
+        },
+        "conduit": {
+          "pvc_4": 180,
+          "pvc_2": 420,
+          "pvc_1": 1260
+        },
+        "feeders": {
+          "3x4_1x4_6": 85,
+          "3x8_1x8_10": 210
+        }
+      }
+    },
+    {
+      "mark": "Plumbing installations",
+      "assembly": "MEP-PLB-PTS",
+      "origin": "manual_entry",
+      "plan": "E-HS-01",
+      "revision": "1",
+      "parameters": {
+        "points": {
+          "cold_water": 96,
+          "sanitary": 78,
+          "stormwater": 34
+        },
+        "fixtures": {
+          "toilet_set": 32,
+          "washbasin": 34,
+          "urinal": 12,
+          "kitchen_sink": 6,
+          "mop_sink": 4
+        },
+        "sewer_pipes": {
+          "pvc_4": 312,
+          "pvc_3": 186,
+          "pvc_2": 94
+        },
+        "storm_pipes": {
+          "pvc_4": 240,
+          "pvc_6": 118
+        },
+        "supply_pipes": {
+          "pf_1_2": 480,
+          "pf_3_4": 220,
+          "pf_1": 95
+        }
+      }
+    },
+    {
+      "mark": "Roof and pergolas",
+      "assembly": "ROOF-FIN-SHT",
+      "origin": "measured_on_plan",
+      "plan": "A-06",
+      "revision": "1",
+      "parameters": {
+        "areas": {
+          "thermoacoustic_sheet": 1816.0,
+          "asphalt_membrane": 257.78,
+          "polycarbonate_pergola": 534.0
+        },
+        "slope": 0.151
+      }
+    },
+    {
+      "mark": "Floor finishes",
+      "assembly": "ARC-FLR-FIN",
+      "origin": "measured_on_plan",
+      "plan": "A-05",
+      "revision": "1",
+      "parameters": {
+        "finishes": {
+          "burnished_concrete": 70.85,
+          "broom_finished_concrete": 322.2,
+          "ceramic": 61.65,
+          "terrazzo": 1640.24,
+          "wall_tiling": 4.67
+        },
+        "by_length": {
+          "threshold_gravel": 54.7,
+          "painted_skirting": 80.45,
+          "ceramic_skirting": 65.12,
+          "terrazzo_skirting": 679.44,
+          "concrete_cove": 129.2
+        },
+        "levelling_area": 1701.89
+      }
+    },
+    {
+      "mark": "Joinery",
+      "assembly": "ARC-JNR-VAR",
+      "origin": "measured_on_plan",
+      "plan": "A-07",
+      "revision": "1",
+      "parameters": {
+        "by_unit": {
+          "pvc_door": 63,
+          "substation_door": 1,
+          "plant_room_door": 2,
+          "toilet_partition": 1,
+          "cat_ladder": 1
+        },
+        "by_area": {
+          "pvc_window": 545.45,
+          "louvre_r1": 31.68,
+          "louvre_r2": 17.5,
+          "louvre_r3": 6.86,
+          "louvre_r4": 2.1,
+          "louvre_r5": 0.91
+        }
+      }
+    },
+    {
+      "mark": "External works",
+      "assembly": "SITE-EXT-VAR",
+      "origin": "measured_on_plan",
+      "plan": "U-01",
+      "revision": "1",
+      "parameters": {
+        "by_area": {
+          "broom_finished_slab": 318.08,
+          "geotextile": 346.57,
+          "parking_slab": 364.57,
+          "parking_marking": 150.0
+        },
+        "by_length": {
+          "curb": 116.0,
+          "kerb_a10": 116.0,
+          "perimeter_drain": 208.0,
+          "concrete_wall_20": 40.45,
+          "fence_ext": 121.76,
+          "fence_int": 138.72
+        },
+        "by_volume": {
+          "granular_base": 104.1
+        },
+        "planting": {
+          "tree": 1,
+          "panama_hat_palm": 11,
+          "donkey_ear_plant": 4,
+          "senna_shrub": 2
+        }
+      }
+    },
+    {
+      "mark": "Preliminaries",
+      "assembly": "PRE-SET-OUT",
+      "origin": "measured_on_plan",
+      "plan": "E-01",
+      "revision": "1",
+      "parameters": {
+        "area": 2969.75
+      }
+    },
+    {
+      "mark": "Ceilings",
+      "assembly": "ARC-CLG-SUS",
+      "origin": "measured_on_plan",
+      "plan": "A-08",
+      "revision": "1",
+      "parameters": {
+        "area": 680.07
+      }
+    },
+    {
+      "mark": "Sanitary fixtures",
+      "assembly": "MEP-SAN-FIX",
+      "origin": "manual_entry",
+      "plan": "A-09",
+      "revision": "1",
+      "parameters": {
+        "fixtures": {
+          "lab_sink": 7,
+          "trough_washbasin": 2,
+          "institutional_washbasin": 3,
+          "tank_toilet": 15,
+          "top_inlet_toilet": 3,
+          "grab_bar": 2,
+          "free_washbasin": 18,
+          "urinal": 4,
+          "soap_dispenser": 19,
+          "toilet_paper_holder": 17,
+          "towel_dispenser": 19,
+          "janitor_sink": 1
+        }
+      }
+    },
+    {
+      "mark": "Furniture and mirrors",
+      "assembly": "ARC-FUR-VAR",
+      "origin": "manual_entry",
+      "plan": "A-10",
+      "revision": "1",
+      "parameters": {
+        "items": {
+          "lab_furniture": 1,
+          "kitchen_furniture": 1,
+          "mirror": 6
+        }
+      }
+    },
+    {
+      "mark": "HVAC",
+      "assembly": "MEP-HVAC-LS",
+      "origin": "manual_entry",
+      "plan": "E-CL-01",
+      "revision": "1",
+      "parameters": {
+        "lump_sums": {
+          "indoor_units": 1,
+          "outdoor_units": 1,
+          "refrigerant_piping": 1,
+          "balancing_commissioning": 1,
+          "control_system": 1,
+          "hvac_labour": 1
+        }
+      }
+    },
+    {
+      "mark": "Voice and data",
+      "assembly": "MEP-COM-DAT",
+      "origin": "manual_entry",
+      "plan": "E-VD-01",
+      "revision": "1",
+      "parameters": {
+        "devices": {
+          "network_point": 117,
+          "patch_panel": 6,
+          "cable_manager_2ru": 12,
+          "patch_cord_short": 117,
+          "patch_cord_long": 117
+        },
+        "raceways": {
+          "imc_1": 111,
+          "emt_1": 60,
+          "emt_3": 12,
+          "emt_1_2": 201,
+          "pvc_1": 63
+        }
+      }
+    },
+    {
+      "mark": "Gatehouse — footings",
+      "assembly": "STR-FTG-ISO",
+      "origin": "measured_on_plan",
+      "plan": "E-20",
+      "revision": "1",
+      "parameters": {
+        "N": 6,
+        "Lx": 1.0,
+        "Ly": 1.0,
+        "h": 0.3,
+        "a": 0.25,
+        "b": 0.25,
+        "h_ped": 0.6,
+        "H_exc": 0.9,
+        "bar_x": 4,
+        "bar_y": 4
+      },
+      "cost_code_remap": {
+        "EXCAVATION": "20.1",
+        "BACKFILL": "20.2",
+        "HAUL_OFF": "20.3",
+        "CONC_FTG": "20.4",
+        "CONC_PED": "20.4",
+        "REBAR": "20.9"
+      }
+    }
+  ]
+}

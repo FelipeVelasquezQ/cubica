@@ -1,0 +1,52 @@
+{
+  "project": {
+    "name": "",
+    "contract": "",
+    "client": "",
+    "location": "",
+    "prepared_by": "",
+    "date": ""
+  },
+  "measurement_criteria": {
+    "MC_EXC_OVERBREAK": "with_overbreak",
+    "MC_BLINDING": "m2",
+    "MC_BULKING": "1.00",
+    "MC_COLUMN_HEIGHT": "clear",
+    "MC_DEDUCT_VOIDS": "yes",
+    "MC_VOID_FORMER": "no",
+    "MC_OPENING_DEDUCTION": "2.00",
+    "MC_TIE_COLUMNS": "yes",
+    "MC_RENDER_MEASUREMENT": "projected",
+    "MC_STEEL_WASTE": "0.05",
+    "MC_STEEL_MINOR_PARTS": "0.05",
+    "MC_SHORING": "no",
+    "MC_FLOOR_WASTE": "in_quantity",
+    "MC_SKIM_COAT": "yes",
+    "MC_FORMWORK_ITEM": "included_in_cost_item",
+    "MC_REBAR_GROUPED": "global",
+    "MC_BACKFILL_SOURCE": "imported_material",
+    "MC_BEAM_DEDUCTS_SLAB": "yes",
+    "MC_PVP_FINISH": "included",
+    "MC_ROOF_AREA": "developed",
+    "MC_CEILING_VOIDS": "yes"
+  },
+  "elements": [
+    {
+      "mark": "Z-1",
+      "assembly": "STR-FTG-ISO",
+      "origin": "measured_on_plan",
+      "plan": "E-02",
+      "revision": "1",
+      "parameters": {
+        "N": 14,
+        "Lx": 2.0,
+        "Ly": 2.0,
+        "h": 0.5,
+        "a": 0.4,
+        "b": 0.4,
+        "h_ped": 0.8,
+        "H_exc": 1.5
+      }
+    }
+  ]
+}

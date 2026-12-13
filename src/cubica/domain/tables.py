@@ -1,0 +1,67 @@
+"""Reference tables: profile weights and default assumptions.
+
+Assumptions are the values a plan usually does not contain (thicknesses, heights, spacings).
+Each one carries its unit and where the default comes from, so every quantity that depends on
+it can be traced and challenged.
+"""
+
+from __future__ import annotations
+
+from typing import NamedTuple
+
+
+class Assumption(NamedTuple):
+    value: float
+    unit: str
+    source: str
+
+
+# Default values, all reviewable from the user interface.
+ASSUMPTIONS: dict[str, Assumption] = {
+    "footing_depth": Assumption(0.35, "m", "usual depth for 1.20 to 2.00 m footings"),
+    "excavation_depth": Assumption(1.00, "m", "usual founding depth for shallow foundations"),
+    "blinding_thickness": Assumption(0.05, "m", "standard lean-concrete blinding"),
+    "pedestal_height": Assumption(0.85, "m", "usual pedestal height"),
+    "pedestal_section": Assumption(0.45, "m", "follows the column section"),
+    "grade_beam_section": Assumption(0.35, "m", "usual grade beam section"),
+    "column_height": Assumption(3.60, "m", "usual floor-to-floor height"),
+    "slab_thickness": Assumption(0.10, "m", "10 cm slab on steel deck"),
+    "wall_height": Assumption(2.80, "m", "usual clear height"),
+    "purlin_spacing": Assumption(1.10, "m", "usual purlin spacing"),
+    "waste": Assumption(0.05, "-", "fabrication waste"),
+    "pipe_fittings": Assumption(0.20, "-", "fittings over pipe length"),
+}
+
+# Linear weight per steel profile designation, kg/m.
+PROFILE_WEIGHTS: dict[str, float] = {
+    "IPE160": 15.8,
+    "IPE180": 18.8,
+    "IPE200": 22.4,
+    "IPE220": 26.2,
+    "IPE240": 30.7,
+    "IPE270": 36.1,
+    "IPE300": 42.2,
+    "IPE330": 49.1,
+    "IPE360": 57.1,
+    "IPE400": 66.3,
+    "IPE450": 77.6,
+    "IPE500": 90.7,
+    "HEA160": 30.4,
+    "HEA200": 42.3,
+    "HEA240": 60.3,
+    "HEA260": 68.2,
+    "HEA280": 76.4,
+    "HEA300": 88.3,
+    "HEA340": 105.0,
+    "HEA400": 125.0,
+    "PHRC-203X67": 7.03,
+    "PHR": 7.03,
+    "TR-100X100X3": 8.79,
+    "TR-100X200X5": 21.98,
+    "TR-150X150X6": 26.4,
+    "TR-100X150X4": 14.8,
+    "TR-50X100X3": 6.71,
+}
+
+# Profile used for purlins when the layer name does not say which one.
+DEFAULT_PURLIN_PROFILE = "PHR"

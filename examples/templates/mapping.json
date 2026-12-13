@@ -1,0 +1,22 @@
+{
+  "plan": "S-101",
+  "revision": "1",
+  "zone": null,
+  "elements": [
+    {
+      "mark": "Roof purlin",
+      "layer": "S-PURLIN",
+      "rule": "axis"
+    },
+    {
+      "mark": "Truss",
+      "layer": "S-TRUSS",
+      "rule": "length"
+    },
+    {
+      "mark": "Footings",
+      "layer": "S-FOOTING",
+      "rule": "count"
+    }
+  ]
+}

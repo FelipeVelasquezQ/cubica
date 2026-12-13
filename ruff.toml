@@ -1,7 +1,0 @@
-# Phase 1: minimal ruleset - unused imports (F401) and unused variables (F841).
-# The full ruleset arrives with pyproject.toml in the restructuring phase.
-target-version = "py312"
-line-length = 100
-
-[lint]
-select = ["F401", "F841"]

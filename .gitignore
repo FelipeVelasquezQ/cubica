@@ -52,3 +52,6 @@ Desktop.ini
 
 # --- Claude Code local settings (shared skills ARE versioned) -----------
 .claude/settings.local.json
+
+# golden files of the local sample plans (the plans themselves are never committed)
+tests/regression/golden/*_samples.json

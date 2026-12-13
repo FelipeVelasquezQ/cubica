@@ -1,0 +1,51 @@
+{
+  "project": {
+    "name": "Example project",
+    "contract": "N/A",
+    "client": "Example client",
+    "location": "Example city",
+    "prepared_by": "Estimating team",
+    "date": "2026-07-28"
+  },
+  "measurement_criteria": {
+    "MC_EXC_OVERBREAK": "with_overbreak",
+    "MC_BLINDING": "m2",
+    "MC_BULKING": "1.00",
+    "MC_COLUMN_HEIGHT": "clear",
+    "MC_DEDUCT_VOIDS": "yes",
+    "MC_VOID_FORMER": "no",
+    "MC_OPENING_DEDUCTION": "2.00",
+    "MC_TIE_COLUMNS": "yes",
+    "MC_RENDER_MEASUREMENT": "projected",
+    "MC_STEEL_WASTE": "0.05",
+    "MC_STEEL_MINOR_PARTS": "0.05",
+    "MC_SHORING": "no",
+    "MC_FLOOR_WASTE": "in_quantity",
+    "MC_SKIM_COAT": "yes",
+    "MC_FORMWORK_ITEM": "included_in_cost_item",
+    "MC_REBAR_GROUPED": "global",
+    "MC_BACKFILL_SOURCE": "imported_material",
+    "MC_BEAM_DEDUCTS_SLAB": "yes",
+    "MC_PVP_FINISH": "included",
+    "MC_ROOF_AREA": "developed",
+    "MC_CEILING_VOIDS": "yes"
+  },
+  "plan": "S-101",
+  "revision": "1",
+  "elements": [
+    {
+      "mark": "Light roof",
+      "assembly": "STR-ROOF-STL",
+      "from_measurement": {
+        "n_purlins": "Roof purlin.count",
+        "L_purlin": "Roof purlin.total_length",
+        "n_trusses": "Truss.count",
+        "truss_span": "Truss.unit_length"
+      },
+      "fixed_parameters": {
+        "L_bracing": 219.79,
+        "roof_area": 360.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,3168 @@
+{
+  "version": "1.0",
+  "assemblies": [
+    {
+      "id": "STR-FTG-ISO",
+      "name": "Rectangular isolated footing with pedestal",
+      "chapter": "02 - Foundations",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "N",
+          "name": "Number of identical footings",
+          "unit": "ea",
+          "required": true,
+          "min": 1
+        },
+        {
+          "code": "Lx",
+          "name": "Footing length",
+          "unit": "m",
+          "required": true,
+          "min": 0.4,
+          "max": 6.0
+        },
+        {
+          "code": "Ly",
+          "name": "Footing width",
+          "unit": "m",
+          "required": true,
+          "min": 0.4,
+          "max": 6.0
+        },
+        {
+          "code": "h",
+          "name": "Footing depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "a",
+          "name": "Pedestal side X",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "b",
+          "name": "Pedestal side Y",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "h_ped",
+          "name": "Pedestal height",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "H_exc",
+          "name": "Excavation depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.3
+        },
+        {
+          "code": "blinding_thk",
+          "name": "Blinding thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.05
+        },
+        {
+          "code": "cover",
+          "name": "Concrete cover",
+          "unit": "m",
+          "required": false,
+          "default": 0.075
+        },
+        {
+          "code": "OVERBREAK",
+          "name": "Working overbreak",
+          "unit": "m",
+          "required": false,
+          "default": 0.3
+        },
+        {
+          "code": "bar_x",
+          "name": "Bar size, X direction",
+          "unit": "#",
+          "required": false,
+          "default": 5
+        },
+        {
+          "code": "spacing_x",
+          "name": "Reinforcement spacing, X direction",
+          "unit": "m",
+          "required": false,
+          "default": 0.15
+        },
+        {
+          "code": "bar_y",
+          "name": "Bar size, Y direction",
+          "unit": "#",
+          "required": false,
+          "default": 5
+        },
+        {
+          "code": "spacing_y",
+          "name": "Reinforcement spacing, Y direction",
+          "unit": "m",
+          "required": false,
+          "default": 0.15
+        },
+        {
+          "code": "hook",
+          "name": "Hook length per end",
+          "unit": "m",
+          "required": false,
+          "default": 0.2
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_EXC_OVERBREAK",
+          "question": "Is excavation paid with working overbreak?",
+          "options": [
+            "theoretical_profile",
+            "with_overbreak"
+          ],
+          "default": "theoretical_profile",
+          "affects": [
+            "EXCAVATION",
+            "BACKFILL"
+          ]
+        },
+        {
+          "code": "MC_BLINDING",
+          "question": "Is blinding measured by area or by volume?",
+          "options": [
+            "m2",
+            "m3"
+          ],
+          "default": "m2",
+          "affects": [
+            "BLINDING"
+          ]
+        },
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        },
+        {
+          "code": "MC_BACKFILL_SOURCE",
+          "question": "Is backfill done with site material or with imported material?",
+          "options": [
+            "site_material",
+            "imported_material"
+          ],
+          "default": "imported_material",
+          "affects": [
+            "BACKFILL*",
+            "HAUL_OFF*"
+          ]
+        },
+        {
+          "code": "MC_BULKING",
+          "question": "Bulking factor for haul-off of surplus",
+          "options": [
+            "1.00",
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "default": "1.00",
+          "affects": [
+            "HAUL_OFF*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_s",
+          "name": "Applied overbreak",
+          "unit": "m",
+          "formula": "OVERBREAK if MC_EXC_OVERBREAK == 'with_overbreak' else 0.0",
+          "billable": false
+        },
+        {
+          "code": "EXCAVATION",
+          "name": "Manual excavation in common material",
+          "unit": "m3",
+          "formula": "(Lx + 2*_s) * (Ly + 2*_s) * H_exc * N",
+          "cost_code": "02.01.01",
+          "billable": true,
+          "note": "Overbreak per the contract measurement criterion"
+        },
+        {
+          "code": "BLINDING",
+          "name": "Lean concrete blinding t=5cm",
+          "unit": "m2/m3",
+          "formula": "(Lx + 0.10) * (Ly + 0.10) * N * (1 if MC_BLINDING == 'm2' else blinding_thk)",
+          "cost_code": "02.02.01",
+          "billable": true,
+          "note": "Unit defined by the contract"
+        },
+        {
+          "code": "CONC_FTG",
+          "name": "Footing concrete",
+          "unit": "m3",
+          "formula": "Lx * Ly * h * N",
+          "cost_code": "02.03.01",
+          "billable": true
+        },
+        {
+          "code": "CONC_PED",
+          "name": "Pedestal concrete",
+          "unit": "m3",
+          "formula": "a * b * h_ped * N",
+          "cost_code": "02.03.02",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK",
+          "name": "Footing side formwork",
+          "unit": "m2",
+          "formula": "(2*(Lx + Ly) * h * N) if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "02.04.01",
+          "billable": true,
+          "note": "Not generated when formwork is included in the concrete cost item"
+        },
+        {
+          "code": "_n_bars_x",
+          "name": "Bars in X direction",
+          "unit": "ea",
+          "formula": "(floor((Ly - 2*cover) / spacing_x) + 1) * N",
+          "billable": false
+        },
+        {
+          "code": "_n_bars_y",
+          "name": "Bars in Y direction",
+          "unit": "ea",
+          "formula": "(floor((Lx - 2*cover) / spacing_y) + 1) * N",
+          "billable": false
+        },
+        {
+          "code": "REBAR",
+          "name": "Cut and bent reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(bar_x, Lx - 2*cover + 2*hook, _n_bars_x) + rebar_weight(bar_y, Ly - 2*cover + 2*hook, _n_bars_y)",
+          "cost_code": "02.05.01",
+          "billable": true,
+          "note": "Includes hooks; excludes pedestal steel",
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        },
+        {
+          "code": "BACKFILL",
+          "name": "Compacted backfill",
+          "unit": "m3",
+          "formula": "max(EXCAVATION - CONC_FTG - (a*b*h_ped*N) - ((Lx+0.10)*(Ly+0.10)*blinding_thk*N), 0)",
+          "cost_code": "02.06.01",
+          "billable": true,
+          "note": "Volume to backfill. Imported material changes the cost item, not the quantity"
+        },
+        {
+          "code": "HAUL_OFF",
+          "name": "Haul-off and disposal of surplus",
+          "unit": "m3",
+          "formula": "(EXCAVATION * float(MC_BULKING)) if MC_BACKFILL_SOURCE == 'imported_material' else ((EXCAVATION - BACKFILL) * float(MC_BULKING))",
+          "cost_code": "02.07.01",
+          "billable": true,
+          "note": "With imported material all excavated soil is hauled off, without deducting backfill"
+        }
+      ]
+    },
+    {
+      "id": "STR-BEAM-GRD",
+      "name": "Grade beam",
+      "chapter": "02 - Foundations",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Total beam length",
+          "unit": "m",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "b",
+          "name": "Beam width",
+          "unit": "m",
+          "required": true,
+          "min": 0.15
+        },
+        {
+          "code": "h",
+          "name": "Beam depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "H_exc",
+          "name": "Excavation depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "b_exc",
+          "name": "Excavation width",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "blinding_thk",
+          "name": "Blinding thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.05
+        },
+        {
+          "code": "n_long",
+          "name": "Longitudinal bars",
+          "unit": "ea",
+          "required": false,
+          "default": 4
+        },
+        {
+          "code": "bar_long",
+          "name": "Longitudinal bar size",
+          "unit": "#",
+          "required": false,
+          "default": 5
+        },
+        {
+          "code": "bar_stirrup",
+          "name": "Stirrup bar size",
+          "unit": "#",
+          "required": false,
+          "default": 3
+        },
+        {
+          "code": "stirrup_spacing",
+          "name": "Stirrup spacing",
+          "unit": "m",
+          "required": false,
+          "default": 0.2
+        },
+        {
+          "code": "cover",
+          "name": "Concrete cover",
+          "unit": "m",
+          "required": false,
+          "default": 0.05
+        },
+        {
+          "code": "lap",
+          "name": "Lap length per longitudinal bar",
+          "unit": "m",
+          "required": false,
+          "default": 0.6
+        },
+        {
+          "code": "deduction",
+          "name": "Length to deduct for footings or columns",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_GRADE_BEAM_LENGTH",
+          "question": "Is the grade beam measured centre to centre or deducting footings?",
+          "options": [
+            "centre_to_centre",
+            "deduct_footings"
+          ],
+          "default": "centre_to_centre",
+          "affects": [
+            "CONC_GB",
+            "FORMWORK_GB",
+            "EXCAVATION_GB"
+          ]
+        },
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        },
+        {
+          "code": "MC_BACKFILL_SOURCE",
+          "question": "Is backfill done with site material or with imported material?",
+          "options": [
+            "site_material",
+            "imported_material"
+          ],
+          "default": "imported_material",
+          "affects": [
+            "BACKFILL*",
+            "HAUL_OFF*"
+          ]
+        },
+        {
+          "code": "MC_BULKING",
+          "question": "Bulking factor for haul-off of surplus",
+          "options": [
+            "1.00",
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "default": "1.00",
+          "affects": [
+            "HAUL_OFF*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_L",
+          "name": "Design length",
+          "unit": "m",
+          "formula": "L if MC_GRADE_BEAM_LENGTH == 'centre_to_centre' else max(L - deduction, 0)",
+          "billable": false
+        },
+        {
+          "code": "_b_exc",
+          "name": "Applied excavation width",
+          "unit": "m",
+          "formula": "b_exc if b_exc > 0 else b + 0.20",
+          "billable": false
+        },
+        {
+          "code": "EXCAVATION_GB",
+          "name": "Excavation for grade beam",
+          "unit": "m3",
+          "formula": "_L * _b_exc * H_exc",
+          "cost_code": "02.01.02",
+          "billable": true
+        },
+        {
+          "code": "BLINDING_GB",
+          "name": "Lean concrete blinding under beam",
+          "unit": "m2",
+          "formula": "_L * (b + 0.10)",
+          "cost_code": "02.02.01",
+          "billable": true
+        },
+        {
+          "code": "CONC_GB",
+          "name": "Grade beam concrete",
+          "unit": "m3",
+          "formula": "_L * b * h",
+          "cost_code": "02.03.03",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK_GB",
+          "name": "Beam side formwork",
+          "unit": "m2",
+          "formula": "(2 * _L * h) if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "02.04.02",
+          "billable": true
+        },
+        {
+          "code": "REBAR_GB",
+          "name": "Grade beam reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(bar_long, _L + lap, n_long) + rebar_weight(bar_stirrup, 2*(b + h) - 8*cover + 0.20, floor(_L/stirrup_spacing) + 1)",
+          "cost_code": "02.05.01",
+          "billable": true,
+          "note": "Longitudinal bars with laps and stirrups with hooks",
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        },
+        {
+          "code": "BACKFILL_GB",
+          "name": "Compacted backfill over beam",
+          "unit": "m3",
+          "formula": "max(EXCAVATION_GB - CONC_GB - _L*(b+0.10)*blinding_thk, 0)",
+          "cost_code": "02.06.01",
+          "billable": true
+        },
+        {
+          "code": "HAUL_OFF_GB",
+          "name": "Haul-off and disposal of beam surplus",
+          "unit": "m3",
+          "formula": "(EXCAVATION_GB * float(MC_BULKING)) if MC_BACKFILL_SOURCE == 'imported_material' else ((EXCAVATION_GB - BACKFILL_GB) * float(MC_BULKING))",
+          "cost_code": "02.07.01",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "STR-COL-RECT",
+      "name": "Rectangular concrete column",
+      "chapter": "03 - Concrete structure",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "N",
+          "name": "Number of identical columns",
+          "unit": "ea",
+          "required": true,
+          "min": 1
+        },
+        {
+          "code": "a",
+          "name": "Side A",
+          "unit": "m",
+          "required": true,
+          "min": 0.15
+        },
+        {
+          "code": "b",
+          "name": "Side B",
+          "unit": "m",
+          "required": true,
+          "min": 0.15
+        },
+        {
+          "code": "H",
+          "name": "Clear height between slabs",
+          "unit": "m",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "h_slab",
+          "name": "Thickness of the slab above",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "n_long",
+          "name": "Longitudinal bars",
+          "unit": "ea",
+          "required": false,
+          "default": 4
+        },
+        {
+          "code": "bar_long",
+          "name": "Longitudinal bar size",
+          "unit": "#",
+          "required": false,
+          "default": 5
+        },
+        {
+          "code": "bar_stirrup",
+          "name": "Stirrup bar size",
+          "unit": "#",
+          "required": false,
+          "default": 3
+        },
+        {
+          "code": "stirrup_spacing",
+          "name": "Stirrup spacing",
+          "unit": "m",
+          "required": false,
+          "default": 0.15
+        },
+        {
+          "code": "cover",
+          "name": "Concrete cover",
+          "unit": "m",
+          "required": false,
+          "default": 0.04
+        },
+        {
+          "code": "lap",
+          "name": "Lap length per longitudinal bar",
+          "unit": "m",
+          "required": false,
+          "default": 0.6
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_COLUMN_HEIGHT",
+          "question": "Is column height measured clear between slabs or floor to floor?",
+          "options": [
+            "clear",
+            "floor_to_floor"
+          ],
+          "default": "clear",
+          "affects": [
+            "CONC_COL",
+            "FORMWORK_COL",
+            "REBAR_COL"
+          ]
+        },
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_H",
+          "name": "Applied height",
+          "unit": "m",
+          "formula": "H if MC_COLUMN_HEIGHT == 'clear' else H + h_slab",
+          "billable": false
+        },
+        {
+          "code": "CONC_COL",
+          "name": "Column concrete",
+          "unit": "m3",
+          "formula": "a * b * _H * N",
+          "cost_code": "03.01.01",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK_COL",
+          "name": "Column formwork",
+          "unit": "m2",
+          "formula": "(2 * (a + b) * _H * N) if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "03.02.01",
+          "billable": true
+        },
+        {
+          "code": "REBAR_COL",
+          "name": "Column reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(bar_long, _H + lap, n_long * N) + rebar_weight(bar_stirrup, 2*(a + b) - 8*cover + 0.20, (floor(_H/stirrup_spacing) + 1) * N)",
+          "cost_code": "03.05.01",
+          "billable": true,
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "STR-SLAB-JST",
+      "name": "One-way joist slab",
+      "chapter": "03 - Concrete structure",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "Lx",
+          "name": "Slab length",
+          "unit": "m",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "Ly",
+          "name": "Slab width",
+          "unit": "m",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "total_thk",
+          "name": "Total slab thickness",
+          "unit": "m",
+          "required": true,
+          "min": 0.15
+        },
+        {
+          "code": "topping_thk",
+          "name": "Topping thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.05
+        },
+        {
+          "code": "joist_width",
+          "name": "Joist width",
+          "unit": "m",
+          "required": false,
+          "default": 0.1
+        },
+        {
+          "code": "joist_spacing",
+          "name": "Joist spacing, centre to centre",
+          "unit": "m",
+          "required": false,
+          "default": 0.8
+        },
+        {
+          "code": "former_length",
+          "name": "Void former length",
+          "unit": "m",
+          "required": false,
+          "default": 0.7
+        },
+        {
+          "code": "former_width",
+          "name": "Void former width",
+          "unit": "m",
+          "required": false,
+          "default": 0.7
+        },
+        {
+          "code": "voids",
+          "name": "Void area (stairs, shafts)",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "bar_joist",
+          "name": "Joist bar size",
+          "unit": "#",
+          "required": false,
+          "default": 4
+        },
+        {
+          "code": "bars_per_joist",
+          "name": "Bars per joist",
+          "unit": "ea",
+          "required": false,
+          "default": 2
+        },
+        {
+          "code": "mesh_kg_m2",
+          "name": "Shrinkage mesh",
+          "unit": "kg/m2",
+          "required": false,
+          "default": 1.2
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_DEDUCT_VOIDS",
+          "question": "Are slab voids deducted?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "SLAB_AREA"
+          ]
+        },
+        {
+          "code": "MC_VOID_FORMER",
+          "question": "Is the void former paid as a separate item?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "no",
+          "affects": [
+            "VOID_FORMERS"
+          ]
+        },
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "SLAB_AREA",
+          "name": "Slab area",
+          "unit": "m2",
+          "formula": "Lx * Ly - (voids if MC_DEDUCT_VOIDS == 'yes' else 0)",
+          "cost_code": "03.06.01",
+          "billable": true
+        },
+        {
+          "code": "_n_joists",
+          "name": "Number of joists",
+          "unit": "ea",
+          "formula": "floor(Ly / joist_spacing) + 1",
+          "billable": false
+        },
+        {
+          "code": "_joist_vol",
+          "name": "Joist volume",
+          "unit": "m3",
+          "formula": "_n_joists * Lx * joist_width * (total_thk - topping_thk)",
+          "billable": false
+        },
+        {
+          "code": "CONC_SLAB",
+          "name": "Joist slab concrete",
+          "unit": "m3",
+          "formula": "SLAB_AREA * topping_thk + _joist_vol",
+          "cost_code": "03.06.02",
+          "billable": true,
+          "note": "Topping plus ribs; the void former fills the rest"
+        },
+        {
+          "code": "VOID_FORMERS",
+          "name": "Void former",
+          "unit": "ea",
+          "formula": "(SLAB_AREA / (former_length * former_width)) if MC_VOID_FORMER == 'yes' else 0.0",
+          "cost_code": "03.06.03",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK_SLAB",
+          "name": "Slab formwork and shoring",
+          "unit": "m2",
+          "formula": "SLAB_AREA if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "03.02.02",
+          "billable": true
+        },
+        {
+          "code": "REBAR_SLAB",
+          "name": "Slab reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(bar_joist, Lx, _n_joists * bars_per_joist) + SLAB_AREA * mesh_kg_m2",
+          "cost_code": "03.05.03",
+          "billable": true,
+          "note": "Rib reinforcement plus shrinkage mesh",
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "STR-SLAB-SOG",
+      "name": "Concrete slab on grade",
+      "chapter": "03 - Concrete structure",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "area",
+          "name": "Slab area",
+          "unit": "m2",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "e",
+          "name": "Slab thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.15
+        },
+        {
+          "code": "voids",
+          "name": "Void area to deduct",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "mesh_kg_m2",
+          "name": "Welded wire mesh",
+          "unit": "kg/m2",
+          "required": false,
+          "default": 2.2
+        },
+        {
+          "code": "subbase_thk",
+          "name": "Granular subbase thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.2
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_DEDUCT_VOIDS",
+          "question": "Are slab voids deducted?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "SOG_AREA"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "SOG_AREA",
+          "name": "Slab on grade",
+          "unit": "m2",
+          "formula": "area - (voids if MC_DEDUCT_VOIDS == 'yes' else 0)",
+          "cost_code": "3.4",
+          "billable": true
+        },
+        {
+          "code": "CONC_SOG",
+          "name": "Slab on grade concrete",
+          "unit": "m3",
+          "formula": "SOG_AREA * e",
+          "cost_code": "3.4.1",
+          "billable": false,
+          "note": "Informative: item 3.4 is paid per m2"
+        },
+        {
+          "code": "SUBBASE",
+          "name": "Compacted granular subbase",
+          "unit": "m3",
+          "formula": "SOG_AREA * subbase_thk",
+          "cost_code": "2.5",
+          "billable": true
+        },
+        {
+          "code": "REBAR_SOG",
+          "name": "Slab on grade reinforcing mesh",
+          "unit": "kg",
+          "formula": "SOG_AREA * mesh_kg_m2",
+          "cost_code": "4.2",
+          "billable": true,
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "STR-WALL-SHR",
+      "name": "Concrete shear wall",
+      "chapter": "03 - Concrete structure",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Wall length",
+          "unit": "m",
+          "required": true,
+          "min": 0.3
+        },
+        {
+          "code": "H",
+          "name": "Wall height",
+          "unit": "m",
+          "required": true,
+          "min": 0.3
+        },
+        {
+          "code": "e",
+          "name": "Wall thickness",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "openings",
+          "name": "Openings [(width, height, count)]",
+          "unit": "list",
+          "required": false
+        },
+        {
+          "code": "rebar_ratio",
+          "name": "Steel ratio",
+          "unit": "kg/m3",
+          "required": false,
+          "default": 90.0
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_openings_area",
+          "name": "Openings area",
+          "unit": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in openings)",
+          "billable": false
+        },
+        {
+          "code": "CONC_WALL",
+          "name": "Shear wall concrete",
+          "unit": "m3",
+          "formula": "max(L*H - _openings_area, 0) * e",
+          "cost_code": "3.7",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK_WALL",
+          "name": "Shear wall formwork",
+          "unit": "m2",
+          "formula": "(2 * max(L*H - _openings_area, 0)) if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "03.02.03",
+          "billable": true
+        },
+        {
+          "code": "REBAR_WALL",
+          "name": "Wall reinforcing steel",
+          "unit": "kg",
+          "formula": "CONC_WALL * rebar_ratio",
+          "cost_code": "03.05.04",
+          "billable": true,
+          "note": "Estimated from steel ratio; replace with bar schedule when available",
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "STR-BEAM-SUS",
+      "name": "Suspended concrete beam",
+      "chapter": "03 - Concrete structure",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Total beam length",
+          "unit": "m",
+          "required": true,
+          "min": 0.3
+        },
+        {
+          "code": "b",
+          "name": "Beam width",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "h",
+          "name": "Beam depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.15
+        },
+        {
+          "code": "h_slab",
+          "name": "Slab thickness to deduct",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "n_long",
+          "name": "Longitudinal bars",
+          "unit": "ea",
+          "required": false,
+          "default": 4
+        },
+        {
+          "code": "bar_long",
+          "name": "Longitudinal bar size",
+          "unit": "#",
+          "required": false,
+          "default": 5
+        },
+        {
+          "code": "bar_stirrup",
+          "name": "Stirrup bar size",
+          "unit": "#",
+          "required": false,
+          "default": 3
+        },
+        {
+          "code": "stirrup_spacing",
+          "name": "Stirrup spacing",
+          "unit": "m",
+          "required": false,
+          "default": 0.15
+        },
+        {
+          "code": "cover",
+          "name": "Concrete cover",
+          "unit": "m",
+          "required": false,
+          "default": 0.04
+        },
+        {
+          "code": "lap",
+          "name": "Lap length per bar",
+          "unit": "m",
+          "required": false,
+          "default": 0.6
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_BEAM_DEDUCTS_SLAB",
+          "question": "Is the slab thickness deducted from the beam depth?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "CONC_BEAM"
+          ]
+        },
+        {
+          "code": "MC_FORMWORK_ITEM",
+          "question": "Is formwork paid as a separate item or included in the concrete cost item?",
+          "options": [
+            "separate_item",
+            "included_in_cost_item"
+          ],
+          "default": "included_in_cost_item",
+          "affects": [
+            "FORMWORK*"
+          ]
+        },
+        {
+          "code": "MC_REBAR_GROUPED",
+          "question": "Is reinforcing steel measured per element or as a single global item?",
+          "options": [
+            "per_element",
+            "global"
+          ],
+          "default": "global",
+          "affects": [
+            "REBAR*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_h",
+          "name": "Design depth",
+          "unit": "m",
+          "formula": "(h - h_slab) if MC_BEAM_DEDUCTS_SLAB == 'yes' else h",
+          "billable": false
+        },
+        {
+          "code": "CONC_BEAM",
+          "name": "Suspended beam concrete",
+          "unit": "m3",
+          "formula": "L * b * _h",
+          "cost_code": "3.8",
+          "billable": true
+        },
+        {
+          "code": "FORMWORK_BEAM",
+          "name": "Suspended beam formwork",
+          "unit": "m2",
+          "formula": "(L * (2*_h + b)) if MC_FORMWORK_ITEM == 'separate_item' else 0.0",
+          "cost_code": "03.02.04",
+          "billable": true,
+          "note": "Two sides plus soffit"
+        },
+        {
+          "code": "REBAR_BEAM",
+          "name": "Suspended beam reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(bar_long, L + lap, n_long) + rebar_weight(bar_stirrup, 2*(b + h) - 8*cover + 0.20, floor(L/stirrup_spacing) + 1)",
+          "cost_code": "03.05.05",
+          "billable": true,
+          "alt_cost_code": [
+            "MC_REBAR_GROUPED",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ARC-WALL-MAS",
+      "name": "Block masonry wall",
+      "chapter": "05 - Masonry",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Wall length",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "H",
+          "name": "Wall height",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "e",
+          "name": "Wall thickness",
+          "unit": "m",
+          "required": true,
+          "min": 0.05
+        },
+        {
+          "code": "block_length",
+          "name": "Block length",
+          "unit": "m",
+          "required": false,
+          "default": 0.39
+        },
+        {
+          "code": "block_height",
+          "name": "Block height",
+          "unit": "m",
+          "required": false,
+          "default": 0.19
+        },
+        {
+          "code": "joint",
+          "name": "Joint thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.01
+        },
+        {
+          "code": "waste",
+          "name": "Block waste",
+          "unit": "%",
+          "required": false,
+          "default": 0.05
+        },
+        {
+          "code": "bond_rate",
+          "name": "Bedding mortar per m2",
+          "unit": "m3/m2",
+          "required": false,
+          "default": 0.012
+        },
+        {
+          "code": "openings",
+          "name": "Openings [(width, height, count)]",
+          "unit": "list",
+          "required": false
+        },
+        {
+          "code": "every_n_courses",
+          "name": "Ladder reinforcement every n courses",
+          "unit": "ea",
+          "required": false,
+          "default": 3
+        },
+        {
+          "code": "tie_col_a",
+          "name": "Tie column side A",
+          "unit": "m",
+          "required": false,
+          "default": 0.12
+        },
+        {
+          "code": "tie_col_b",
+          "name": "Tie column side B",
+          "unit": "m",
+          "required": false,
+          "default": 0.2
+        },
+        {
+          "code": "tie_col_count",
+          "name": "Number of tie columns",
+          "unit": "ea",
+          "required": false,
+          "default": 0
+        },
+        {
+          "code": "render_faces",
+          "name": "Faces to render (0,1,2)",
+          "unit": "ea",
+          "required": false,
+          "default": 2
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_OPENING_DEDUCTION",
+          "question": "From what area are openings deducted?",
+          "options": [
+            "no_deduction",
+            "0.50",
+            "2.00"
+          ],
+          "default": "2.00",
+          "affects": [
+            "MASONRY",
+            "RENDER"
+          ]
+        },
+        {
+          "code": "MC_TIE_COLUMNS",
+          "question": "Are tie columns deducted from the masonry area?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "MASONRY",
+            "CONC_TIE_COLS"
+          ]
+        },
+        {
+          "code": "MC_RENDER_MEASUREMENT",
+          "question": "Is render measured by projection or by actual developed area?",
+          "options": [
+            "projected",
+            "developed"
+          ],
+          "default": "projected",
+          "affects": [
+            "RENDER"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_gross_area",
+          "name": "Gross wall area",
+          "unit": "m2",
+          "formula": "L * H",
+          "billable": false
+        },
+        {
+          "code": "_threshold",
+          "name": "Opening deduction threshold",
+          "unit": "m2",
+          "formula": "0.0 if MC_OPENING_DEDUCTION == 'no_deduction' else float(MC_OPENING_DEDUCTION)",
+          "billable": false
+        },
+        {
+          "code": "_openings_area",
+          "name": "Deductible openings area",
+          "unit": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in openings if (v[0]*v[1]) >= _threshold) if MC_OPENING_DEDUCTION != 'no_deduction' else 0.0",
+          "billable": false
+        },
+        {
+          "code": "_tie_col_area",
+          "name": "Area taken by tie columns",
+          "unit": "m2",
+          "formula": "(tie_col_a * H * tie_col_count) if MC_TIE_COLUMNS == 'yes' else 0.0",
+          "billable": false
+        },
+        {
+          "code": "MASONRY",
+          "name": "Block wall",
+          "unit": "m2",
+          "formula": "max(_gross_area - _openings_area - _tie_col_area, 0)",
+          "cost_code": "05.01.01",
+          "billable": true,
+          "note": "Deductions per measurement criterion"
+        },
+        {
+          "code": "BLOCKS",
+          "name": "Clay or concrete block",
+          "unit": "ea",
+          "formula": "MASONRY / ((block_length + joint) * (block_height + joint)) * (1 + waste)",
+          "cost_code": "05.01.02",
+          "billable": true
+        },
+        {
+          "code": "BEDDING_MORTAR",
+          "name": "Bedding mortar",
+          "unit": "m3",
+          "formula": "MASONRY * bond_rate",
+          "cost_code": "05.01.03",
+          "billable": true
+        },
+        {
+          "code": "HORIZ_REINF",
+          "name": "Horizontal ladder reinforcement",
+          "unit": "m",
+          "formula": "L * floor((H / (block_height + joint)) / every_n_courses)",
+          "cost_code": "05.02.01",
+          "billable": true
+        },
+        {
+          "code": "CONC_TIE_COLS",
+          "name": "Confining tie column concrete",
+          "unit": "m3",
+          "formula": "tie_col_a * tie_col_b * H * tie_col_count",
+          "cost_code": "03.03.05",
+          "billable": true,
+          "note": "Added to concrete although deducted from masonry"
+        },
+        {
+          "code": "REBAR_TIE_COLS",
+          "name": "Tie column reinforcing steel",
+          "unit": "kg",
+          "formula": "rebar_weight(4, H + 0.60, 4 * tie_col_count) + rebar_weight(3, 2*(tie_col_a + tie_col_b) - 8*0.025 + 0.20, (floor(H/0.20) + 1) * tie_col_count)",
+          "cost_code": "03.05.02",
+          "billable": true,
+          "note": "4 longitudinal #4 bars and #3 stirrups at 0.20"
+        },
+        {
+          "code": "RENDER",
+          "name": "Smooth render on wall",
+          "unit": "m2",
+          "formula": "MASONRY * render_faces * (1.0 if MC_RENDER_MEASUREMENT == 'projected' else 1.05)",
+          "cost_code": "06.01.01",
+          "billable": true,
+          "note": "Factor 1.05 covers arrises and joints when developed area is measured"
+        }
+      ]
+    },
+    {
+      "id": "ARC-WALL-PVP",
+      "name": "PVC-panel wall with mortar infill",
+      "chapter": "05 - Masonry and partitions",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Wall length",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "H",
+          "name": "Wall height",
+          "unit": "m",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "e",
+          "name": "Wall thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.1
+        },
+        {
+          "code": "openings",
+          "name": "Openings [(width, height, count)]",
+          "unit": "list",
+          "required": false
+        },
+        {
+          "code": "mortar_rate",
+          "name": "Infill mortar per m2",
+          "unit": "m3/m2",
+          "required": false,
+          "default": 0.055
+        },
+        {
+          "code": "waste",
+          "name": "Panel waste",
+          "unit": "%",
+          "required": false,
+          "default": 0.03
+        },
+        {
+          "code": "finish_faces",
+          "name": "Finished faces (0,1,2)",
+          "unit": "ea",
+          "required": false,
+          "default": 2
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_OPENING_DEDUCTION",
+          "question": "From what area are openings deducted?",
+          "options": [
+            "no_deduction",
+            "0.50",
+            "2.00"
+          ],
+          "default": "2.00",
+          "affects": [
+            "PVP_WALL"
+          ]
+        },
+        {
+          "code": "MC_PVP_FINISH",
+          "question": "Is the surface finish included in the wall?",
+          "options": [
+            "included",
+            "separate_item"
+          ],
+          "default": "included",
+          "affects": [
+            "PVP_FINISH"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_threshold",
+          "name": "Deduction threshold",
+          "unit": "m2",
+          "formula": "0.0 if MC_OPENING_DEDUCTION == 'no_deduction' else float(MC_OPENING_DEDUCTION)",
+          "billable": false
+        },
+        {
+          "code": "_openings_area",
+          "name": "Deductible openings area",
+          "unit": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in openings if (v[0]*v[1]) >= _threshold) if MC_OPENING_DEDUCTION != 'no_deduction' else 0.0",
+          "billable": false
+        },
+        {
+          "code": "PVP_WALL",
+          "name": "PVC-panel wall with mortar infill",
+          "unit": "m2",
+          "formula": "max(L*H - _openings_area, 0)",
+          "cost_code": "5.1",
+          "billable": true
+        },
+        {
+          "code": "PVP_PANEL",
+          "name": "PVC wall panel including waste",
+          "unit": "m2",
+          "formula": "PVP_WALL * (1 + waste)",
+          "cost_code": "5.1.1",
+          "billable": false,
+          "note": "Informative, for material purchasing"
+        },
+        {
+          "code": "PVP_MORTAR",
+          "name": "Wall infill mortar",
+          "unit": "m3",
+          "formula": "PVP_WALL * mortar_rate",
+          "cost_code": "5.1.2",
+          "billable": false,
+          "note": "Informative: included in the cost item of item 5.1"
+        },
+        {
+          "code": "PVP_FINISH",
+          "name": "Surface finish on wall",
+          "unit": "m2",
+          "formula": "(PVP_WALL * finish_faces) if MC_PVP_FINISH == 'separate_item' else 0.0",
+          "cost_code": "7.1",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "STR-ROOF-STL",
+      "name": "Light steel roof on trusses",
+      "chapter": "07 - Roof",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "n_purlins",
+          "name": "Number of purlin lines",
+          "unit": "ea",
+          "required": true,
+          "min": 1
+        },
+        {
+          "code": "L_purlin",
+          "name": "Total purlin length",
+          "unit": "m",
+          "required": true,
+          "min": 1.0
+        },
+        {
+          "code": "kg_purlin",
+          "name": "Purlin linear weight",
+          "unit": "kg/m",
+          "required": false,
+          "default": 6.44
+        },
+        {
+          "code": "n_trusses",
+          "name": "Number of trusses",
+          "unit": "ea",
+          "required": false,
+          "default": 0
+        },
+        {
+          "code": "truss_span",
+          "name": "Total bottom chord length",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "kg_chord",
+          "name": "Chord linear weight",
+          "unit": "kg/m",
+          "required": false,
+          "default": 6.71
+        },
+        {
+          "code": "kg_diagonal",
+          "name": "Diagonal linear weight",
+          "unit": "kg/m",
+          "required": false,
+          "default": 4.35
+        },
+        {
+          "code": "web_factor",
+          "name": "Web factor (x span)",
+          "unit": "—",
+          "required": false,
+          "default": 1.0
+        },
+        {
+          "code": "slope",
+          "name": "Roof slope",
+          "unit": "—",
+          "required": false,
+          "default": 0.151
+        },
+        {
+          "code": "L_bracing",
+          "name": "Length of wind bracing and guys",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "kg_bracing",
+          "name": "Bracing linear weight",
+          "unit": "kg/m",
+          "required": false,
+          "default": 1.83
+        },
+        {
+          "code": "roof_area",
+          "name": "Roof area on plan",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "paint_m2_per_ton",
+          "name": "Paint area per tonne",
+          "unit": "m2/ton",
+          "required": false,
+          "default": 22.0
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_STEEL_WASTE",
+          "question": "Fabrication waste",
+          "options": [
+            "0.03",
+            "0.05",
+            "0.07"
+          ],
+          "default": "0.05",
+          "affects": [
+            "ROOF_STEEL_TOTAL"
+          ]
+        },
+        {
+          "code": "MC_STEEL_MINOR_PARTS",
+          "question": "Plates, gussets and minor parts",
+          "options": [
+            "0.05",
+            "0.08",
+            "0.10"
+          ],
+          "default": "0.05",
+          "affects": [
+            "ROOF_STEEL_TOTAL"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "ROOF_PURLINS",
+          "name": "Roof purlin",
+          "unit": "kg",
+          "formula": "L_purlin * kg_purlin",
+          "cost_code": "07.01.01",
+          "billable": true
+        },
+        {
+          "code": "TRUSS_CHORDS",
+          "name": "Truss - chords",
+          "unit": "kg",
+          "formula": "(truss_span + truss_span * sqrt(1 + slope**2)) * kg_chord",
+          "cost_code": "07.02.01",
+          "billable": true,
+          "note": "Bottom chord plus developed top chord"
+        },
+        {
+          "code": "TRUSS_WEB",
+          "name": "Truss - verticals and diagonals",
+          "unit": "kg",
+          "formula": "truss_span * web_factor * kg_diagonal",
+          "cost_code": "07.02.02",
+          "billable": true,
+          "note": "ESTIMATED with web factor until the member schedule is available"
+        },
+        {
+          "code": "ROOF_BRACING",
+          "name": "Wind bracing, guys and tension rods",
+          "unit": "kg",
+          "formula": "L_bracing * kg_bracing",
+          "cost_code": "07.03.01",
+          "billable": true
+        },
+        {
+          "code": "_net",
+          "name": "Net steel weight",
+          "unit": "kg",
+          "formula": "ROOF_PURLINS + TRUSS_CHORDS + TRUSS_WEB + ROOF_BRACING",
+          "billable": false
+        },
+        {
+          "code": "ROOF_STEEL_TOTAL",
+          "name": "Roof steel - total to quote",
+          "unit": "kg",
+          "formula": "_net * (1 + float(MC_STEEL_WASTE) + float(MC_STEEL_MINOR_PARTS))",
+          "cost_code": "07.04.01",
+          "billable": true
+        },
+        {
+          "code": "ROOF_PAINT",
+          "name": "Anti-corrosion paint on steelwork",
+          "unit": "m2",
+          "formula": "ROOF_STEEL_TOTAL / 1000 * paint_m2_per_ton",
+          "cost_code": "07.05.01",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "MEP-PIPE-TRN",
+      "name": "Pipe trench with bedding and backfill",
+      "chapter": "09 - Building services",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "L",
+          "name": "Trench length",
+          "unit": "m",
+          "required": true,
+          "min": 1.0
+        },
+        {
+          "code": "b",
+          "name": "Trench width",
+          "unit": "m",
+          "required": true,
+          "min": 0.2
+        },
+        {
+          "code": "H",
+          "name": "Trench depth",
+          "unit": "m",
+          "required": true,
+          "min": 0.3
+        },
+        {
+          "code": "diam",
+          "name": "Pipe outside diameter",
+          "unit": "m",
+          "required": true,
+          "min": 0.02
+        },
+        {
+          "code": "bedding_thk",
+          "name": "Sand bedding thickness",
+          "unit": "m",
+          "required": false,
+          "default": 0.1
+        },
+        {
+          "code": "haunch_thk",
+          "name": "Sand cover over pipe crown",
+          "unit": "m",
+          "required": false,
+          "default": 0.1
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_SHORING",
+          "question": "Is trench shoring paid?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "no",
+          "affects": [
+            "SHORING"
+          ]
+        },
+        {
+          "code": "MC_BULKING",
+          "question": "Bulking factor for haul-off of surplus",
+          "options": [
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "default": "1.25",
+          "affects": [
+            "HAUL_OFF_TRENCH"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "EXCAVATION_TRENCH",
+          "name": "Trench excavation",
+          "unit": "m3",
+          "formula": "L * b * H",
+          "cost_code": "09.01.01",
+          "billable": true
+        },
+        {
+          "code": "SHORING",
+          "name": "Trench shoring",
+          "unit": "m2",
+          "formula": "(2 * L * H) if MC_SHORING == 'yes' else 0.0",
+          "cost_code": "09.01.02",
+          "billable": true
+        },
+        {
+          "code": "PIPE",
+          "name": "Supply and installation of pipe",
+          "unit": "m",
+          "formula": "L",
+          "cost_code": "09.02.01",
+          "billable": true
+        },
+        {
+          "code": "SAND_BEDDING",
+          "name": "Sand bedding and haunching",
+          "unit": "m3",
+          "formula": "L * b * (bedding_thk + diam + haunch_thk) - L * 3.14159 * (diam/2)**2",
+          "cost_code": "09.01.03",
+          "billable": true,
+          "note": "Sand volume less the pipe volume"
+        },
+        {
+          "code": "BACKFILL_TRENCH",
+          "name": "Compacted trench backfill",
+          "unit": "m3",
+          "formula": "max(EXCAVATION_TRENCH - SAND_BEDDING - L * 3.14159 * (diam/2)**2, 0)",
+          "cost_code": "09.01.04",
+          "billable": true
+        },
+        {
+          "code": "HAUL_OFF_TRENCH",
+          "name": "Haul-off of trench surplus",
+          "unit": "m3",
+          "formula": "(EXCAVATION_TRENCH - BACKFILL_TRENCH) * float(MC_BULKING)",
+          "cost_code": "09.01.05",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "ARC-FLR-TIL",
+      "name": "Ceramic or porcelain tile flooring",
+      "chapter": "08 - Finishes",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "area",
+          "name": "Floor area",
+          "unit": "m2",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "perimeter",
+          "name": "Perimeter for skirting",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "door_openings",
+          "name": "Total door width to deduct",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "waste",
+          "name": "Tile waste",
+          "unit": "%",
+          "required": false,
+          "default": 0.08
+        },
+        {
+          "code": "bond_rate",
+          "name": "Tile adhesive per m2",
+          "unit": "kg/m2",
+          "required": false,
+          "default": 5.0
+        },
+        {
+          "code": "grout_rate",
+          "name": "Grout per m2",
+          "unit": "kg/m2",
+          "required": false,
+          "default": 0.5
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_FLOOR_WASTE",
+          "question": "Is tile waste included in the quantity or in the cost item?",
+          "options": [
+            "in_quantity",
+            "in_cost_item"
+          ],
+          "default": "in_quantity",
+          "affects": [
+            "TILING"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "TILING",
+          "name": "Floor tiling",
+          "unit": "m2",
+          "formula": "area * (1 + waste) if MC_FLOOR_WASTE == 'in_quantity' else area",
+          "cost_code": "08.01.01",
+          "billable": true
+        },
+        {
+          "code": "TILE_ADHESIVE",
+          "name": "Tile adhesive",
+          "unit": "kg",
+          "formula": "area * bond_rate",
+          "cost_code": "08.01.02",
+          "billable": true
+        },
+        {
+          "code": "GROUT",
+          "name": "Tile grout",
+          "unit": "kg",
+          "formula": "area * grout_rate",
+          "cost_code": "08.01.03",
+          "billable": true
+        },
+        {
+          "code": "SKIRTING",
+          "name": "Skirting",
+          "unit": "m",
+          "formula": "max(perimeter - door_openings, 0)",
+          "cost_code": "08.01.04",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "ARC-FIN-PNT",
+      "name": "Skim coat and paint on walls",
+      "chapter": "08 - Finishes",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "area",
+          "name": "Area to paint",
+          "unit": "m2",
+          "required": true,
+          "min": 0.1
+        },
+        {
+          "code": "coats",
+          "name": "Number of coats",
+          "unit": "ea",
+          "required": false,
+          "default": 2
+        },
+        {
+          "code": "paint_coverage",
+          "name": "Paint coverage per coat",
+          "unit": "m2/gal",
+          "required": false,
+          "default": 35.0
+        },
+        {
+          "code": "skim_rate",
+          "name": "Skim coat per m2",
+          "unit": "kg/m2",
+          "required": false,
+          "default": 1.5
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_SKIM_COAT",
+          "question": "Is skim coat applied before painting?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "SKIM_COAT"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "SKIM_COAT",
+          "name": "Skim coat on wall",
+          "unit": "m2",
+          "formula": "area if MC_SKIM_COAT == 'yes' else 0.0",
+          "cost_code": "08.02.01",
+          "billable": true
+        },
+        {
+          "code": "PAINT",
+          "name": "Paint on wall",
+          "unit": "m2",
+          "formula": "area",
+          "cost_code": "08.02.02",
+          "billable": true
+        },
+        {
+          "code": "PAINT_GAL",
+          "name": "Paint - gallons required",
+          "unit": "gal",
+          "formula": "area * coats / paint_coverage",
+          "cost_code": "08.02.03",
+          "billable": true
+        },
+        {
+          "code": "SKIM_COAT_KG",
+          "name": "Skim coat - kilograms required",
+          "unit": "kg",
+          "formula": "SKIM_COAT * skim_rate",
+          "cost_code": "08.02.04",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "MEP-PLB-PTS",
+      "name": "Plumbing points, fixtures and pipework",
+      "chapter": "15 - Plumbing and drainage",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "points",
+          "name": "Points by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "fixtures",
+          "name": "Fixtures by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "storm_pipes",
+          "name": "Stormwater pipework by diameter {key: metres}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "sewer_pipes",
+          "name": "Sewer pipework by diameter {key: metres}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "supply_pipes",
+          "name": "Water supply pipework by diameter {key: metres}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "points",
+          "unit": "pt",
+          "factor": 1.0,
+          "items": {
+            "cold_water": [
+              "Cold water supply point",
+              "15.3.P1"
+            ],
+            "sanitary": [
+              "Sanitary drainage point",
+              "15.2.P1"
+            ],
+            "stormwater": [
+              "Stormwater point",
+              "15.1.P1"
+            ],
+            "fire_protection": [
+              "Fire protection point",
+              "15.4.P1"
+            ]
+          }
+        },
+        {
+          "parameter": "fixtures",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "toilet_set": [
+              "Toilet with accessories",
+              "15.5.A1"
+            ],
+            "washbasin": [
+              "Washbasin with tapware",
+              "15.5.A2"
+            ],
+            "urinal": [
+              "Urinal with accessories",
+              "15.5.A3"
+            ],
+            "kitchen_sink": [
+              "Kitchen sink with tapware",
+              "15.5.A4"
+            ],
+            "shower": [
+              "Shower with tapware",
+              "15.5.A5"
+            ],
+            "mop_sink": [
+              "Mop sink",
+              "15.5.A6"
+            ]
+          }
+        },
+        {
+          "parameter": "storm_pipes",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "pvc_3": [
+              "PVC stormwater pipe 3\"",
+              "15.1.T3"
+            ],
+            "pvc_4": [
+              "PVC stormwater pipe 4\"",
+              "15.1.T4"
+            ],
+            "pvc_6": [
+              "PVC stormwater pipe 6\"",
+              "15.1.T6"
+            ],
+            "pvc_8": [
+              "PVC stormwater pipe 8\"",
+              "15.1.T8"
+            ]
+          }
+        },
+        {
+          "parameter": "sewer_pipes",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "pvc_2": [
+              "PVC sewer pipe 2\"",
+              "15.2.T2"
+            ],
+            "pvc_3": [
+              "PVC sewer pipe 3\"",
+              "15.2.T3"
+            ],
+            "pvc_4": [
+              "PVC sewer pipe 4\"",
+              "15.2.T4"
+            ],
+            "pvc_6": [
+              "PVC sewer pipe 6\"",
+              "15.2.T6"
+            ]
+          }
+        },
+        {
+          "parameter": "supply_pipes",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "pf_1_2": [
+              "PF+UAD supply pipe 1/2\"",
+              "15.3.T1"
+            ],
+            "pf_3_4": [
+              "PF+UAD supply pipe 3/4\"",
+              "15.3.T2"
+            ],
+            "pf_1": [
+              "PF+UAD supply pipe 1\"",
+              "15.3.T3"
+            ],
+            "pf_1_1_2": [
+              "PF+UAD supply pipe 1 1/2\"",
+              "15.3.T4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "MEP-ELE-OUT",
+      "name": "Electrical outlets and devices",
+      "chapter": "16 - Electrical installations",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "devices",
+          "name": "Count by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "conduit",
+          "name": "PVC conduit by diameter {key: metres}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "feeders",
+          "name": "Feeders by conductor size {key: metres}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "devices",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "led_luminaire_36w": [
+              "LED luminaire 36W DL UNV",
+              "16.5"
+            ],
+            "led_luminaire_18w": [
+              "LED luminaire 18W",
+              "16.50"
+            ],
+            "emergency_luminaire": [
+              "LED emergency luminaire R1 2x1.6W",
+              "16.6"
+            ],
+            "exit_sign": [
+              "LED emergency exit sign",
+              "16.49"
+            ],
+            "ornamental_luminaire": [
+              "Ornamental luminaire 6 m - 60W",
+              "16.51"
+            ],
+            "single_switch": [
+              "Single switch",
+              "16.7"
+            ],
+            "two_way_switch": [
+              "Single two-way switch",
+              "16.8"
+            ],
+            "double_switch": [
+              "Double switch",
+              "16.9"
+            ],
+            "triple_switch": [
+              "Triple switch",
+              "16.10"
+            ],
+            "duplex_outlet_gnd": [
+              "Grounded duplex receptacle",
+              "16.12"
+            ],
+            "duplex_outlet_gnd_reg": [
+              "Grounded duplex receptacle, regulated",
+              "16.13"
+            ],
+            "duplex_outlet_gnd_spc": [
+              "Grounded duplex receptacle, special",
+              "16.14"
+            ],
+            "ceiling_fan_outlet": [
+              "Ceiling fan outlet",
+              "16.47"
+            ],
+            "pull_box_40": [
+              "Pull box 40x40 cm",
+              "16.29"
+            ],
+            "pull_box_60": [
+              "Pull box 60x60 cm",
+              "16.30"
+            ]
+          }
+        },
+        {
+          "parameter": "conduit",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "pvc_4": [
+              "PVC conduit 4\"",
+              "16.36"
+            ],
+            "pvc_3": [
+              "PVC conduit 3\"",
+              "16.37"
+            ],
+            "pvc_2": [
+              "PVC conduit 2\"",
+              "16.38"
+            ],
+            "pvc_1": [
+              "PVC conduit 1\"",
+              "16.39"
+            ]
+          }
+        },
+        {
+          "parameter": "feeders",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "3x2_1x2_4": [
+              "Feeder 3x2+1x2+4 CU HFFR",
+              "16.32"
+            ],
+            "3x4_1x4_6": [
+              "Feeder 3x4+1x4+6 CU HFFR",
+              "16.33"
+            ],
+            "3x6_1x6_8": [
+              "Feeder 3x6+1x6+8T CU HFFR",
+              "16.34"
+            ],
+            "3x8_1x8_10": [
+              "Feeder 3x8+1x8+10T CU HFFR",
+              "16.35"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ROOF-FIN-SHT",
+      "name": "Roof: sheeting, waterproofing and pergolas",
+      "chapter": "06 - Roofing and waterproofing",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "areas",
+          "name": "Area by roof type {key: m2}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "slope",
+          "name": "Roof slope",
+          "unit": "—",
+          "required": false,
+          "default": 0.0
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_ROOF_AREA",
+          "question": "Is the roof measured on projection or as developed area?",
+          "options": [
+            "projected",
+            "developed"
+          ],
+          "default": "developed",
+          "affects": [
+            "areas*"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "_factor",
+          "name": "Development factor",
+          "unit": "—",
+          "formula": "sqrt(1 + slope**2) if MC_ROOF_AREA == 'developed' else 1.0",
+          "billable": false
+        }
+      ],
+      "catalogs": [
+        {
+          "parameter": "areas",
+          "unit": "m2",
+          "factor": "_factor",
+          "items": {
+            "thermoacoustic_sheet": [
+              "Thermoacoustic roof sheet with 40 mm polyurethane",
+              "6.1"
+            ],
+            "asphalt_membrane": [
+              "Aluminium-foil-faced asphalt membrane",
+              "6.2"
+            ],
+            "polycarbonate_pergola": [
+              "Multiwall polycarbonate pergola",
+              "6.3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARC-FLR-FIN",
+      "name": "Floor finishes, skirting and accessories",
+      "chapter": "09 - Floors",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "finishes",
+          "name": "Finish by type {key: m2}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "by_length",
+          "name": "Linear items {key: m}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "levelling_area",
+          "name": "Area with levelling screed",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        }
+      ],
+      "quantities": [
+        {
+          "code": "LEVELLING_SCREED",
+          "name": "Levelling screed 1:3 t=0.05",
+          "unit": "m2",
+          "formula": "levelling_area",
+          "cost_code": "9.10",
+          "billable": true
+        }
+      ],
+      "catalogs": [
+        {
+          "parameter": "finishes",
+          "unit": "m2",
+          "factor": 1.0,
+          "items": {
+            "burnished_concrete": [
+              "Burnished concrete slab floor finish",
+              "9.1"
+            ],
+            "broom_finished_concrete": [
+              "Broom-finished concrete slab floor finish",
+              "9.2"
+            ],
+            "ceramic": [
+              "Non-slip ceramic tile",
+              "9.4"
+            ],
+            "terrazzo": [
+              "Lightweight terrazzo tile",
+              "9.8"
+            ],
+            "wall_tiling": [
+              "Ceramic wall tiling 0.50x0.25",
+              "10.1"
+            ]
+          }
+        },
+        {
+          "parameter": "by_length",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "threshold_gravel": [
+              "Door threshold in washed fine gravel",
+              "9.3"
+            ],
+            "painted_skirting": [
+              "Painted skirting",
+              "9.5"
+            ],
+            "ceramic_skirting": [
+              "Ceramic skirting",
+              "9.6"
+            ],
+            "terrazzo_skirting": [
+              "Terrazzo skirting",
+              "9.7"
+            ],
+            "concrete_cove": [
+              "Cast-in-place concrete cove",
+              "9.9"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARC-JNR-VAR",
+      "name": "Joinery: doors, windows and louvres",
+      "chapter": "11 - Joinery",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "by_unit",
+          "name": "Items by unit {key: quantity}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "by_area",
+          "name": "Items by area {key: m2}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "by_unit",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "pvc_door": [
+              "PVC door",
+              "11.1.1"
+            ],
+            "substation_door": [
+              "Substation door in cold-rolled sheet",
+              "11.2.1"
+            ],
+            "plant_room_door": [
+              "Plant room door in cold-rolled sheet",
+              "11.2.2"
+            ],
+            "toilet_partition": [
+              "Stainless steel toilet partitions",
+              "11.5"
+            ],
+            "cat_ladder": [
+              "Cat ladder in 1 1/2\" galvanized pipe",
+              "11.4"
+            ]
+          }
+        },
+        {
+          "parameter": "by_area",
+          "unit": "m2",
+          "factor": 1.0,
+          "items": {
+            "pvc_window": [
+              "PVC window with glazing",
+              "11.3.1"
+            ],
+            "louvre_r1": [
+              "Aluminium louvre grille R-1",
+              "11.4.1"
+            ],
+            "louvre_r2": [
+              "Aluminium louvre grille R-2",
+              "11.4.2"
+            ],
+            "louvre_r3": [
+              "Aluminium louvre grille R-3",
+              "11.4.3"
+            ],
+            "louvre_r4": [
+              "Aluminium louvre grille R-4",
+              "11.4.4"
+            ],
+            "louvre_r5": [
+              "Aluminium louvre grille R-5",
+              "11.4.5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "SITE-EXT-VAR",
+      "name": "External works: sidewalks, parking, fencing and landscaping",
+      "chapter": "21 - External works",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "by_area",
+          "name": "Items by area {key: m2}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "by_length",
+          "name": "Linear items {key: m}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "by_volume",
+          "name": "Items by volume {key: m3}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "planting",
+          "name": "Plant species {key: units}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "by_area",
+          "unit": "m2",
+          "factor": 1.0,
+          "items": {
+            "broom_finished_slab": [
+              "Broom-finished concrete slab t=0.15",
+              "21.5"
+            ],
+            "geotextile": [
+              "Geotextile separation layer",
+              "21.6"
+            ],
+            "parking_slab": [
+              "Parking concrete slab f'c=21 MPa",
+              "21.7"
+            ],
+            "parking_marking": [
+              "Parking line marking paint",
+              "21.9"
+            ]
+          }
+        },
+        {
+          "parameter": "by_length",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "curb": [
+              "Concrete sidewalk curb",
+              "21.2"
+            ],
+            "kerb_a10": [
+              "Kerb A-10",
+              "21.3"
+            ],
+            "perimeter_drain": [
+              "Perimeter French drain D:0.20",
+              "21.4"
+            ],
+            "concrete_wall_20": [
+              "Concrete wall 20 cm",
+              "21.8"
+            ],
+            "fence_ext": [
+              "External fence in galvanized tube",
+              "21.10"
+            ],
+            "fence_int": [
+              "Fence in galvanized steel tube",
+              "21.11"
+            ]
+          }
+        },
+        {
+          "parameter": "by_volume",
+          "unit": "m3",
+          "factor": 1.0,
+          "items": {
+            "granular_base": [
+              "Granular base B-400, crushed aggregate",
+              "21.1"
+            ]
+          }
+        },
+        {
+          "parameter": "planting",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "tree": [
+              "Tree 10-20 m high",
+              "21.12.1"
+            ],
+            "panama_hat_palm": [
+              "Panama hat palm, terrestrial herb",
+              "21.12.2"
+            ],
+            "donkey_ear_plant": [
+              "Donkey ear plant, terrestrial herb",
+              "21.12.3"
+            ],
+            "senna_shrub": [
+              "Senna shrub 1.5-2 m",
+              "21.12.4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "PRE-SET-OUT",
+      "name": "Setting out",
+      "chapter": "01 - Preliminaries and site setup",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "area",
+          "name": "Area to set out",
+          "unit": "m2",
+          "required": true,
+          "min": 1.0
+        },
+        {
+          "code": "hoarding",
+          "name": "Temporary hoarding",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "camp_area",
+          "name": "Site camp area",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        }
+      ],
+      "quantities": [
+        {
+          "code": "SETTING_OUT",
+          "name": "Setting out with precision instruments",
+          "unit": "m2",
+          "formula": "area",
+          "cost_code": "1.1",
+          "billable": true
+        },
+        {
+          "code": "TEMP_HOARDING",
+          "name": "Temporary site hoarding",
+          "unit": "m",
+          "formula": "hoarding",
+          "cost_code": "1.2",
+          "billable": true
+        },
+        {
+          "code": "SITE_CAMP",
+          "name": "Site camp and storage",
+          "unit": "m2",
+          "formula": "camp_area",
+          "cost_code": "1.3",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "ARC-CLG-SUS",
+      "name": "Suspended ceiling",
+      "chapter": "08 - Ceilings",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "area",
+          "name": "Ceiling area",
+          "unit": "m2",
+          "required": true,
+          "min": 0.5
+        },
+        {
+          "code": "voids",
+          "name": "Void area to deduct",
+          "unit": "m2",
+          "required": false,
+          "default": 0.0
+        },
+        {
+          "code": "perimeter",
+          "name": "Perimeter for edge angle",
+          "unit": "m",
+          "required": false,
+          "default": 0.0
+        }
+      ],
+      "criteria": [
+        {
+          "code": "MC_CEILING_VOIDS",
+          "question": "Are ceiling voids deducted?",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "default": "yes",
+          "affects": [
+            "CEILING"
+          ]
+        }
+      ],
+      "quantities": [
+        {
+          "code": "CEILING",
+          "name": "Suspended ceiling system",
+          "unit": "m2",
+          "formula": "area - (voids if MC_CEILING_VOIDS == 'yes' else 0)",
+          "cost_code": "8.1",
+          "billable": true
+        },
+        {
+          "code": "EDGE_ANGLE",
+          "name": "Perimeter edge angle",
+          "unit": "m",
+          "formula": "perimeter",
+          "cost_code": "8.2",
+          "billable": true
+        }
+      ]
+    },
+    {
+      "id": "MEP-SAN-FIX",
+      "name": "Sanitary fixtures, tapware and accessories",
+      "chapter": "12 - Sanitary and kitchen fixtures",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "fixtures",
+          "name": "Fixtures by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "fixtures",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "lab_sink": [
+              "Laboratory bench sink",
+              "12.1"
+            ],
+            "trough_washbasin": [
+              "Trough washbasin 1.57 x 0.2 m",
+              "12.2"
+            ],
+            "institutional_washbasin": [
+              "Wall-hung institutional washbasin",
+              "12.3"
+            ],
+            "tank_toilet": [
+              "Tank toilet",
+              "12.4"
+            ],
+            "top_inlet_toilet": [
+              "Top-inlet toilet",
+              "12.5"
+            ],
+            "grab_bar": [
+              "Accessible grab bar 70 cm",
+              "12.6"
+            ],
+            "free_washbasin": [
+              "Institutional washbasin, Free model",
+              "12.7"
+            ],
+            "urinal": [
+              "Rear-inlet urinal",
+              "12.8"
+            ],
+            "soap_dispenser": [
+              "Hand soap dispenser",
+              "12.9"
+            ],
+            "toilet_paper_holder": [
+              "Toilet paper holder",
+              "12.10"
+            ],
+            "towel_dispenser": [
+              "Cabinet-type towel dispenser",
+              "12.11"
+            ],
+            "janitor_sink": [
+              "Smooth concrete janitor sink",
+              "12.12"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARC-FUR-VAR",
+      "name": "Built-in furniture, mirrors and glazing",
+      "chapter": "13 - Furniture, mirrors and glazing",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "items",
+          "name": "Items by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "items",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "lab_furniture": [
+              "Laboratory furniture",
+              "13.1"
+            ],
+            "kitchen_furniture": [
+              "Kitchen furniture",
+              "13.2"
+            ],
+            "mirror": [
+              "Mirror",
+              "14.1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "MEP-HVAC-LS",
+      "name": "HVAC installations",
+      "chapter": "17 - HVAC",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "lump_sums",
+          "name": "Lump-sum components {key: quantity}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "lump_sums",
+          "unit": "ls",
+          "factor": 1.0,
+          "items": {
+            "indoor_units": [
+              "Direct-expansion indoor units",
+              "17.1"
+            ],
+            "outdoor_units": [
+              "Outdoor condensing units",
+              "17.2"
+            ],
+            "refrigerant_piping": [
+              "Refrigerant line piping and fittings",
+              "17.3"
+            ],
+            "balancing_commissioning": [
+              "System balancing and commissioning",
+              "17.4"
+            ],
+            "control_system": [
+              "Control system",
+              "17.5"
+            ],
+            "hvac_labour": [
+              "HVAC labour",
+              "17.6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "MEP-COM-DAT",
+      "name": "Structured cabling, voice, data and security",
+      "chapter": "18 - Voice, data and security",
+      "version": "1.0",
+      "parameters": [
+        {
+          "code": "devices",
+          "name": "Devices by type {key: quantity}",
+          "unit": "dict",
+          "required": false
+        },
+        {
+          "code": "raceways",
+          "name": "Raceways by type {key: metres}",
+          "unit": "dict",
+          "required": false
+        }
+      ],
+      "quantities": [],
+      "catalogs": [
+        {
+          "parameter": "devices",
+          "unit": "ea",
+          "factor": 1.0,
+          "items": {
+            "network_point": [
+              "Certified single network point",
+              "18.1.1.1"
+            ],
+            "patch_panel": [
+              "Modular patch panel CAT 6A 24 ports",
+              "18.1.1.2"
+            ],
+            "cable_manager_2ru": [
+              "Horizontal cable manager 2RU",
+              "18.1.1.3"
+            ],
+            "patch_cord_short": [
+              "Shielded patch cord 28 AWG",
+              "18.1.1.4"
+            ],
+            "patch_cord_long": [
+              "Shielded patch cord 28 AWG",
+              "18.1.1.5"
+            ]
+          }
+        },
+        {
+          "parameter": "raceways",
+          "unit": "m",
+          "factor": 1.0,
+          "items": {
+            "imc_1": [
+              "IMC conduit raceway 1\"",
+              "18.1.1.6"
+            ],
+            "emt_1": [
+              "EMT conduit raceway 1\"",
+              "18.1.1.7"
+            ],
+            "emt_3": [
+              "EMT conduit raceway 3\"",
+              "18.1.1.8"
+            ],
+            "emt_1_2": [
+              "EMT conduit raceway 1 1/2\"",
+              "18.1.1.9"
+            ],
+            "pvc_1": [
+              "PVC conduit raceway 1\"",
+              "18.1.1.10"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
