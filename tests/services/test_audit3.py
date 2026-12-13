@@ -259,6 +259,16 @@ def test_suspended_beams_have_no_earthworks(library):
     assert {"beam_width", "beam_depth"} <= set(concrete.assumptions)
 
 
+def test_suspended_choice_is_visible(library):
+    # a level mark on a grade beam label ("NIVEL +0.40") would drop excavation, blinding and
+    # backfill: the choice must reach the user, with the text that made it
+    _, warnings = build_line_items([_beam("VIGAS", "VIGA 30X40 NIVEL +0.40")], library)
+    assert any(
+        w.startswith("VIGAS: quantified as suspended beams") and "NIVEL +0.40" in w
+        for w in warnings
+    )
+
+
 def test_foundation_label_makes_a_grade_beam(library):
     items, warnings = build_line_items([_beam("VIGAS", "VIGA DE CIMENTACION VC-1")], library)
     assert _item(items, "Grade beam concrete").quantity == pytest.approx(20 * 0.35 * 0.35)

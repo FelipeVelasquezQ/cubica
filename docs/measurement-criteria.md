@@ -55,7 +55,7 @@ and every line item that uses one is marked as assumed.
 A beam layer is a grade beam unless its name or its labels say it is suspended (`AEREA`,
 `ENTREPISO`, `NIVEL`, `LEVEL`, `N+3.20`, `VA-1`...). Foundation words (`CIMENTACION`, `AMARRE`,
 `GRADE`, `VC-1`...) always mean a grade beam. When neither appears, the layer is computed as grade
-beams and a warning says so, because the earthworks it adds would be wrong for suspended beams.
+beams and a warning says so, because the earthworks it adds would be wrong for suspended beams. A suspended choice is also reported, with the text that decided it.
 
 Pedestals, columns, steel profiles, trusses, rebar and MEP devices are counted or measured
 directly (by count, length or profile weight) without an assembly.

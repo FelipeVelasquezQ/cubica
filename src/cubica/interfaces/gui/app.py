@@ -448,9 +448,8 @@ class CubicaApp(tk.Tk):
         self.plan_list.delete(0, "end")
         self.assumptions.clear()
         self._classification = []
-        self._quantities = []
-        self._items = []
-        self.btn_export.config(state="disabled")
+        self._plan_warnings = []
+        self._invalidate_takeoff("Plans removed")
         self._set_status("Ready")
 
     def open_output_folder(self) -> None:

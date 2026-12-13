@@ -29,7 +29,7 @@ from cubica.domain.engine import Assembly
 from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
-from cubica.domain.vocabulary import beam_level
+from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level
 
 MEASURED = "measured"
 MEASURED_AND_ASSUMED = "measured + assumed"
@@ -129,9 +129,15 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
     mapping = ASSEMBLY_MAPPINGS[layer.concept]
     if layer.concept != "beam":
         return mapping, []
-    level = beam_level([layer.layer, *(e.text for e in layer.evidence)])
+    texts = [layer.layer, *(e.text for e in layer.evidence)]
+    level = beam_level(texts)
     if level == "suspended":
-        return SUSPENDED_BEAM_MAPPING, []
+        mark = next(t for t in texts if SUSPENDED_BEAM.search(t))
+        return SUSPENDED_BEAM_MAPPING, [
+            f"{layer.layer}: quantified as suspended beams (no excavation, blinding or backfill) "
+            f"because of '{mark}'; if they are grade beams, rename the layer (for example "
+            f"'VIGAS CIMENTACION') and compute again"
+        ]
     if level is None:
         return mapping, [
             f"{layer.layer}: quantified as grade beams (with excavation, blinding and backfill) "
