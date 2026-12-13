@@ -6,7 +6,7 @@
    440.7,
    0.0,
    0,
-   0
+   1
   ],
   [
    "PHRC-203X67",
@@ -22,7 +22,7 @@
    26.0,
    0.0,
    0,
-   3
+   4
   ],
   [
    "ZAPATAS",
@@ -30,7 +30,7 @@
    24.0,
    9.0,
    4,
-   3
+   4
   ],
   [
    "PEDESTALES",
@@ -38,7 +38,7 @@
    0.0,
    1.22,
    6,
-   0
+   1
   ],
   [
    "LUMINARIAS",
@@ -50,6 +50,54 @@
   ]
  ],
  "items": [
+  [
+   "VIGAS",
+   "02.01.02",
+   "Excavation for grade beam",
+   242.39,
+   "m3",
+   2
+  ],
+  [
+   "VIGAS",
+   "02.02.01",
+   "Lean concrete blinding under beam",
+   198.31,
+   "m2",
+   2
+  ],
+  [
+   "VIGAS",
+   "02.03.03",
+   "Grade beam concrete",
+   53.99,
+   "m3",
+   2
+  ],
+  [
+   "VIGAS",
+   "4.1",
+   "Grade beam reinforcing steel",
+   4220.68,
+   "kg",
+   2
+  ],
+  [
+   "VIGAS",
+   "02.06.01",
+   "Compacted backfill over beam",
+   178.48,
+   "m3",
+   2
+  ],
+  [
+   "VIGAS",
+   "02.07.01",
+   "Haul-off and disposal of beam surplus",
+   242.39,
+   "m3",
+   2
+  ],
   [
    "PHRC-203X67",
    "07.01.01",
@@ -171,6 +219,14 @@
    4
   ],
   [
+   "PEDESTALES",
+   null,
+   "Pedestal concrete",
+   1.03,
+   "m3",
+   2
+  ],
+  [
    "LUMINARIAS",
    null,
    "Light fixture",
@@ -188,6 +244,30 @@
   ]
  ],
  "consolidated": [
+  [
+   242.39,
+   "m3"
+  ],
+  [
+   198.31,
+   "m2"
+  ],
+  [
+   53.99,
+   "m3"
+  ],
+  [
+   4220.68,
+   "kg"
+  ],
+  [
+   178.48,
+   "m3"
+  ],
+  [
+   242.39,
+   "m3"
+  ],
   [
    421.8,
    "kg"
@@ -249,6 +329,10 @@
    "m3"
   ],
   [
+   1.03,
+   "m3"
+  ],
+  [
    12.0,
    "ea"
   ],
@@ -258,9 +342,8 @@
   ]
  ],
  "warnings": [
-  "Unclassified layer: VIGAS (10 entities, 440.7 m)",
+  "VIGAS: the beam length adds every drawn line (440.7 m); if it is drawn by both faces, halve it",
   "MUROS: wall measured gross; deduct door and window openings",
-  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it",
-  "Unclassified layer: PEDESTALES (6 entities, 0.0 m)"
+  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it"
  ]
 }
