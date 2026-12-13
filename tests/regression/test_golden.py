@@ -7,6 +7,8 @@ explain the numeric difference in the commit message.
 
 from __future__ import annotations
 
+from decimal import ROUND_HALF_UP, Decimal
+
 import openpyxl
 import pytest
 
@@ -39,11 +41,22 @@ def test_engine_example_project(library, example_project, golden):
 def test_engine_workbook(library, example_project, tmp_path, golden):
     out = tmp_path / "quantities.xlsx"
     detail, items = write_project_workbook(compute_project(example_project, library), out)
-    sheet = openpyxl.load_workbook(out).worksheets[1]
-    totals = [
-        [r[0], r[3]] for r in sheet.iter_rows(min_row=4, values_only=True) if r[3] is not None
-    ]
+    wb = openpyxl.load_workbook(out)
+    lines = list(wb["Detail per element"].iter_rows(min_row=4, values_only=True))
+    totals = []
+    for r in wb["Quantities"].iter_rows(min_row=4, values_only=True):
+        if r[3] is None:
+            continue
+        assert r[3].startswith("=SUMPRODUCT(")  # totals are linked to the detail lines
+        # what the formula adds: the detail lines of its cost code and unit
+        added = sum(d[8] for d in lines if (d[5], d[7]) == (r[0], r[2]))
+        totals.append([r[0], _excel_round(added)])
     golden("engine_workbook", {"detail_rows": detail, "items": items, "totals": totals})
+
+
+def _excel_round(value: float) -> float:
+    """Two decimals, halves away from zero, as Excel shows them (19.115 -> 19.12)."""
+    return float(Decimal(str(value)).quantize(Decimal("0.01"), ROUND_HALF_UP))
 
 
 # --------------------------------------------------------------------------

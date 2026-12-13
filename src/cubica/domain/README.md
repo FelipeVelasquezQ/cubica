@@ -7,7 +7,7 @@ Pure business knowledge, with no file, drawing, spreadsheet or UI access.
 | `engine.py` | Parametric assemblies: parameters, measurement criteria, chained quantities, catalogs. |
 | `formulas.py` | Safe evaluator for library formulas (AST whitelist, no `eval`). |
 | `models.py` | Value objects exchanged between layers. |
-| `vocabulary.py` | Regex patterns that recognise construction concepts in layer names and labels. |
+| `vocabulary.py` | Regex patterns that recognise construction concepts in layer names and labels; the single vocabulary, also used by the discipline catalog. |
 | `disciplines.py` | Discipline catalog: patterns, units, deductions, requirements, view classes. |
 | `tables.py` | Default assumptions with their source, and steel profile weights. |
 | `takeoff.py` | From classified layers to line items: each concept is mapped to a library assembly (or a direct count/length rule) and computed by the engine, with a warning for anything that cannot be computed. |
