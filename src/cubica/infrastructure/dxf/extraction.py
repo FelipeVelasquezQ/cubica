@@ -44,19 +44,24 @@ def _insert_point(entity) -> Point | None:
 
 
 def _block_size(doc, name: str) -> tuple[float, float] | None:
-    """Width and height of the line/polyline content of a block definition."""
+    """Width and height of the line/polyline content of a block definition, nested blocks
+    included (a plan wrapped in another block must still be recognised as a plan)."""
     block = doc.blocks.get(name)
     if block is None:
         return None
     xs: list[float] = []
     ys: list[float] = []
-    for entity in block:
-        if entity.dxftype() not in _BLOCK_GEOMETRY:
-            continue
-        s = geometry.shape(entity)
-        if s and s.bbox:
-            xs += [s.bbox[0], s.bbox[2]]
-            ys += [s.bbox[1], s.bbox[3]]
+
+    def collect(entities, depth: int) -> None:
+        for entity in entities:
+            kind = entity.dxftype()
+            if kind == "INSERT" and depth < _MAX_BLOCK_DEPTH:
+                collect(entity.virtual_entities(), depth + 1)
+            elif kind in _BLOCK_GEOMETRY and (s := geometry.shape(entity)) and s.bbox:
+                xs.extend((s.bbox[0], s.bbox[2]))
+                ys.extend((s.bbox[1], s.bbox[3]))
+
+    collect(block, 0)
     if not xs:
         return None
     return max(xs) - min(xs), max(ys) - min(ys)

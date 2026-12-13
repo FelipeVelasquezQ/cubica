@@ -158,7 +158,8 @@ def test_every_unrecognised_layer_is_reported(make_plan, library):
         msp.add_line((0, 0), (30, 0), dxfattribs={"layer": "EJES"})
 
     _, warnings = build_line_items(classify(read_drawing(make_plan(draw)), {}), library)
-    assert any(w.startswith("Unclassified layer: XYZ") for w in warnings)  # was silent (<= 5)
+    # was silent (<= 5 entities)
+    assert any(w.startswith("Unclassified layers") and "XYZ (" in w for w in warnings)
 
 
 def test_pedestal_drawn_inside_the_footing_is_not_another_footing(make_plan, library):

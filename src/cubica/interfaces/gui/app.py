@@ -6,6 +6,7 @@ Run with ``python -m cubica gui`` or the packaged ``Cubica.exe``.
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import queue
 import subprocess
@@ -188,13 +189,15 @@ class CubicaApp(tk.Tk):
             )
 
         section("PLANS")
-        ttk.Button(side, text="Open plans…", style="Action.TButton", command=self.open_plans).pack(
-            fill="x", padx=24
+        self.btn_open = ttk.Button(
+            side, text="Open plans…", style="Action.TButton", command=self.open_plans
         )
+        self.btn_open.pack(fill="x", padx=24)
         ttk.Label(side, text="DWG and DXF formats", style="Note.TLabel").pack(
             anchor="w", padx=24, pady=(6, 0)
         )
-        ttk.Button(side, text="Remove all", command=self.clear).pack(fill="x", padx=24, pady=(7, 0))
+        self.btn_remove = ttk.Button(side, text="Remove all", command=self.clear)
+        self.btn_remove.pack(fill="x", padx=24, pady=(7, 0))
         self.plan_list = tk.Listbox(
             side,
             height=4,
@@ -297,7 +300,10 @@ class CubicaApp(tk.Tk):
 
     def _set_busy(self, busy: bool, status: str = "Ready") -> None:
         state = "disabled" if busy else "normal"
+        # the plan list must not change under a worker: its results are matched to it by order
         buttons = (
+            self.btn_open,
+            self.btn_remove,
             self.btn_inventory,
             self.btn_classify,
             self.btn_diagnose,
@@ -306,6 +312,7 @@ class CubicaApp(tk.Tk):
         )
         for button in buttons:
             button.config(state=state)
+        self.btn_export.config(state="normal" if self._quantities and not busy else "disabled")
         if busy:
             self.progress.pack(side="right", padx=26)
             self.progress.start(12)
@@ -373,7 +380,25 @@ class CubicaApp(tk.Tk):
         return self._drawings[key]
 
     def _learned(self) -> dict[str, str]:
-        return load_learned_layers()
+        """The layer memory; a damaged file is reported and the plans are read without it.
+        Runs on worker threads: the warning reaches the log through the UI queue."""
+        problems: list[str] = []
+        learned = load_learned_layers(warnings=problems)
+        for problem in problems:
+            self.post_to_ui(self._log, f"\n  {problem}\n", "warn")
+        return learned
+
+    def _invalidate_takeoff(self, reason: str) -> None:
+        """Forget the computed take-off: what it was computed from has changed, and exporting it
+        would mix old quantities with the new plans or assumptions."""
+        had_takeoff = bool(self._quantities)
+        self._items = []
+        self._quantities = []
+        self._warnings = []
+        self.btn_export.config(state="disabled")
+        if had_takeoff:
+            self._log(f"\n  {reason}: compute the quantities again before exporting.\n", "warn")
+            self._set_status(f"{reason} - compute again")
 
     # ------------------------------------------------------------------
     def open_plans(self) -> None:
@@ -403,10 +428,12 @@ class CubicaApp(tk.Tk):
     def _add_plans(self, paths: list[str]) -> None:
         self._set_busy(False)
         self._classification = []
-        for path in paths:
-            if path not in self.plans:
-                self.plans.append(path)
-                self.plan_list.insert("end", "  " + Path(path).name)
+        added = [path for path in paths if path not in self.plans]
+        for path in added:
+            self.plans.append(path)
+            self.plan_list.insert("end", "  " + Path(path).name)
+        if added:
+            self._invalidate_takeoff("Plans added")
         if not self.plans:
             return
         self._log(f"{len(self.plans)} plan(s) ready.\n", "ok")
@@ -551,8 +578,10 @@ class CubicaApp(tk.Tk):
         fields[missing[0]].focus_set()
 
         def accept(_event=None) -> None:
-            for key, entry in fields.items():
-                self.assumptions[key] = _parse_number(entry.get(), ASSUMPTIONS[key].value)
+            values = _read_fields(dialog, fields)
+            if values is None:
+                return
+            self.assumptions.update(values)
             dialog.destroy()
             self._finish_compute()
 
@@ -574,7 +603,7 @@ class CubicaApp(tk.Tk):
     def _finish_compute(self) -> None:
         items: list[LineItem] = []
         warnings: list[str] = []
-        for path, layers in zip(self.plans, self._classification, strict=False):
+        for path, layers in zip(self.plans, self._classification, strict=True):
             name = Path(path).name
             plan_items, plan_warnings = build_line_items(layers, self._library, self.assumptions)
             items += [replace(item, plan=name) for item in plan_items]
@@ -617,6 +646,8 @@ class CubicaApp(tk.Tk):
             self._log(f"  {len(warnings)} point(s) to review:\n", "warn")
             for warning in warnings[:6]:
                 self._log(f"    {warning}\n", "faint")
+            if len(warnings) > 6:
+                self._log(f"    … {len(warnings) - 6} more in the 'Review' sheet of the export\n")
             self._log("\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.btn_export.config(state="normal")
@@ -687,10 +718,11 @@ class CubicaApp(tk.Tk):
                 return
             try:
                 total = save_learned_layers(decisions)
-            except OSError as exc:
+            except (OSError, ValueError) as exc:  # ValueError: a damaged memory file
                 messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
                 return
             self._classification = []
+            self._invalidate_takeoff("Layer memory updated")
             self._log(f"\n  {len(decisions)} layer decision(s) saved ({total} in memory).\n", "ok")
             self._set_status("Layer memory updated - compute again")
 
@@ -731,11 +763,14 @@ class CubicaApp(tk.Tk):
             fields[key] = entry
 
         def save() -> None:
-            for key, entry in fields.items():
-                current = self.assumptions.get(key, ASSUMPTIONS[key].value)
-                self.assumptions[key] = _parse_number(entry.get(), current)
+            values = _read_fields(dialog, fields)
+            if values is None:
+                return
+            current = {key: self.assumptions.get(key, a.value) for key, a in ASSUMPTIONS.items()}
+            self.assumptions.update(values)
             dialog.destroy()
-            self._set_status("Assumptions updated - compute again")
+            if values != current:
+                self._invalidate_takeoff("Assumptions changed")
 
         buttons = ttk.Frame(dialog)
         buttons.grid(
@@ -786,11 +821,39 @@ class CubicaApp(tk.Tk):
         return count
 
 
-def _parse_number(text: str, fallback: float) -> float:
+def _parse_value(text: str, unit: str) -> float | None:
+    """The number typed for an assumption, or None when it is not valid.
+
+    Lengths, counts and weights must be greater than zero; a fraction (unit ``-``, such as
+    waste) may be zero.
+    """
     try:
-        return float(text.replace(",", "."))
+        value = float(text.strip().replace(",", "."))
     except ValueError:
-        return fallback
+        return None
+    if not math.isfinite(value) or value < 0 or (value == 0 and unit != "-"):
+        return None
+    return value
+
+
+def _read_fields(dialog: tk.Toplevel, fields: dict[str, ttk.Entry]) -> dict[str, float] | None:
+    """Every typed assumption, or None after showing which one is not valid (the dialog stays
+    open so it can be corrected: an invalid value is never replaced silently)."""
+    values: dict[str, float] = {}
+    for key, entry in fields.items():
+        unit = ASSUMPTIONS[key].unit
+        value = _parse_value(entry.get(), unit)
+        if value is None:
+            rule = "zero or more" if unit == "-" else "greater than zero"
+            messagebox.showerror(
+                APP_NAME,
+                f"'{key.replace('_', ' ')}' must be a number {rule}; got '{entry.get()}'.",
+                parent=dialog,
+            )
+            entry.focus_set()
+            return None
+        values[key] = value
+    return values
 
 
 def main() -> None:
