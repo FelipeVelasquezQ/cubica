@@ -24,7 +24,7 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
     criteria = [(c, project_criteria.get(code, c.default)) for code, c in sorted(known.items())]
 
     detail: list[DetailLine] = []
-    consolidated = collections.defaultdict(lambda: {"name": "", "unit": "", "value": 0.0})
+    consolidated = collections.defaultdict(lambda: {"name": "", "value": 0.0})
     for element in package["elements"]:
         assembly = library[element["assembly"]]
         result = assembly.compute(element["parameters"], project_criteria)
@@ -56,19 +56,21 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
                     formula=q["formula"],
                 )
             )
-            # Consolidation is per cost code: one item may receive contributions from several
-            # assemblies (blinding under footings and beams, global reinforcing steel).
-            entry = consolidated[q["cost_code"]]
+            # Consolidation is per cost code and unit: one item may receive contributions from
+            # several assemblies (blinding under footings and beams, global reinforcing steel),
+            # but quantities in different units are never added together.
+            entry = consolidated[(q["cost_code"], q["unit"])]
             if not entry["name"]:
                 entry["name"] = q["name"]
-                entry["unit"] = q["unit"]
             entry["value"] += q["value"]
 
     items = [
         ConsolidatedItem(
-            cost_code=code, description=d["name"], unit=d["unit"], quantity=round(d["value"], 2)
+            cost_code=code, description=d["name"], unit=unit, quantity=round(d["value"], 2)
         )
-        for code, d in sorted(consolidated.items(), key=lambda item: str(item[0]))
+        for (code, unit), d in sorted(
+            consolidated.items(), key=lambda kv: (str(kv[0][0]), kv[0][1])
+        )
     ]
     return ProjectTakeoff(
         project=package.get("project", {}), criteria=criteria, detail=detail, items=items

@@ -347,7 +347,7 @@ def build_line_items(
     for layer in classification:
         concept = layer.concept
         if concept is None:
-            if layer.entities > 5:
+            if layer.entities:
                 warnings.append(
                     f"Unclassified layer: {layer.layer} "
                     f"({layer.entities} entities, {layer.length:,.1f} m)"
@@ -370,6 +370,11 @@ def build_line_items(
         if concept in GROSS_MEASUREMENT and new_items:
             new_warnings.append(
                 f"{layer.layer}: {concept} measured gross; deduct door and window openings"
+            )
+        if layer.nested:
+            new_warnings.append(
+                f"{layer.layer}: {layer.nested} closed outline(s) drawn inside other outlines "
+                f"(pedestals, openings or duplicates) were not counted as pieces or area"
             )
         if concept in DRAWN_BY_FACES and new_items:
             new_warnings.append(
