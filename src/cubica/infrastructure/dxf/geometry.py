@@ -3,7 +3,7 @@ outlines.
 
 :func:`shape` works in drawing units; :func:`scaled` converts a shape to metres. Entities without
 measurable geometry return ``0.0`` or ``None``. Polyline bulges (arc segments) are measured as
-straight chords.
+arcs; bounding boxes still use the vertices only.
 """
 
 from __future__ import annotations
@@ -35,24 +35,52 @@ def vertices(entity) -> list[Point]:
     return []
 
 
-def path_length(points: list[Point], closed: bool) -> float:
+def bulges(entity) -> list[float]:
+    """Bulge of each polyline segment (0 = straight), aligned with :func:`vertices`."""
+    kind = entity.dxftype()
+    if kind == "LWPOLYLINE":
+        return [b for *_xy, b in entity.get_points("xyb")]
+    if kind == "POLYLINE":
+        return [v.dxf.get("bulge", 0.0) for v in entity.vertices]
+    return []
+
+
+def arc_segment(chord: float, bulge: float) -> tuple[float, float]:
+    """Length of a segment with ``bulge`` and the area between its arc and its chord."""
+    if not bulge or not chord:
+        return chord, 0.0
+    angle = 4 * math.atan(abs(bulge))  # bulge = tan(angle / 4)
+    radius = chord / (2 * math.sin(angle / 2))
+    return radius * angle, radius**2 / 2 * (angle - math.sin(angle))
+
+
+def path_length(points: list[Point], closed: bool, bulge: list[float] | None = None) -> float:
     """Length of a vertex path; a closed path adds the segment back to the first vertex."""
-    length = sum(math.dist(points[i], points[i + 1]) for i in range(len(points) - 1))
-    if closed and len(points) > 2:
-        length += math.dist(points[-1], points[0])
-    return length
-
-
-def polygon_area(points: list[Point]) -> float:
-    """Enclosed area of a vertex ring (shoelace formula); the ring closes implicitly."""
-    if len(points) < 3:
-        return 0.0
-    twice = sum(
-        points[i][0] * points[(i + 1) % len(points)][1]
-        - points[(i + 1) % len(points)][0] * points[i][1]
-        for i in range(len(points))
+    bulge = bulge or [0.0] * len(points)
+    n = len(points)
+    # a closed 2-vertex polyline only encloses something when its segments are arcs
+    segments = n if closed and (n > 2 or (n == 2 and bulge[-1])) else n - 1
+    return sum(
+        arc_segment(math.dist(points[i], points[(i + 1) % n]), bulge[i])[0] for i in range(segments)
     )
-    return abs(twice) / 2
+
+
+def polygon_area(points: list[Point], bulge: list[float] | None = None) -> float:
+    """Enclosed area of a vertex ring (shoelace formula plus arc segments); closes implicitly."""
+    n = len(points)
+    if n < 2:
+        return 0.0
+    bulge = bulge or [0.0] * n
+    signed = 0.0
+    for i in range(n):
+        (x0, y0), (x1, y1) = points[i], points[(i + 1) % n]
+        signed += (x0 * y1 - x1 * y0) / 2
+        # a positive bulge curves to the right of the segment: outwards on a counter-clockwise
+        # ring (the sign of the shoelace sum), so its arc area has the sign of the bulge
+        signed += math.copysign(
+            arc_segment(math.dist(points[i], points[(i + 1) % n]), bulge[i])[1], bulge[i]
+        )
+    return abs(signed)
 
 
 def bbox_of(points: list[Point]) -> BBox | None:
@@ -86,12 +114,13 @@ def shape(entity) -> Shape | None:
         area = math.pi * radius**2
         return Shape(layer, kind, 2 * math.pi * radius, area, True, 0, circle_box, centre)
     points = vertices(entity)
+    bulge = bulges(entity)
     closed = bool(entity.closed if kind == "LWPOLYLINE" else entity.is_closed)
     return Shape(
         layer,
         kind,
-        path_length(points, closed),
-        polygon_area(points) if closed else 0.0,
+        path_length(points, closed, bulge),
+        polygon_area(points, bulge) if closed else 0.0,
         closed,
         len(points),
         bbox_of(points),

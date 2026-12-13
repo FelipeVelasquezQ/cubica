@@ -105,6 +105,7 @@ def takeoff_from_line_items(
             unit=item.unit,
             quantity=item.quantity,
             formula=item.formula,
+            assumptions=item.assumptions,
         )
         for item in items
     ]

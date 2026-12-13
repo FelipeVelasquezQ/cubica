@@ -39,6 +39,9 @@ from cubica.domain.vocabulary import (
 from cubica.infrastructure.dxf.geometry import LINEAR
 
 DEFAULT_DISCIPLINE = "structure"
+# A discipline other than the main one is reported when at least this many of its element
+# patterns appear: one stray match (a "PANTALLA" label) is not an electrical or security plan.
+MIN_DISCIPLINE_SCORE = 2
 
 
 def summarize_plan(drawing: Drawing) -> dict:
@@ -106,7 +109,7 @@ def _discipline_inventory(discipline_key, layers, labels, view_classes):
     missing = [
         MissingData(key, r.needs, r.because) for key, r in discipline["requirements"].items()
     ]
-    return detected, deduced, missing, discipline
+    return detected, deduced, missing
 
 
 def build_inventory(plans: list[dict]) -> InventoryResult:
@@ -210,15 +213,22 @@ def build_inventory(plans: list[dict]) -> InventoryResult:
     if "purlin" in detected and not any(re.search(r"\(?\d[.,]\d\s*mm", label) for label in labels):
         require("purlin_thickness", True)
 
-    # --- the detected discipline complements the structural analysis -----
-    d_detected, d_deduced, d_missing, discipline = _discipline_inventory(
-        discipline_key, layers, labels, view_classes
-    )
-    if discipline_key != DEFAULT_DISCIPLINE:
-        detected, deduced, missing = d_detected, d_deduced, d_missing
+    # --- every discipline of the package, the main one first -------------
+    # The structural analysis above stands for the structure; the catalog covers the others.
+    included = [k for k, v in scores.items() if v >= MIN_DISCIPLINE_SCORE or k == discipline_key]
+    if DEFAULT_DISCIPLINE not in included:
+        detected, deduced, missing = {}, [], []
+    for key in included:
+        if key == DEFAULT_DISCIPLINE:
+            continue
+        d_detected, d_deduced, d_missing = _discipline_inventory(key, layers, labels, view_classes)
+        for element, value in d_detected.items():
+            detected.setdefault(element, value)
+        deduced += [d for d in d_deduced if d.element not in {x.element for x in deduced}]
+        missing += [m for m in d_missing if m.data not in {x.data for x in missing}]
 
     return InventoryResult(
-        discipline=discipline["name"],
+        discipline=" + ".join(DISCIPLINES[key]["name"] for key in included),
         discipline_key=discipline_key,
         scores=scores,
         views=view_classes,

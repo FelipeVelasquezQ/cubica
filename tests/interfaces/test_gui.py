@@ -113,3 +113,21 @@ def test_a_failing_worker_reenables_the_interface(app):
     app._run_in_background(fail, lambda _result: None, "testing")
     _wait_until_idle(app)
     assert "SystemExit" in _log(app)
+
+
+def test_each_plan_is_read_once_until_it_changes(app, synthetic_plan, monkeypatch, tmp_path):
+    import os
+
+    import cubica.interfaces.gui.app as module
+
+    reads = []
+    monkeypatch.setattr(module, "read_drawing", lambda path: reads.append(path) or path)
+    plan = tmp_path / "copy.dxf"
+    plan.write_bytes(synthetic_plan.read_bytes())
+    for _ in range(3):  # inventory, classify, compute... each read the whole DXF again
+        app._read(str(plan))
+    assert len(reads) == 1
+    stat = plan.stat()
+    os.utime(plan, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))  # plan saved again
+    app._read(str(plan))
+    assert len(reads) == 2

@@ -21,16 +21,19 @@ Screenshots: run dist\Cubica.exe on a sample plan, save the images in docs/img/ 
   user confirms are remembered for the next plan.
 - **Measures in real units.** The `$INSUNITS` header is checked against the size of the drawing
   (headers are often wrong: 9 of the 10 sample plans declare millimetres but are drawn in
-  metres) and every coordinate is converted to metres.
+  metres) and every coordinate is converted to metres. Polyline arcs are measured as arcs, and
+  a large block (a floor plan pasted as one block) is measured by its contents.
 - **Computes with parametric assemblies.** Each concept maps to an assembly of
   `data/library.json` (e.g. an isolated footing yields excavation, blinding, concrete, rebar,
   backfill and haul-off) whose formulas are evaluated by a safe expression interpreter.
 - **Applies contract measurement criteria** (overbreak, opening deductions, waste, rebar
   grouping…) that change how quantities are paid, never what the drawing shows.
 - **Never drops a quantity silently.** Anything that cannot be measured or computed becomes a
-  warning in the *Review* sheet.
+  warning in the *Review* sheet. In the workbook, each consolidated quantity adds its detail
+  lines (`SUMPRODUCT`), so a correction made in the detail reaches the total, and every detail line
+  names the assumptions it used.
 - **Pre-bid analysis:** what a plan package lets you quantify, what can only be deduced, and which
-  decisions a person must take before measuring.
+  decisions a person must take before measuring, for every discipline in the package.
 
 ## Quick start (Windows, Python 3.12)
 

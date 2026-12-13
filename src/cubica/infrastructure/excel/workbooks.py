@@ -82,8 +82,9 @@ def write_project_workbook(
             "UNIT",
             "QUANTITY",
             "FORMULA APPLIED",
+            "ASSUMPTIONS",
         ],
-        [24, 16, 9, 7, 18, 12, 40, 10, 14, 52],
+        [24, 16, 9, 7, 18, 12, 40, 10, 14, 52, 30],
     )
     for i, line in enumerate(takeoff.detail, 4):
         values = (
@@ -97,11 +98,12 @@ def write_project_workbook(
             line.unit,
             line.quantity,
             line.formula,
+            ", ".join(line.assumptions),
         )
         for j, value in enumerate(values, 1):
             cell = w3.cell(row=i, column=j, value=value)
             cell.border = s.border
-            cell.font = s.italic if j == 10 else s.normal
+            cell.font = s.italic if j >= 10 else s.normal
             if j == 9:
                 cell.number_format = "#,##0.00"
         w3.cell(row=i, column=5).fill = (
@@ -118,12 +120,26 @@ def write_project_workbook(
         ["COST CODE", "DESCRIPTION", "UNIT", "QUANTITY", "UNIT PRICE", "TOTAL"],
         [14, 46, 10, 16, 18, 20],
     )
+    # Each total adds its detail lines, so a correction made in the detail reaches the cost.
+    last = max(len(takeoff.detail) + 3, 4)
+    detail = {col: f"'{w3.title}'!${col}$4:${col}${last}" for col in "FGHI"}
     row = 4
     for item in takeoff.items:
         w4.cell(row=row, column=1, value=item.cost_code).font = s.normal
         w4.cell(row=row, column=2, value=item.description).font = s.normal
         w4.cell(row=row, column=3, value=item.unit).font = s.normal
-        cell = w4.cell(row=row, column=4, value=item.quantity)
+        # same key as the consolidation: cost code and unit, or description and unit if no code
+        # exact text comparison: SUMIFS would read "12.1" and "12.10" as the same number
+        match = (
+            f"({detail['F']}=A{row})"
+            if item.cost_code
+            else (f'({detail["F"]}="")*({detail["G"]}=B{row})')
+        )
+        cell = w4.cell(
+            row=row,
+            column=4,
+            value=f"=SUMPRODUCT({match}*({detail['H']}=C{row})*{detail['I']})",
+        )
         cell.number_format = "#,##0.00"
         cell.font = s.normal
         price = w4.cell(row=row, column=5, value=0)

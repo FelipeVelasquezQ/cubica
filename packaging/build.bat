@@ -27,7 +27,8 @@ if errorlevel 1 exit /b 1
 
 echo  [3/3] Copying the editable data next to the executable...
 copy /Y data\library.json dist\ >nul
-copy /Y data\learned_layers.json dist\ >nul
+REM the layer memory belongs to the user: never overwrite it on a rebuild
+if not exist dist\learned_layers.json copy data\learned_layers.json dist\ >nul
 if not exist dist\templates mkdir dist\templates
 copy /Y examples\templates\*.json dist\templates\ >nul
 copy /Y examples\example_project.json dist\templates\ >nul
