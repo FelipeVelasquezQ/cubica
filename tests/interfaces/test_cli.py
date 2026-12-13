@@ -79,3 +79,22 @@ def test_measure_link_quantities_chain(synthetic_plan, tmp_path, library):
     assert package["elements"][0]["parameters"]["n_purlins"] == 10
     assert "pending" not in package["elements"][0]
     assert main(["quantities", str(paths["p.json"]), str(tmp_path / "q.xlsx")]) == 0
+
+
+def test_quantities_reports_a_workbook_open_in_excel(tmp_path, capsys, monkeypatch):
+    import cubica.infrastructure.excel.workbooks as workbooks
+
+    def locked(*_args, **_kwargs):
+        raise PermissionError(13, "Permission denied", str(tmp_path / "q.xlsx"))
+
+    monkeypatch.setattr(workbooks, "write_project_workbook", locked)
+    out = str(tmp_path / "q.xlsx")
+    assert main(["quantities", f"{ROOT_EXAMPLES}/example_project.json", out]) == 1  # was a crash
+    assert "could not be written" in capsys.readouterr().out
+
+
+def test_classify_warns_about_a_damaged_layer_memory(synthetic_plan, tmp_path, capsys):
+    memory = tmp_path / "learned.json"
+    memory.write_text("{", encoding="utf-8")
+    assert main(["classify", str(synthetic_plan), "--learned", str(memory)]) == 0
+    assert "damaged" in capsys.readouterr().out

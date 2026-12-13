@@ -11,6 +11,7 @@ import collections
 
 from cubica.domain.engine import Assembly, Criterion
 from cubica.domain.models import ConsolidatedItem, DetailLine, LineItem, ProjectTakeoff
+from cubica.domain.takeoff import consolidation_key
 
 
 def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeoff:
@@ -25,6 +26,12 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
 
     detail: list[DetailLine] = []
     consolidated = collections.defaultdict(lambda: {"name": "", "value": 0.0})
+    pending = [e["mark"] for e in package["elements"] if e.get("pending")]
+    if pending:
+        raise ValueError(
+            f"{len(pending)} element(s) still have pending values: {', '.join(pending[:10])}. "
+            f"Complete them before computing quantities."
+        )
     for element in package["elements"]:
         assembly = library[element["assembly"]]
         result = assembly.compute(element["parameters"], project_criteria)
@@ -56,10 +63,9 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
                     formula=q["formula"],
                 )
             )
-            # Consolidation is per cost code and unit: one item may receive contributions from
-            # several assemblies (blinding under footings and beams, global reinforcing steel),
-            # but quantities in different units are never added together.
-            entry = consolidated[(q["cost_code"], q["unit"])]
+            # one item may receive contributions from several assemblies (blinding under
+            # footings and beams, global reinforcing steel): see consolidation_key
+            entry = consolidated[consolidation_key(q["cost_code"], q["name"], q["unit"])]
             if not entry["name"]:
                 entry["name"] = q["name"]
             entry["value"] += q["value"]
@@ -68,8 +74,8 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
         ConsolidatedItem(
             cost_code=code, description=d["name"], unit=unit, quantity=round(d["value"], 2)
         )
-        for (code, unit), d in sorted(
-            consolidated.items(), key=lambda kv: (str(kv[0][0]), kv[0][1])
+        for (code, _description, unit), d in sorted(
+            consolidated.items(), key=lambda kv: (str(kv[0][0]), kv[0][1], kv[0][2])
         )
     ]
     return ProjectTakeoff(
@@ -109,11 +115,10 @@ def takeoff_from_line_items(
         )
         for item in items
     ]
-    totals: dict[tuple[str | None, str, str], float] = {}
-    names: dict[tuple[str | None, str, str], str] = {}
+    totals: dict[tuple, float] = {}
+    names: dict[tuple, str] = {}
     for item in items:
-        # one consolidated line per cost code; items without one, per description and unit
-        key = (item.cost_code, "" if item.cost_code else item.description, item.unit)
+        key = consolidation_key(item.cost_code, item.description, item.unit)
         totals[key] = totals.get(key, 0.0) + item.quantity
         names.setdefault(key, item.description)
     ordered = sorted(totals, key=lambda key: (key[0] is None, str(key[0]), key[1]))

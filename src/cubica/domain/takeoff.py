@@ -128,7 +128,9 @@ DRAWN_BY_FACES = frozenset({"beam", "wall"})
 # Route 2: direct rules
 # --------------------------------------------------------------------------
 
-# concept -> [(description, unit, formula over count, length, area, weight and assumptions)]
+# concept -> [(description, unit, formula over count, length, area, weight and assumptions)].
+# Every number that is not on the plan is a named assumption of tables.ASSUMPTIONS, never a
+# literal: the line item then says which values it used and the user can change them.
 DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
     "pedestal": [
         ("Pedestal concrete", "m3", "count * pedestal_section**2 * pedestal_height"),
@@ -136,7 +138,7 @@ DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
     "column": [
         ("Steel column", "kg", "count * column_height * weight"),
         ("Base plate", "ea", "count"),
-        ("Anchor bolts", "ea", "count * 8"),
+        ("Anchor bolts", "ea", "count * anchor_bolts_per_column"),
     ],
     "steel_profile": [
         ("Structural steel profiles", "kg", "length * weight"),
@@ -145,7 +147,7 @@ DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
         ("Steel truss", "kg", "length * weight"),
     ],
     "rebar": [
-        ("Reinforcing steel", "kg", "length * 0.99"),
+        ("Reinforcing steel", "kg", "length * rebar_kg_per_m"),
     ],
     # plumbing
     "plumbing_pipe": [
@@ -164,25 +166,28 @@ DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
     "outlet": [("Receptacle", "ea", "count"), ("Power outlet", "ea", "count")],
     "switch": [("Switch", "ea", "count")],
     "panelboard": [("Panelboard", "ea", "count")],
-    "conduit": [("Conduit", "m", "length"), ("Conduit fittings", "ls", "length * 0.15")],
+    "conduit": [
+        ("Conduit", "m", "length"),
+        ("Conduit fittings", "ls", "length * conduit_fittings"),
+    ],
     "service_feeder": [("Service feeder", "m", "length")],
     "grounding": [("Grounding conductor", "m", "length")],
     # voice, data and security
     "data_point": [
         ("Data point", "ea", "count"),
-        ("UTP cable", "m", "count * 40"),
-        ("Patch cord", "ea", "count * 2"),
+        ("UTP cable", "m", "count * utp_per_data_point"),
+        ("Patch cord", "ea", "count * patch_cords_per_point"),
     ],
     "rack": [("Communications rack", "ea", "count")],
-    "camera": [("Camera", "ea", "count"), ("Camera UTP cable", "m", "count * 45")],
+    "camera": [("Camera", "ea", "count"), ("Camera UTP cable", "m", "count * utp_per_camera")],
     "access_control": [("Access control point", "ea", "count")],
     "detection": [("Fire detection device", "ea", "count")],
     # hvac
     "hvac_unit": [
         ("HVAC unit", "ea", "count"),
-        ("Refrigerant piping", "m", "count * 15"),
+        ("Refrigerant piping", "m", "count * refrigerant_per_unit"),
     ],
-    "duct": [("Sheet-metal duct", "m2", "length * 1.20")],
+    "duct": [("Sheet-metal duct", "m2", "length * duct_perimeter")],
     "grille": [("Grille or diffuser", "ea", "count")],
     "exhaust_fan": [("Exhaust fan", "ea", "count")],
     # architecture: a plan shows how many doors and windows there are, not their elevation area
@@ -250,25 +255,48 @@ def _assembly_items(
     except ValueError as exc:
         return [], [f"{layer.layer}: {assembly.id} could not be computed ({exc})"]
 
-    assumed = tuple(sorted(mapping.assumptions))
-    items = [
-        LineItem(
-            layer=layer.layer,
-            concept=layer.concept,
-            description=q["name"],
-            unit=q["unit"],
-            quantity=round(q["value"], 2),
-            origin=MEASURED_AND_ASSUMED if assumed else MEASURED,
-            assumptions=assumed,
-            formula=q["formula"],
-            cost_code=q["cost_code"],
-            assembly=assembly.id,
-        )
-        for q in result.values()
+    supplied = mapping.parameters(layer, values)
+    defaults = {
+        p.code: f"{p.code}={p.default}"
+        for p in assembly.parameters
+        if p.code not in supplied and p.default is not None
+    }
+    formulas = {q.code: q.formula for q in assembly.quantities}
+    items = []
+    for code, q in result.items():
         # non-billable quantities feed later formulas; a criterion may cancel an item (zero)
-        if q["billable"] and q["value"]
-    ]
+        if not (q["billable"] and q["value"]):
+            continue
+        # library defaults this quantity really uses, through the quantities it chains on
+        used = {defaults[name] for name in _names_used(code, formulas) if name in defaults}
+        assumed = tuple(sorted(set(mapping.assumptions) | used))
+        items.append(
+            LineItem(
+                layer=layer.layer,
+                concept=layer.concept,
+                description=q["name"],
+                unit=q["unit"],
+                quantity=round(q["value"], 2),
+                origin=MEASURED_AND_ASSUMED if assumed else MEASURED,
+                assumptions=assumed,
+                formula=q["formula"],
+                cost_code=q["cost_code"],
+                assembly=assembly.id,
+            )
+        )
     return items, []
+
+
+def _names_used(code: str, formulas: dict[str, str]) -> set[str]:
+    """Names a quantity reads, directly or through the earlier quantities it chains on."""
+    names, pending = set(), [code]
+    while pending:
+        formula = formulas.get(pending.pop())
+        for name in referenced_names(formula) if formula else ():
+            if name not in names:
+                names.add(name)
+                pending.append(name)
+    return names
 
 
 def _direct_items(
@@ -344,14 +372,20 @@ def build_line_items(
 
     items: list[LineItem] = []
     warnings: list[str] = []
+    unclassified = [layer for layer in classification if layer.concept is None and layer.entities]
+    if unclassified:  # one warning, longest first, so it does not bury the important ones
+        unclassified.sort(key=lambda layer: -layer.length)
+        listed = "; ".join(
+            f"{layer.layer} ({layer.entities} entities, {layer.length:,.1f} m)"
+            for layer in unclassified
+        )
+        warnings.append(
+            f"Unclassified layers, not quantified ({len(unclassified)} layer(s), longest first): "
+            f"{listed}"
+        )
     for layer in classification:
         concept = layer.concept
         if concept is None:
-            if layer.entities:
-                warnings.append(
-                    f"Unclassified layer: {layer.layer} "
-                    f"({layer.entities} entities, {layer.length:,.1f} m)"
-                )
             continue
         if concept in ASSEMBLY_MAPPINGS:
             new_items, new_warnings = _assembly_items(
@@ -386,13 +420,25 @@ def build_line_items(
     return items, warnings
 
 
+def consolidation_key(cost_code: str | None, description: str, unit: str) -> tuple:
+    """The one consolidation rule of CUBICA (screen, workbook and project packages): one line
+    per cost code and unit; items without a cost code, one line per description and unit.
+    Quantities in different units are never added together."""
+    return (cost_code, "" if cost_code else description, unit)
+
+
 def consolidate(items: list[LineItem]) -> list[ConsolidatedLine]:
-    """Add up identical line items while keeping the traceability of each one."""
-    grouped: dict[tuple[str | None, str, str], dict] = {}
+    """Add up line items by :func:`consolidation_key`, keeping the traceability of each one."""
+    grouped: dict[tuple, dict] = {}
     for item in items:
         entry = grouped.setdefault(
-            (item.cost_code, item.description, item.unit),
-            {"quantity": 0.0, "layers": set(), "assumptions": set()},
+            consolidation_key(item.cost_code, item.description, item.unit),
+            {
+                "description": item.description,
+                "quantity": 0.0,
+                "layers": set(),
+                "assumptions": set(),
+            },
         )
         entry["quantity"] += item.quantity
         entry["layers"].add(item.layer)
@@ -400,11 +446,11 @@ def consolidate(items: list[LineItem]) -> list[ConsolidatedLine]:
     return [
         ConsolidatedLine(
             cost_code=cost_code,
-            description=description,
+            description=entry["description"],
             unit=unit,
             quantity=round(entry["quantity"], 2),
             layers=tuple(sorted(entry["layers"])),
             assumptions=tuple(sorted(entry["assumptions"])),
         )
-        for (cost_code, description, unit), entry in grouped.items()
+        for (cost_code, _description, unit), entry in grouped.items()
     ]

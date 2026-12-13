@@ -131,3 +131,101 @@ def test_each_plan_is_read_once_until_it_changes(app, synthetic_plan, monkeypatc
     os.utime(plan, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000_000))  # plan saved again
     app._read(str(plan))
     assert len(reads) == 2
+
+
+def _computed(app, synthetic_plan):
+    app._add_plans([str(synthetic_plan)])
+    app.assumptions = {key: a.value for key, a in ASSUMPTIONS.items()}
+    app.compute()
+    _wait_until_idle(app)
+    assert str(app.btn_export["state"]) == "normal"
+
+
+def _last_dialog(app) -> tk.Toplevel:
+    dialogs = [w for w in app.winfo_children() if isinstance(w, tk.Toplevel) and w.winfo_exists()]
+    assert dialogs, "the dialog did not open"
+    return dialogs[-1]
+
+
+def _press(dialog: tk.Toplevel, text: str) -> None:
+    frames = [w for w in dialog.winfo_children() if w.winfo_class() == "TFrame"]
+    (button,) = [b for f in frames for b in f.winfo_children() if b.cget("text") == text]
+    button.invoke()
+
+
+def _entries(dialog: tk.Toplevel) -> list:
+    return [w for w in dialog.winfo_children() if w.winfo_class() == "TEntry"]
+
+
+def test_changing_an_assumption_requires_computing_again(app, synthetic_plan):
+    _computed(app, synthetic_plan)
+    app.assumptions_dialog()
+    dialog = _last_dialog(app)
+    _entries(dialog)[0].delete(0, "end")
+    _entries(dialog)[0].insert(0, "0.5")
+    _press(dialog, "Save")
+    # the old take-off was still exported, under the new assumptions sheet
+    assert str(app.btn_export["state"]) == "disabled"
+    assert not app._items and not app._quantities
+
+
+def test_adding_a_plan_requires_computing_again(app, synthetic_plan, tmp_path):
+    _computed(app, synthetic_plan)
+    other = tmp_path / "second.dxf"
+    other.write_bytes(synthetic_plan.read_bytes())
+    app._add_plans([str(other)])
+    assert str(app.btn_export["state"]) == "disabled"  # the export left the new plan out
+
+
+@pytest.mark.parametrize("typed", ["abc", "0", "-2"])
+def test_an_invalid_value_is_refused_not_replaced(app, typed, monkeypatch):
+    import cubica.interfaces.gui.app as module
+
+    errors = []
+    monkeypatch.setattr(module.messagebox, "showerror", lambda *args, **_kw: errors.append(args))
+    app.assumptions_dialog()
+    dialog = _last_dialog(app)
+    first = next(iter(ASSUMPTIONS))
+    _entries(dialog)[0].delete(0, "end")
+    _entries(dialog)[0].insert(0, typed)
+    _press(dialog, "Save")
+    assert errors and first.replace("_", " ") in errors[0][1]  # was silently the old value
+    assert dialog.winfo_exists()  # the user can correct it
+    assert first not in app.assumptions
+    dialog.destroy()
+
+
+def test_a_fraction_may_be_zero(app):
+    from cubica.interfaces.gui.app import _parse_value
+
+    assert _parse_value("0", "-") == 0.0  # no waste is a valid contract choice
+    assert _parse_value("0,15", "-") == pytest.approx(0.15)
+    assert _parse_value("0", "m") is None
+
+
+def test_plans_cannot_change_while_a_worker_runs(app):
+    app._set_busy(True, "working")
+    try:
+        assert str(app.btn_open["state"]) == "disabled"
+        assert str(app.btn_remove["state"]) == "disabled"
+        assert str(app.btn_export["state"]) == "disabled"
+    finally:
+        app._set_busy(False)
+    assert str(app.btn_open["state"]) == "normal"
+
+
+def test_a_damaged_layer_memory_is_shown_not_fatal(app, monkeypatch, tmp_path):
+    import cubica.interfaces.gui.app as module
+
+    memory = tmp_path / "learned_layers.json"
+    memory.write_text("{", encoding="utf-8")
+    original = module.load_learned_layers
+    monkeypatch.setattr(
+        module, "load_learned_layers", lambda warnings=None: original(memory, warnings)
+    )
+    assert app._learned() == {}
+    start = time.monotonic()
+    while "damaged" not in _log(app):  # the warning reaches the log through the UI queue
+        assert time.monotonic() - start < TIMEOUT_S, "the warning was never shown"
+        app.update()
+        time.sleep(0.02)

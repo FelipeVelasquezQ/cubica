@@ -22,7 +22,7 @@
    26.0,
    0.0,
    0,
-   4
+   3
   ],
   [
    "ZAPATAS",
@@ -56,7 +56,7 @@
    "Excavation for grade beam",
    242.39,
    "m3",
-   2
+   4
   ],
   [
    "VIGAS",
@@ -64,7 +64,7 @@
    "Lean concrete blinding under beam",
    198.31,
    "m2",
-   2
+   4
   ],
   [
    "VIGAS",
@@ -72,7 +72,7 @@
    "Grade beam concrete",
    53.99,
    "m3",
-   2
+   3
   ],
   [
    "VIGAS",
@@ -80,7 +80,7 @@
    "Grade beam reinforcing steel",
    4220.68,
    "kg",
-   2
+   9
   ],
   [
    "VIGAS",
@@ -88,7 +88,7 @@
    "Compacted backfill over beam",
    178.48,
    "m3",
-   2
+   5
   ],
   [
    "VIGAS",
@@ -96,7 +96,7 @@
    "Haul-off and disposal of beam surplus",
    242.39,
    "m3",
-   2
+   5
   ],
   [
    "PHRC-203X67",
@@ -112,7 +112,7 @@
    "Roof steel - total to quote",
    463.98,
    "kg",
-   0
+   7
   ],
   [
    "PHRC-203X67",
@@ -120,7 +120,7 @@
    "Anti-corrosion paint on steelwork",
    10.21,
    "m2",
-   0
+   8
   ],
   [
    "MUROS",
@@ -128,7 +128,7 @@
    "Block wall",
    72.8,
    "m2",
-   2
+   4
   ],
   [
    "MUROS",
@@ -136,7 +136,7 @@
    "Clay or concrete block",
    955.5,
    "ea",
-   2
+   8
   ],
   [
    "MUROS",
@@ -144,7 +144,7 @@
    "Bedding mortar",
    0.87,
    "m3",
-   2
+   5
   ],
   [
    "MUROS",
@@ -152,7 +152,7 @@
    "Horizontal ladder reinforcement",
    104.0,
    "m",
-   2
+   5
   ],
   [
    "MUROS",
@@ -160,7 +160,7 @@
    "Smooth render on wall",
    145.6,
    "m2",
-   2
+   5
   ],
   [
    "ZAPATAS",
@@ -168,7 +168,7 @@
    "Manual excavation in common material",
    9.0,
    "m3",
-   4
+   5
   ],
   [
    "ZAPATAS",
@@ -176,7 +176,7 @@
    "Lean concrete blinding t=5cm",
    10.24,
    "m2",
-   4
+   5
   ],
   [
    "ZAPATAS",
@@ -200,7 +200,7 @@
    "Cut and bent reinforcing steel",
    217.28,
    "kg",
-   4
+   10
   ],
   [
    "ZAPATAS",
@@ -208,7 +208,7 @@
    "Compacted backfill",
    4.65,
    "m3",
-   4
+   6
   ],
   [
    "ZAPATAS",
@@ -216,7 +216,7 @@
    "Haul-off and disposal of surplus",
    9.0,
    "m3",
-   4
+   6
   ],
   [
    "PEDESTALES",
@@ -249,7 +249,7 @@
    "m3"
   ],
   [
-   198.31,
+   208.55,
    "m2"
   ],
   [
@@ -257,15 +257,15 @@
    "m3"
   ],
   [
-   4220.68,
+   4437.96,
    "kg"
   ],
   [
-   178.48,
+   183.13,
    "m3"
   ],
   [
-   242.39,
+   251.39,
    "m3"
   ],
   [
@@ -305,27 +305,11 @@
    "m3"
   ],
   [
-   10.24,
-   "m2"
-  ],
-  [
    3.15,
    "m3"
   ],
   [
    0.69,
-   "m3"
-  ],
-  [
-   217.28,
-   "kg"
-  ],
-  [
-   4.65,
-   "m3"
-  ],
-  [
-   9.0,
    "m3"
   ],
   [

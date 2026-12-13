@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import collections
 import re
+import statistics
 
 from cubica.domain.models import BlockInsert, Drawing, Evidence, LayerClassification
 from cubica.domain.vocabulary import (
@@ -144,7 +145,8 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
         # whole layer would make every text "near", and all layers would get the same votes.
         if stats["positions"] and texts:
             sample = stats["positions"][:: max(1, len(stats["positions"]) // 40)][:40]
-            radius = max(1.0, (stats["lengths"][0] if stats["lengths"] else 1.0) * 0.6)
+            # the usual (median) size of the layer: the first entity may be a stray tick
+            radius = max(1.0, statistics.median(stats["lengths"] or [1.0]) * 0.6)
             near: collections.Counter = collections.Counter()
             for px, py in sample:
                 for text, tx, ty in texts:

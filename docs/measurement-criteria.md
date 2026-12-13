@@ -56,6 +56,10 @@ directly (by count, length or profile weight) without an assembly.
 
 ## Default assumptions
 
+Every value a take-off uses that is not on the plan is named: either one of these defaults
+(asked in the application when the plan needs it), or a library parameter left at its default,
+which the line item lists as `code=value` (for example `n_long=4` bars in a grade beam).
+
 | Key | Value | Unit | Source |
 |---|---|---|---|
 | `footing_depth` | 0.35 | m | usual depth for 1.20 to 2.00 m footings |
@@ -71,3 +75,11 @@ directly (by count, length or profile weight) without an assembly.
 | `purlin_spacing` | 1.1 | m | usual purlin spacing |
 | `waste` | 0.05 | - | fabrication waste |
 | `pipe_fittings` | 0.2 | - | fittings over pipe length |
+| `conduit_fittings` | 0.15 | - | fittings over conduit length |
+| `rebar_kg_per_m` | 0.99 | kg/m | linear weight of a #4 (1/2 in) bar |
+| `anchor_bolts_per_column` | 8 | ea | usual base plate with 8 anchor bolts |
+| `utp_per_data_point` | 40 | m | usual cable run from the rack to a data point |
+| `patch_cords_per_point` | 2 | ea | one patch cord at the rack, one at the desk |
+| `utp_per_camera` | 45 | m | usual cable run from the recorder to a camera |
+| `refrigerant_per_unit` | 15 | m | usual line set between indoor and outdoor unit |
+| `duct_perimeter` | 1.2 | m | perimeter of a usual 0.40 x 0.20 m duct |
