@@ -312,3 +312,16 @@ def test_block_attributes_are_labels(make_plan):
 
     (layer,) = [x for x in classify(read_drawing(make_plan(draw)), {}) if x.layer == "CAPA-7"]
     assert layer.concept == "footing"  # the attribute text was never read
+
+
+def test_pedestals_counted_twice_are_flagged(library):
+    footings = LayerClassification(
+        "ZAPATAS", "area", "m2", 4, 24.0, 9.0, 4, 1.0, "footing", None, 4, ()
+    )
+    pedestals = _layer("PEDESTALES", "pedestal", 4)
+    items, warnings = build_line_items([footings, pedestals], library)
+    # footing assembly: 4 x 0.45 x 0.45 x 0.85 = 0.69 m3; pedestal layer: the same 0.69 m3 again
+    assert sum(i.quantity for i in items if i.description == "Pedestal concrete") == (
+        pytest.approx(2 * 0.69, abs=0.01)
+    )
+    assert any(w.startswith("PEDESTALES: pedestal concrete is also computed") for w in warnings)

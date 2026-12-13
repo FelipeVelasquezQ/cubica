@@ -65,6 +65,7 @@ Each limit says what happens and how you will notice it.
 | Heights, thicknesses and depths | Not read from the plan: they come from assumptions. | Every line item that uses one lists it; the application asks for them before computing. |
 | Walls | Measured gross, openings not deducted; walls drawn by both faces count twice. | Two warnings per wall layer. Deduct openings and halve double-face walls by hand. |
 | Footings of different sizes on one layer | Treated as equal square footings of the mean area: concrete and excavation are exact by area; blinding, formwork and steel are approximate. | Put each footing type on its own layer for exact steel. |
+| Pedestals on a layer of their own | The footing assembly already includes one pedestal per footing; a pedestal layer adds its pedestals again. | A warning on the pedestal layer. Remove one of the two if they are the same pedestals. |
 | Rounding | Each line item is rounded to 0.01 and consolidated lines add rounded items. | The difference is at most 0.005 per line item. |
 
 ### Scope

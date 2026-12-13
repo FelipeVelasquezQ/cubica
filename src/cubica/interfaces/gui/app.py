@@ -73,7 +73,7 @@ class CubicaApp(tk.Tk):
         super().__init__()
         self.title(f"{APP_NAME} - {APP_TAGLINE}")
         self.geometry("1180x780")
-        self.minsize(1000, 660)
+        self.minsize(1000, 700)  # the side panel needs 700 px: see test_gui
         self.configure(bg=PAPER)
 
         self.plans: list[str] = []
@@ -113,7 +113,7 @@ class CubicaApp(tk.Tk):
         style.configure(
             "TButton",
             font=BODY,
-            padding=(14, 11),
+            padding=(14, 7),
             background=INK_2,
             foreground="#E8EEF8",
             borderwidth=0,
@@ -128,7 +128,7 @@ class CubicaApp(tk.Tk):
         style.configure(
             "Action.TButton",
             font=("Segoe UI Semibold", 11),
-            padding=(14, 13),
+            padding=(14, 9),
             background=AMBER,
             foreground=INK,
             borderwidth=0,
@@ -168,25 +168,25 @@ class CubicaApp(tk.Tk):
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
 
-        canvas = tk.Canvas(side, width=318, height=118, bg=INK, highlightthickness=0)
+        canvas = tk.Canvas(side, width=318, height=100, bg=INK, highlightthickness=0)
         canvas.pack(fill="x")
-        draw_logo(canvas, 52, 22, side=21, background=INK, grid=GRID_DARK, ink="#0C1729", line=LINE)
+        draw_logo(canvas, 52, 16, side=21, background=INK, grid=GRID_DARK, ink="#0C1729", line=LINE)
         canvas.create_text(
-            110, 46, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 22)
+            110, 40, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 22)
         )
         canvas.create_text(
             111,
-            70,
+            64,
             text="construction quantities",
             anchor="w",
             fill=DIM_DARK,
             font=("Segoe UI", 10),
         )
-        canvas.create_line(24, 100, 294, 100, fill=GRID_DARK)
+        canvas.create_line(24, 90, 294, 90, fill=GRID_DARK)
 
         def section(text: str) -> None:
             ttk.Label(side, text=text, style="Section.TLabel").pack(
-                anchor="w", padx=24, pady=(15, 6)
+                anchor="w", padx=24, pady=(12, 5)
             )
 
         section("PLANS")
@@ -201,7 +201,7 @@ class CubicaApp(tk.Tk):
         self.btn_remove.pack(fill="x", padx=24, pady=(7, 0))
         self.plan_list = tk.Listbox(
             side,
-            height=4,
+            height=3,
             font=SMALL,
             bg=PAPER,
             fg=INK,
@@ -747,22 +747,30 @@ class CubicaApp(tk.Tk):
         dialog.transient(self)
         dialog.grab_set()
         ttk.Label(dialog, text="Values that are not on the plan", font=TITLE).grid(
-            row=0, column=0, columnspan=3, sticky="w", padx=22, pady=(20, 4)
+            row=0, column=0, columnspan=6, sticky="w", padx=22, pady=(20, 4)
         )
         ttk.Label(dialog, text="Change them if the project defines others.", foreground=DIM).grid(
-            row=1, column=0, columnspan=3, sticky="w", padx=22, pady=(0, 14)
+            row=1, column=0, columnspan=6, sticky="w", padx=22, pady=(0, 14)
         )
+        # two columns: in one, the list was taller than a laptop screen and hid Save
+        rows = (len(ASSUMPTIONS) + 1) // 2
         fields = {}
-        for i, (key, default) in enumerate(ASSUMPTIONS.items(), 2):
+        for i, (key, default) in enumerate(ASSUMPTIONS.items()):
+            row, col = 2 + i % rows, 3 * (i // rows)
             ttk.Label(dialog, text=key.replace("_", " ")).grid(
-                row=i, column=0, sticky="w", padx=(22, 10), pady=3
+                row=row, column=col, sticky="w", padx=(22, 10), pady=3
             )
-            entry = ttk.Entry(dialog, width=9, font=BODY)
+            entry = ttk.Entry(dialog, width=7, font=BODY)
             entry.insert(0, str(self.assumptions.get(key, default.value)))
-            entry.grid(row=i, column=1, pady=3)
-            ttk.Label(
-                dialog, text=f"{default.unit}   {default.source}", foreground=DIM, font=SMALL
-            ).grid(row=i, column=2, sticky="w", padx=(10, 22))
+            entry.grid(row=row, column=col + 1, pady=3)
+            hint = ttk.Label(
+                dialog,
+                text=f"{default.unit}   {default.source}",
+                foreground=DIM,
+                font=SMALL,
+                wraplength=230,
+            )
+            hint.grid(row=row, column=col + 2, sticky="w", padx=(10, 12))
             fields[key] = entry
 
         def save() -> None:
@@ -776,9 +784,7 @@ class CubicaApp(tk.Tk):
                 self._invalidate_takeoff("Assumptions changed")
 
         buttons = ttk.Frame(dialog)
-        buttons.grid(
-            row=len(fields) + 2, column=0, columnspan=3, sticky="e", padx=22, pady=(16, 20)
-        )
+        buttons.grid(row=rows + 2, column=0, columnspan=6, sticky="e", padx=22, pady=(16, 20))
         ttk.Button(buttons, text="Cancel", style="Light.TButton", command=dialog.destroy).pack(
             side="left", padx=(0, 8)
         )
