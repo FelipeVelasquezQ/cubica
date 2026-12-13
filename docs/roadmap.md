@@ -1,0 +1,28 @@
+# Roadmap
+
+Known limits and the next steps, in rough order of value.
+
+## Diagnosis rules without a detector
+
+The diagnosis catalog (`src/cubica/domain/diagnostics.py`) describes these situations, but no
+service detects them yet:
+
+| Rule | Situation | What a detector needs |
+|---|---|---|
+| `UNTITLED_VIEW` | A cluster of geometry with no view title (plan, section, detail). | Spatial clustering of entities and matching of nearby titles. |
+| `MISSING_HEIGHT` | Walls or columns without any height on the plan. | Reading level marks and section labels. |
+| `CONFLICTING_PROFILE` | The same element labelled with two different steel profiles. | Associating profile labels with the geometry they annotate. |
+
+## Measurement
+
+- Walls are measured gross: openings are not deducted, because a plan does not list them as data.
+  Matching door and window blocks to the walls they cut would allow the deduction.
+- Walls drawn by both faces are summed face by face (a warning says so); detecting parallel face
+  pairs would give the axis length.
+- Unit inference picks the first plausible scale (metres, millimetres, centimetres). Very small or
+  very large buildings may need the scale confirmed by the user.
+
+## Product
+
+- Answer diagnosis decisions in the GUI (today they are answered in the JSON file for the CLI).
+- Export the review list (warnings) with links back to the layer that produced each one.
