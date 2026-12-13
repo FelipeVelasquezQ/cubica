@@ -247,3 +247,35 @@ def test_plan_reading_warnings_reach_the_user(app, tmp_path):
     # the inferred scale was only shown by the CLI 'measure' command
     assert any("wrong_header.dxf: The drawing declares" in w for w in app._warnings)
     assert "The drawing declares" in _log(app)
+
+
+@pytest.mark.parametrize("height", [780, 700])  # default size and minimum size
+def test_every_side_panel_button_is_visible(window, height):
+    window.deiconify()
+    window.geometry(f"1180x{height}")
+    window.update()
+    try:
+        buttons = [
+            w
+            for w in window.winfo_children()[1].winfo_children()[0].winfo_children()
+            if w.winfo_class() == "TButton"
+        ]
+        side = buttons[0].master
+        assert len(buttons) == 9
+        for button in buttons:  # 'Review assumptions' was hidden under the footer
+            assert button.winfo_height() >= button.winfo_reqheight(), button["text"]  # squashed
+            assert button.winfo_y() + button.winfo_height() <= side.winfo_height(), button["text"]
+    finally:
+        window.withdraw()
+
+
+def test_assumptions_dialog_fits_a_laptop_screen(app):
+    app.assumptions_dialog()
+    dialog = _last_dialog(app)
+    dialog.update()
+    try:
+        # 23 values in one column were 800 px tall: Save was off a 768 px screen
+        assert dialog.winfo_reqheight() <= 640
+        assert len(_entries(dialog)) == len(ASSUMPTIONS)
+    finally:
+        dialog.destroy()

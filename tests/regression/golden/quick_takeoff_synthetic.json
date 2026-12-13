@@ -329,6 +329,7 @@
   "VIGAS: quantified as grade beams (with excavation, blinding and backfill) because nothing on the layer or its labels says the level; if they are suspended beams, rename the layer (for example 'VIGAS AEREAS') and compute again",
   "VIGAS: the beam length adds every drawn line (440.7 m); if it is drawn by both faces, halve it",
   "MUROS: wall measured gross; deduct door and window openings",
-  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it"
+  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it",
+  "PEDESTALES: pedestal concrete is also computed with each footing (pedestal_section x pedestal_height); if these pedestals sit on those footings, they are counted twice: remove one of the two"
  ]
 }
