@@ -19,6 +19,8 @@ service detects them yet:
   Matching door and window blocks to the walls they cut would allow the deduction.
 - Walls drawn by both faces are summed face by face (a warning says so); detecting parallel face
   pairs would give the axis length.
+- A block larger than 6 m is measured by its contents; smaller blocks are counted. Arcs inside a
+  block scaled differently in X and Y become ellipses and are not measured yet.
 - Unit inference picks the first plausible scale (metres, millimetres, centimetres). Very small or
   very large buildings may need the scale confirmed by the user.
 

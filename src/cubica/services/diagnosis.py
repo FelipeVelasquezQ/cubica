@@ -7,6 +7,7 @@ returns them as a short list of questions with a suggested answer.
 from __future__ import annotations
 
 import collections
+from itertools import pairwise
 
 from cubica.domain.diagnostics import OUTLIER_FACTOR
 from cubica.domain.models import BlockInsert, Decision, DiagnosisResult, Drawing
@@ -19,8 +20,14 @@ from cubica.domain.vocabulary import (
 )
 from cubica.infrastructure.dxf.geometry import LINEAR, bbox_centre, is_elongated_outline
 
-# Gap (drawing units) between entity centres that separates two views of the same layer.
+# Gap (metres) between entity centres that separates two views of the same layer.
 VIEW_GAP = 20
+
+
+def _zones(values: list[float]) -> int:
+    """Number of groups of ``values`` separated by more than :data:`VIEW_GAP`."""
+    ordered = sorted(values)
+    return 1 + sum(b - a > VIEW_GAP for a, b in pairwise(ordered))
 
 
 def analyze(drawing: Drawing) -> DiagnosisResult:
@@ -95,22 +102,15 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 )
             )
 
-        # a layer spread over distant zones = several views
+        # a layer spread over distant zones = several views, side by side or stacked
         if stats["x"] and PROFILE_NAME.match(name):
-            xs = sorted(stats["x"])
-            groups, current = [], [xs[0]]
-            for value in xs[1:]:
-                if value - current[-1] > VIEW_GAP:
-                    groups.append(current)
-                    current = []
-                current.append(value)
-            groups.append(current)
-            if len(groups) > 1:
+            groups = max(_zones(stats["x"]), _zones(stats["y"]))
+            if groups > 1:
                 decisions.append(
                     Decision(
                         rule="MULTI_VIEW_SUM",
                         layer=name,
-                        detail=f"the layer appears in {len(groups)} separate zones of model "
+                        detail=f"the layer appears in {groups} separate zones of model "
                         f"space; adding them counts the same element several times",
                         impact_m=round(total, 1),
                         suggested=None,

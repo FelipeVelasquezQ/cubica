@@ -233,6 +233,7 @@ class DetailLine:
     unit: str
     quantity: float
     formula: str
+    assumptions: tuple[str, ...] = ()  # values not on the plan that this line used
 
 
 @dataclass

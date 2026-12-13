@@ -2,7 +2,8 @@
 
 For each design discipline it defines:
 
-    patterns      how its elements are recognised in a plan (drawing-content regexes)
+    patterns      how its elements are recognised in a plan (drawing-content regexes); an element
+                  the classifier also knows reuses its pattern from vocabulary.CONCEPT_PATTERNS
     units         the unit each element is measured in
     deductions    elements that exist by relationship even when not drawn
     requirements  information needed before the element can be quantified
@@ -17,6 +18,8 @@ from __future__ import annotations
 
 import re
 from typing import NamedTuple
+
+from cubica.domain.vocabulary import CONCEPT_PATTERNS
 
 
 class Deduction(NamedTuple):
@@ -34,11 +37,11 @@ class Requirement(NamedTuple):
 ARCHITECTURE = {
     "name": "Architecture",
     "patterns": {
-        "wall": r"MURO|MAMPOST|TABIQUE|PARED|A-MUR",
-        "door": r"PUERTA|A-PUE|DOOR",
-        "window": r"VENTANA|A-VEN|WINDOW",
-        "floor": r"PISO|ACABADO|ENCHAPE|A-PIS",
-        "ceiling": r"CIELO|A-CIE|CEILING",
+        "wall": CONCEPT_PATTERNS["wall"],
+        "door": CONCEPT_PATTERNS["door"],
+        "window": CONCEPT_PATTERNS["window"],
+        "floor": CONCEPT_PATTERNS["floor"],
+        "ceiling": CONCEPT_PATTERNS["ceiling"],
         "facade": r"FACHADA|A-FAC",
         "stair": r"ESCALERA|A-ESC",
         "furniture": r"MOBILIARIO|MUEBLE|A-MOB",
@@ -84,14 +87,14 @@ ARCHITECTURE = {
 STRUCTURE = {
     "name": "Structure",
     "patterns": {
-        "footing": r"ZAPAT|E-ZAP",
-        "pedestal": r"PEDESTAL|DADO",
+        "footing": CONCEPT_PATTERNS["footing"],
+        "pedestal": CONCEPT_PATTERNS["pedestal"],
         "grade_beam": r"VIGA.*CIM|VC-|E-VCI",
-        "column": r"COLUMNA|HEA|HEB|E-COL",
-        "beam": r"VIGA|IPE|E-VIG",
-        "purlin": r"CORREA|PHR|PERLIN",
-        "truss": r"CERCHA|ARMADURA|TR-",
-        "slab": r"PLACA|LOSA|STEEL ?DECK|E-LOS",
+        "column": CONCEPT_PATTERNS["column"],
+        "beam": CONCEPT_PATTERNS["beam"],
+        "purlin": CONCEPT_PATTERNS["purlin"],
+        "truss": CONCEPT_PATTERNS["truss"],
+        "slab": CONCEPT_PATTERNS["slab"],
         "structural_wall": r"MURO ?EST|PANTALLA",
         "bracing": r"RIOSTRA|CONTRAVIENTO|TENSOR",
     },
@@ -176,9 +179,9 @@ PLUMBING = {
         "sanitary_pipe": r"SANITARI|AGUAS ?NEGRAS|AN-|H-SAN",
         "storm_pipe": r"LLUVIA|AGUAS ?LLUVIAS|AL-|H-LLU",
         "fire_protection": r"RCI|CONTRA ?INCEND|ROCIADOR|SPRINK|GABINETE",
-        "fixture": r"SANITARIO|LAVAMANOS|ORINAL|LAVAPLATOS|DUCHA|LAVADERO|POCETA",
-        "point": r"PUNTO|PTO",
-        "box": r"CAJA ?DE ?INSPEC|SIFON|REGISTRO",
+        "fixture": CONCEPT_PATTERNS["sanitary_fixture"],
+        "point": CONCEPT_PATTERNS["plumbing_point"],
+        "box": CONCEPT_PATTERNS["inspection_box"],
         "tank": r"TANQUE|CISTERNA|EQUIPO ?DE ?PRESION",
     },
     "units": {
@@ -233,15 +236,15 @@ PLUMBING = {
 ELECTRICAL = {
     "name": "Electrical",
     "patterns": {
-        "light_fixture": r"LUMINARIA|LAMPARA|LED|E-ILU|LIGHT",
-        "outlet": r"TOMA|TOMACORRIENTE|OUTLET|E-TOM",
-        "switch": r"INTERRUPTOR|SUICHE|SWITCH|E-INT",
+        "light_fixture": CONCEPT_PATTERNS["light_fixture"],
+        "outlet": CONCEPT_PATTERNS["outlet"],
+        "switch": CONCEPT_PATTERNS["switch"],
         "outlet_box": r"SALIDA|VENTILADOR",
-        "panelboard": r"TABLERO|TD-|TG-|TABL|PANEL",
-        "service_feeder": r"ACOMETIDA|ALIMENTADOR",
-        "conduit": r"TUBERIA|CONDUIT|EMT|IMC|PVC|BANDEJA|CANALETA",
+        "panelboard": CONCEPT_PATTERNS["panelboard"],
+        "service_feeder": CONCEPT_PATTERNS["service_feeder"],
+        "conduit": CONCEPT_PATTERNS["conduit"],
         "pull_box": r"CAJA ?DE ?PASO|CAJA ?DE ?INSPEC",
-        "grounding": r"TIERRA|SPT|MALLA ?DE ?TIERRA|VARILLA ?COPPER",
+        "grounding": CONCEPT_PATTERNS["grounding"],
         "substation": r"SUBESTACION|TRANSFORMADOR|CELDA",
         "emergency": r"EMERGENCIA|SALIDA ?DE ?EMERGENCIA|EXIT",
     },
@@ -318,9 +321,9 @@ ELECTRICAL = {
 VOICE_DATA = {
     "name": "Voice and data",
     "patterns": {
-        "data_point": r"PUNTO ?DE ?RED|DATOS|RJ45|CAT ?6|CAT ?5|VD-",
-        "rack": r"RACK|GABINETE ?DE ?COMUNIC|PATCH ?PANEL",
-        "conduit": r"TUBERIA|EMT|IMC|BANDEJA|CANALETA",
+        "data_point": CONCEPT_PATTERNS["data_point"],
+        "rack": CONCEPT_PATTERNS["rack"],
+        "conduit": CONCEPT_PATTERNS["conduit"],
         "backbone": r"BACKBONE|FIBRA|TRONCAL",
         "wifi": r"WIFI|AP-|ACCESS ?POINT|INALAMBR",
         "telephony": r"TELEFON|VOIP",
@@ -367,11 +370,11 @@ VOICE_DATA = {
 SECURITY = {
     "name": "CCTV and security",
     "patterns": {
-        "camera": r"CAMARA|CCTV|DOMO|BULLET|PTZ",
-        "access_control": r"CONTROL ?DE ?ACCESO|LECTORA|BIOMETR|TORNIQUETE",
-        "detection": r"DETECTOR|HUMO|ALARMA|SENSOR|PULSADOR|SIRENA",
+        "camera": CONCEPT_PATTERNS["camera"],
+        "access_control": CONCEPT_PATTERNS["access_control"],
+        "detection": CONCEPT_PATTERNS["detection"],
         "recorder": r"NVR|DVR|GRABADOR|SERVIDOR ?DE ?VIDEO",
-        "conduit": r"TUBERIA|EMT|BANDEJA",
+        "conduit": CONCEPT_PATTERNS["conduit"],
         "monitor": r"MONITOR|PANTALLA|VIDEOWALL",
     },
     "units": {
@@ -410,10 +413,10 @@ HVAC = {
     "patterns": {
         "indoor_unit": r"UNIDAD ?INTERIOR|EVAPORAD|FAN ?COIL|MINISPLIT|CASSETTE",
         "outdoor_unit": r"UNIDAD ?EXTERIOR|CONDENSAD|CHILLER|VRF",
-        "duct": r"DUCTO|DUCT|LAMINA ?GALVAN",
-        "grille": r"REJILLA|DIFUSOR|GRILLE|LOUVER",
+        "duct": CONCEPT_PATTERNS["duct"],
+        "grille": CONCEPT_PATTERNS["grille"],
         "refrigerant_pipe": r"REFRIGERANTE|LINEA ?DE ?REFRIG|COBRE",
-        "exhaust_fan": r"EXTRACTOR|VENTILADOR ?MECANICO|EXHAUST",
+        "exhaust_fan": CONCEPT_PATTERNS["exhaust_fan"],
         "control": r"TERMOSTATO|CONTROL|BMS",
     },
     "units": {

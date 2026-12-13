@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import re
 
-# Concept -> case-insensitive regex over labels, block names and layer names.
+# Concept -> case-insensitive regex over labels, block names and layer names. The single
+# vocabulary: the discipline inventory (disciplines.py) reuses these patterns.
 CONCEPT_PATTERNS: dict[str, str] = {
     # steel profiles and sections
     "steel_profile": r"\b(IPE|HEA|HEB|HEM|UPN|IPN|W\d|HSS|PHR|PTE|TR-?\d)\s?\d",
@@ -20,19 +21,19 @@ CONCEPT_PATTERNS: dict[str, str] = {
     "rebar": r"\bVARILLA\b|\b#\s?\d\b|\bN\.?\s?\d\b|Ø\s?\d+/\d+",
     "mesh": r"\bMALLA\b|ELECTROSOLDADA",
     # concrete
-    "footing": r"\bZAPATA\b|\bZ-?\d",
-    "pedestal": r"\bPEDESTAL\b|\bDADO\b",
-    "beam": r"\bVIGA\b|\bVG-?\d|\bV-?\d+\b|\bVC-?\d",
-    "column": r"\bCOLUMNA\b|\bCOL\b|\bC-?\d+\b",
-    "slab": r"\bLOSA\b|\bPLACA\b|STEEL ?DECK|ALIGERADA|MACIZA",
-    "wall": r"\bMURO\b|MAMPOST|\bTABIQUE\b|PANTALLA",
-    "truss": r"\bCERCHA\b|ARMADURA|CORDON (SUPERIOR|INFERIOR)",
-    "purlin": r"\bCORREA\b|\bPERLIN\b",
+    "footing": r"\bZAPATAS?\b|\bZ-?\d|\bE-ZAP",
+    "pedestal": r"\bPEDESTAL(ES)?\b|\bDADOS?\b",
+    "beam": r"\bVIGAS?\b|\bVG-?\d|\bV-?\d+\b|\bVC-?\d|\bE-VIG",
+    "column": r"\bCOLUMNAS?\b|\bCOL\b|\bC-?\d+\b|\bE-COL",
+    "slab": r"\bLOSAS?\b|\bPLACAS?\b|STEEL ?DECK|ALIGERADA|MACIZA|\bE-LOS",
+    "wall": r"\bMUROS?\b|MAMPOST|\bTABIQUES?\b|PANTALLA|\bPARED(ES)?\b|\bA-MUR|\bWALLS?\b",
+    "truss": r"\bCERCHAS?\b|ARMADURA|CORDON (SUPERIOR|INFERIOR)",
+    "purlin": r"\bCORREAS?\b|\bPERLIN(ES)?\b",
     # architecture
-    "door": r"\bPUERTA\b|\bP-?\d+\b(?!.*PERNO)",
-    "window": r"\bVENTANA\b|\bV-?\d+\b|VENTANERIA",
-    "floor": r"\bPISO\b|ENCHAPE|BALDOSA|PORCELANATO|GUARDAESCOBA",
-    "ceiling": r"CIELO ?RASO|\bDRYWALL\b|SUPERBOARD",
+    "door": r"\bPUERTAS?\b|\bP-?\d+\b(?!.*PERNO)|\bA-PUE|\bDOORS?\b",
+    "window": r"\bVENTANAS?\b|\bV-?\d+\b|VENTANERIA|\bA-VEN|\bWINDOWS?\b",
+    "floor": r"\bPISOS?\b|ENCHAPE|BALDOSA|PORCELANATO|GUARDAESCOBA|\bA-PIS",
+    "ceiling": r"CIELOS? ?RASOS?|CIELORRASO|\bDRYWALL\b|SUPERBOARD|\bA-CIE|\bCEILINGS?\b",
     # plumbing
     "sanitary_fixture": r"SANITARIO|LAVAMANOS|ORINAL|LAVAPLATOS|\bDUCHA\b|LAVADERO|POCETA",
     "plumbing_pipe": (
@@ -41,17 +42,17 @@ CONCEPT_PATTERNS: dict[str, str] = {
     "plumbing_point": r"\bPUNTO\b.*(HIDRAUL|SANITARI)|\bPTO\b",
     "inspection_box": r"CAJA ?DE ?INSPEC|\bSIFON\b|REGISTRO",
     # electrical
-    "light_fixture": r"LUMINARIA|\bLAMPARA\b|\bLED\b|BOMBILL|REFLECTOR",
-    "outlet": r"TOMA ?CORRIENTE|\bTOMA\b|\bTOMACORR",
-    "switch": r"INTERRUPTOR|\bSUICHE\b|CONMUTABLE",
-    "panelboard": r"\bTABLERO\b|\bTD-?\d|\bTG-?\d|\bBREAKER\b|TOTALIZADOR",
+    "light_fixture": r"LUMINARIA|\bLAMPARAS?\b|\bLED\b|BOMBILL|REFLECTOR|\bE-ILU|\bLIGHT(S|ING)?\b",
+    "outlet": r"TOMA ?CORRIENTE|\bTOMAS?\b|\bTOMACORR|\bE-TOM|\bOUTLETS?\b",
+    "switch": r"INTERRUPTOR|\bSUICHES?\b|CONMUTABLE|\bE-INT|\bSWITCH(ES)?\b",
+    "panelboard": r"\bTABLEROS?\b|\bTD-?\d|\bTG-?\d|\bBREAKER\b|TOTALIZADOR|\bPANELBOARD",
     "service_feeder": r"ACOMETIDA|ALIMENTADOR|\b\d+x\d+\+\d",
     "conduit": r"\bEMT\b|\bIMC\b|CONDUIT|BANDEJA ?PORTA|CANALETA",
     "grounding": r"PUESTA ?A ?TIERRA|\bSPT\b|MALLA ?DE ?TIERRA|COPPERWELD",
     # voice, data and security
-    "data_point": r"PUNTO ?DE ?RED|\bRJ ?45\b|CAT ?6|CAT ?5|UTP",
+    "data_point": r"PUNTO ?DE ?RED|\bRJ ?45\b|CAT ?6|CAT ?5|UTP|\bVD-",
     "rack": r"\bRACK\b|PATCH ?PANEL|GABINETE ?DE ?COMUN",
-    "camera": r"\bCAMARA\b|\bCCTV\b|\bDOMO\b|\bPTZ\b|\bNVR\b|\bDVR\b",
+    "camera": r"\bCAMARAS?\b|\bCCTV\b|\bDOMOS?\b|\bBULLET\b|\bPTZ\b|\bNVR\b|\bDVR\b",
     "access_control": r"CONTROL ?DE ?ACCESO|LECTORA|BIOMETR|TORNIQUETE",
     "detection": r"DETECTOR|\bHUMO\b|\bALARMA\b|PULSADOR|\bSIRENA\b",
     # hvac
@@ -60,8 +61,8 @@ CONCEPT_PATTERNS: dict[str, str] = {
         r"|\bVRF\b|CHILLER"
     ),
     "duct": r"\bDUCTO\b|LAMINA ?GALVAN|\bDUCT\b",
-    "grille": r"\bREJILLA\b|\bDIFUSOR\b|\bLOUVER\b",
-    "exhaust_fan": r"EXTRACTOR|VENTILADOR ?MECANICO",
+    "grille": r"\bREJILLAS?\b|\bDIFUSOR(ES)?\b|\bLOUVERS?\b|\bGRILLES?\b",
+    "exhaust_fan": r"EXTRACTOR|VENTILADOR ?MECANICO|\bEXHAUST",
 }
 
 # Concept -> discipline it belongs to.

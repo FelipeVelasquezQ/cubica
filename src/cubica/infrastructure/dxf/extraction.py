@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from cubica.domain.models import BlockInsert, Drawing, Point, TextNote
+from cubica.domain.models import BlockInsert, Drawing, Point, Shape, TextNote
 from cubica.domain.units import resolve_units
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.reader import open_document
@@ -15,6 +15,11 @@ _MTEXT_CODES = re.compile(r"\{?\\[A-Za-z][^;]*;")
 _BLOCK_GEOMETRY = ("LINE", "LWPOLYLINE")
 _SIZE_DECIMALS = 3
 _EXTENT_TRIM = 2  # percent of points ignored at each end when measuring the content
+# shortcut: a block larger than this (metres) is a pasted plan, not a symbol, and is measured by
+# its contents; footings (up to 4 m), doors and fixtures stay countable. Make it a setting if
+# real plans need another limit.
+EXPAND_MIN_SIDE_M = 6.0
+_MAX_BLOCK_DEPTH = 8  # nested blocks deeper than this are left as inserts (guards bad files)
 
 
 def clean_text(raw: str) -> str:
@@ -72,10 +77,48 @@ def content_extent(points: list[Point]) -> float:
     return max(xs[high] - xs[low], ys[high] - ys[low])
 
 
+def _place_insert(doc, insert, k: float, definitions: dict, out: dict, depth: int = 0) -> None:
+    """Add a block insert in metres: as one countable insert, or by its contents when it is
+    large enough to be a pasted plan (see :data:`EXPAND_MIN_SIDE_M`)."""
+    name = insert.dxf.name
+    if name not in definitions:
+        definitions[name] = _block_size(doc, name)
+    size = None
+    if definitions[name]:
+        w, h = geometry.insert_size(
+            definitions[name],
+            insert.dxf.get("xscale", 1.0),
+            insert.dxf.get("yscale", 1.0),
+            insert.dxf.get("rotation", 0.0),
+        )
+        size = (round(w * k, _SIZE_DECIMALS), round(h * k, _SIZE_DECIMALS))
+        if max(size) >= EXPAND_MIN_SIDE_M and depth < _MAX_BLOCK_DEPTH:
+            out["expanded"].add(name)
+            for entity in insert.virtual_entities():
+                if entity.dxf.layer == "0":  # layer 0 inside a block takes the insert's layer
+                    entity.dxf.layer = insert.dxf.layer
+                kind = entity.dxftype()
+                if kind == "INSERT":
+                    _place_insert(doc, entity, k, definitions, out, depth + 1)
+                elif kind in ("TEXT", "MTEXT"):
+                    text = _text(entity)
+                    if text:
+                        out["texts"].append(TextNote(text, _insert_point(entity)))
+                elif s := geometry.shape(entity):
+                    out["entities"].append(geometry.scaled(s, k))
+            return
+    position = _insert_point(insert)
+    out["entities"].append(
+        BlockInsert(
+            insert.dxf.layer, name, (position[0] * k, position[1] * k) if position else None, size
+        )
+    )
+
+
 def read_drawing(path: str | Path) -> Drawing:
     """Open ``path`` and collect shapes, block inserts, texts and layer names, in metres."""
     doc, warnings = open_document(path)
-    raw: list = []  # (shape) or (layer, block, position, definition size, sx, sy, rotation)
+    raw: list = []  # shapes in drawing units and block inserts, in model-space order
     texts: list[TextNote] = []
     definitions: dict[str, tuple[float, float] | None] = {}
     points: list[Point] = []
@@ -88,23 +131,23 @@ def read_drawing(path: str | Path) -> Drawing:
                 texts.append(TextNote(text, _insert_point(entity)))
             continue
         if kind == "INSERT":
-            name = entity.dxf.name
-            if name not in definitions:
-                definitions[name] = _block_size(doc, name)
             position = _insert_point(entity)
             if position:
                 points.append(position)
-            raw.append(
-                (
-                    entity.dxf.layer,
-                    name,
-                    position,
-                    definitions[name],
-                    entity.dxf.get("xscale", 1.0),
-                    entity.dxf.get("yscale", 1.0),
-                    entity.dxf.get("rotation", 0.0),
-                )
-            )
+                # the block's footprint counts in the extent: a plan pasted as one block must
+                # still reveal the real scale of the drawing
+                name = entity.dxf.name
+                if name not in definitions:
+                    definitions[name] = _block_size(doc, name)
+                if definitions[name]:
+                    w, h = geometry.insert_size(
+                        definitions[name],
+                        entity.dxf.get("xscale", 1.0),
+                        entity.dxf.get("yscale", 1.0),
+                        entity.dxf.get("rotation", 0.0),
+                    )
+                    points.append((position[0] + w, position[1] + h))
+            raw.append(entity)
             continue
         s = geometry.shape(entity)
         if s is not None:
@@ -119,18 +162,18 @@ def read_drawing(path: str | Path) -> Drawing:
         warnings.append(units.warning)
     k = units.scale
 
-    entities: list = []
+    out: dict = {"entities": [], "texts": texts, "expanded": set()}
     for item in raw:
-        if not isinstance(item, tuple):
-            entities.append(geometry.scaled(item, k))
-            continue
-        layer, name, position, definition, sx, sy, rotation = item
-        size = None
-        if definition:
-            w, h = geometry.insert_size(definition, sx, sy, rotation)
-            size = (round(w * k, _SIZE_DECIMALS), round(h * k, _SIZE_DECIMALS))
-        entities.append(
-            BlockInsert(layer, name, (position[0] * k, position[1] * k) if position else None, size)
+        if isinstance(item, Shape):
+            out["entities"].append(geometry.scaled(item, k))
+        else:
+            _place_insert(doc, item, k, definitions, out)
+    entities = out["entities"]
+    if out["expanded"]:
+        names = ", ".join(sorted(out["expanded"])[:5])
+        warnings.append(
+            f"{len(out['expanded'])} large block(s) measured by its contents, as part of the "
+            f"plan: {names}. Check that they are not repeated details."
         )
 
     return Drawing(

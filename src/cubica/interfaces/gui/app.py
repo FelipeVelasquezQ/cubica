@@ -19,7 +19,7 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from cubica import APP_NAME, APP_TAGLINE, __version__
-from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
+from cubica.domain.models import ConsolidatedLine, Drawing, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import build_line_items, consolidate, required_assumptions
 from cubica.domain.vocabulary import CONCEPT_PATTERNS, IGNORE_CONCEPT
@@ -82,6 +82,7 @@ class CubicaApp(tk.Tk):
         self._library: dict = {}
         self._classification: list[list[LayerClassification]] = []
         self._warnings: list[str] = []
+        self._drawings: dict[tuple[str, int], Drawing] = {}  # (path, modified) -> drawing
         self.output_dir = str(Path.cwd())
         # worker threads never touch Tk: they post callbacks here and the UI thread runs them
         self._ui_calls: queue.Queue[tuple[Callable, tuple]] = queue.Queue()
@@ -363,6 +364,14 @@ class CubicaApp(tk.Tk):
             self._log("  DWG conversion not available: install ODA File Converter\n", "faint")
             self._log("  to open DWG plans directly.\n\n", "faint")
 
+    def _read(self, path: str) -> Drawing:
+        """Read a plan once; read it again only when the file changes."""
+        key = (path, Path(path).stat().st_mtime_ns)
+        if key not in self._drawings:
+            self._drawings = {k: v for k, v in self._drawings.items() if k[0] != path}
+            self._drawings[key] = read_drawing(path)
+        return self._drawings[key]
+
     def _learned(self) -> dict[str, str]:
         return load_learned_layers()
 
@@ -407,6 +416,7 @@ class CubicaApp(tk.Tk):
 
     def clear(self) -> None:
         self.plans.clear()
+        self._drawings.clear()
         self.plan_list.delete(0, "end")
         self.assumptions.clear()
         self._classification = []
@@ -449,14 +459,14 @@ class CubicaApp(tk.Tk):
             if action == "inventory":
                 return text_reports.inventory_report(
                     inventory.build_inventory(
-                        [inventory.summarize_plan(read_drawing(p)) for p in plans]
+                        [inventory.summarize_plan(self._read(p)) for p in plans]
                     )
                 )
             blocks = []
             if action == "classify":
                 learned = self._learned()
                 for path in plans:
-                    layers = classification.classify(read_drawing(path), learned)
+                    layers = classification.classify(self._read(path), learned)
                     blocks.append(
                         f"  {Path(path).name}\n"
                         + text_reports.classification_report(
@@ -470,7 +480,7 @@ class CubicaApp(tk.Tk):
                     blocks.append(
                         f"  {Path(path).name}\n"
                         + text_reports.diagnosis_report(
-                            diagnosis.analyze(read_drawing(path)), show_questions=False
+                            diagnosis.analyze(self._read(path)), show_questions=False
                         )
                     )
             return "\n\n".join(blocks)
@@ -491,7 +501,7 @@ class CubicaApp(tk.Tk):
         def work() -> tuple[list[list[LayerClassification]], list[str]]:
             self._library = load_library()
             learned = self._learned()
-            classified = [classification.classify(read_drawing(p), learned) for p in plans]
+            classified = [classification.classify(self._read(p), learned) for p in plans]
             missing: list[str] = []
             for layers in classified:
                 for key in required_assumptions(layers):
@@ -622,7 +632,7 @@ class CubicaApp(tk.Tk):
             layers = [
                 layer
                 for path in plans
-                for layer in classification.classify(read_drawing(path), learned)
+                for layer in classification.classify(self._read(path), learned)
             ]
             return [x for x in layers if x.confidence < classification.CONFIDENT_SCORE]
 
