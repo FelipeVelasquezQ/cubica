@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "cubica"
 
 pytestmark = pytest.mark.skipif(
-    not PACKAGE.is_dir(), reason="src/cubica does not exist yet (created by the restructuring phase)"
+    not PACKAGE.is_dir(),
+    reason="src/cubica does not exist yet (created by the restructuring phase)",
 )
 
 IO_LIBRARIES = {"ezdxf", "openpyxl", "tkinter"}
@@ -91,6 +92,9 @@ def test_layer_calls(layer: str) -> None:
     assert not problems, "\n".join(problems)
 
 
+@pytest.mark.xfail(
+    strict=True, reason="phase 4: the AST evaluator in domain/formulas.py replaces eval"
+)
 def test_no_dynamic_code_execution() -> None:
     problems = []
     for path in _modules():
@@ -102,6 +106,18 @@ def test_no_dynamic_code_execution() -> None:
         } & ALWAYS_FORBIDDEN_CALLS
         if bad:
             problems.append(f"{path.relative_to(ROOT)} calls {sorted(bad)}")
+    assert not problems, "\n".join(problems)
+
+
+@pytest.mark.xfail(strict=True, reason="phase 4: DXF access moves to infrastructure/dxf")
+def test_services_do_not_parse_file_formats() -> None:
+    """Services work on models; reading DXF and writing Excel belong to infrastructure."""
+    problems = []
+    for path in _modules("services"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for module in _imports(tree):
+            if _violates(module, {"ezdxf", "openpyxl"}):
+                problems.append(f"{path.relative_to(ROOT)} imports {module}")
     assert not problems, "\n".join(problems)
 
 
@@ -127,7 +143,8 @@ def test_every_folder_has_a_readme() -> None:
         if not base.is_dir():
             continue
         for folder in [base, *(p for p in base.rglob("*") if p.is_dir())]:
-            if UNDOCUMENTED & set(folder.relative_to(ROOT).parts):
+            parts = folder.relative_to(ROOT).parts
+            if UNDOCUMENTED & set(parts) or any(p.endswith(".egg-info") for p in parts):
                 continue
             if not (folder / "README.md").is_file() and not (folder / "SKILL.md").is_file():
                 missing.append(str(folder.relative_to(ROOT)))

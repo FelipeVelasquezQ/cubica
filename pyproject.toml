@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cubica"
+description = "Construction quantity take-off from AutoCAD plans (DWG/DXF) with full traceability."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dynamic = ["version"]
+dependencies = [
+    "ezdxf==1.4.5",
+    "openpyxl==3.1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+    "pyinstaller==6.22.3",
+]
+
+[project.scripts]
+cubica = "cubica.interfaces.cli:main"
+
+[project.gui-scripts]
+cubica-gui = "cubica.interfaces.gui.app:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "cubica.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["packaging/*.spec"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes (unused imports/variables, undefined names)
+    "I",        # import sorting
+    "B",        # bugbear
+    "UP",       # pyupgrade
+    "SIM",      # simplifications
+    "C4",       # comprehensions
+    "RUF",      # ruff-specific
+    "PTH",      # prefer pathlib
+    "N",        # naming
+]
+ignore = [
+    "N802", "N803", "N806",  # engineering formulas use symbols such as Lx, H_exc
+    "RUF001", "RUF002", "RUF003",  # en dashes and multiplication signs are intentional in text
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["N"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+markers = [
+    "samples: needs the sample DWG plans (set CUBICA_SAMPLES_DIR) and ODA File Converter",
+]

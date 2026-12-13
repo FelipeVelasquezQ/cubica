@@ -1,0 +1,18 @@
+{
+  "PHRC-203X67 (2.5)": "purlin",
+  "L1": "rebar",
+  "L3": "rebar",
+  "ACEROS": "rebar",
+  "VIGAS": "beam",
+  "C1": "column",
+  "C3": "column",
+  "TR-150X150X6": "steel_profile",
+  "IPE160": "steel_profile",
+  "IPE240": "steel_profile",
+  "ARQ_VENTANA": "window",
+  "000_losa": "slab",
+  "000_ESCALERAS": "slab",
+  "DETALLE": "_ignore",
+  "P": "_ignore",
+  "EJES NUEVO": "_ignore"
+}
