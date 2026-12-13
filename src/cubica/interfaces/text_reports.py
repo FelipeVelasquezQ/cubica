@@ -54,6 +54,17 @@ def uncertain_layers_report(
     return "\n".join(lines)
 
 
+def open_decision_warnings(result: DiagnosisResult) -> list[str]:
+    """One point to review per open decision that changes a quantity: until it is decided, the
+    take-off measures the plan as drawn (a 400 m drawing leftover included)."""
+    return [
+        f"{d.layer}: {RULES[d.rule].title.lower()} ({d.detail}) is included in the quantities "
+        f"as drawn, {d.impact_m:,.1f} m. Check it on the plan."
+        for d in result.decisions
+        if d.impact_m
+    ]
+
+
 def diagnosis_report(result: DiagnosisResult, show_questions: bool = True) -> str:
     decisions = result.decisions
     if not decisions:
