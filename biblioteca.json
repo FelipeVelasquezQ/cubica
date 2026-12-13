@@ -1,0 +1,3168 @@
+{
+  "version": "1.0",
+  "tipologias": [
+    {
+      "id": "EST-ZAP-AIS",
+      "nombre": "Zapata aislada rectangular con dado",
+      "capitulo": "02 - Cimentacion",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "N",
+          "nombre": "Cantidad de zapatas iguales",
+          "unidad": "und",
+          "obligatorio": true,
+          "minimo": 1
+        },
+        {
+          "codigo": "Lx",
+          "nombre": "Largo de zapata",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.4,
+          "maximo": 6.0
+        },
+        {
+          "codigo": "Ly",
+          "nombre": "Ancho de zapata",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.4,
+          "maximo": 6.0
+        },
+        {
+          "codigo": "h",
+          "nombre": "Peralte de zapata",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "a",
+          "nombre": "Lado X del dado",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "b",
+          "nombre": "Lado Y del dado",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "h_dado",
+          "nombre": "Altura del dado",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "H_exc",
+          "nombre": "Profundidad de excavacion",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.3
+        },
+        {
+          "codigo": "e_solado",
+          "nombre": "Espesor de solado",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.05
+        },
+        {
+          "codigo": "rec",
+          "nombre": "Recubrimiento",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.075
+        },
+        {
+          "codigo": "SOBREANCHO",
+          "nombre": "Sobreancho de trabajo",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.3
+        },
+        {
+          "codigo": "num_x",
+          "nombre": "Numero de barra direccion X",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 5
+        },
+        {
+          "codigo": "sep_x",
+          "nombre": "Separacion refuerzo direccion X",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.15
+        },
+        {
+          "codigo": "num_y",
+          "nombre": "Numero de barra direccion Y",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 5
+        },
+        {
+          "codigo": "sep_y",
+          "nombre": "Separacion refuerzo direccion Y",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.15
+        },
+        {
+          "codigo": "gancho",
+          "nombre": "Desarrollo de gancho por extremo",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.2
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_EXC_SOBREANCHO",
+          "pregunta": "La excavacion se paga con sobreancho de trabajo?",
+          "opciones": [
+            "perfil_teorico",
+            "con_sobreancho"
+          ],
+          "defecto": "perfil_teorico",
+          "afecta": [
+            "EXCAVACION",
+            "RELLENO"
+          ]
+        },
+        {
+          "codigo": "CM_SOLADO",
+          "pregunta": "El solado se mide en area o en volumen?",
+          "opciones": [
+            "m2",
+            "m3"
+          ],
+          "defecto": "m2",
+          "afecta": [
+            "SOLADO"
+          ]
+        },
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        },
+        {
+          "codigo": "CM_REUTILIZACION",
+          "pregunta": "El relleno se hace con material de sitio o con material importado?",
+          "opciones": [
+            "material_sitio",
+            "material_importado"
+          ],
+          "defecto": "material_importado",
+          "afecta": [
+            "RELLENO*",
+            "RETIRO*"
+          ]
+        },
+        {
+          "codigo": "CM_ESPONJAMIENTO",
+          "pregunta": "Factor de esponjamiento para retiro de sobrantes",
+          "opciones": [
+            "1.00",
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "defecto": "1.00",
+          "afecta": [
+            "RETIRO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_s",
+          "nombre": "Sobreancho aplicado",
+          "unidad": "m",
+          "formula": "SOBREANCHO if CM_EXC_SOBREANCHO == 'con_sobreancho' else 0.0",
+          "facturable": false
+        },
+        {
+          "codigo": "EXCAVACION",
+          "nombre": "Excavacion manual en material comun",
+          "unidad": "m3",
+          "formula": "(Lx + 2*_s) * (Ly + 2*_s) * H_exc * N",
+          "item_apu": "02.01.01",
+          "facturable": true,
+          "nota": "Sobreancho segun criterio de medida del contrato"
+        },
+        {
+          "codigo": "SOLADO",
+          "nombre": "Solado de limpieza e=5cm",
+          "unidad": "m2/m3",
+          "formula": "(Lx + 0.10) * (Ly + 0.10) * N * (1 if CM_SOLADO == 'm2' else e_solado)",
+          "item_apu": "02.02.01",
+          "facturable": true,
+          "nota": "Unidad definida por el contrato"
+        },
+        {
+          "codigo": "CONC_ZAP",
+          "nombre": "Concreto de zapata",
+          "unidad": "m3",
+          "formula": "Lx * Ly * h * N",
+          "item_apu": "02.03.01",
+          "facturable": true
+        },
+        {
+          "codigo": "CONC_DADO",
+          "nombre": "Concreto de dado",
+          "unidad": "m3",
+          "formula": "a * b * h_dado * N",
+          "item_apu": "02.03.02",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA",
+          "nombre": "Formaleta lateral de zapata",
+          "unidad": "m2",
+          "formula": "(2*(Lx + Ly) * h * N) if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "02.04.01",
+          "facturable": true,
+          "nota": "No se genera cuando la formaleta va dentro del APU del concreto"
+        },
+        {
+          "codigo": "_n_barras_x",
+          "nombre": "Barras en direccion X",
+          "unidad": "und",
+          "formula": "(floor((Ly - 2*rec) / sep_x) + 1) * N",
+          "facturable": false
+        },
+        {
+          "codigo": "_n_barras_y",
+          "nombre": "Barras en direccion Y",
+          "unidad": "und",
+          "formula": "(floor((Lx - 2*rec) / sep_y) + 1) * N",
+          "facturable": false
+        },
+        {
+          "codigo": "ACERO",
+          "nombre": "Acero de refuerzo figurado",
+          "unidad": "kg",
+          "formula": "peso_acero(num_x, Lx - 2*rec + 2*gancho, _n_barras_x) + peso_acero(num_y, Ly - 2*rec + 2*gancho, _n_barras_y)",
+          "item_apu": "02.05.01",
+          "facturable": true,
+          "nota": "Incluye ganchos; no incluye acero del dado",
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        },
+        {
+          "codigo": "RELLENO",
+          "nombre": "Relleno compactado",
+          "unidad": "m3",
+          "formula": "max(EXCAVACION - CONC_ZAP - (a*b*h_dado*N) - ((Lx+0.10)*(Ly+0.10)*e_solado*N), 0)",
+          "item_apu": "02.06.01",
+          "facturable": true,
+          "nota": "Volumen a rellenar. Con material importado cambia el APU, no la cantidad"
+        },
+        {
+          "codigo": "RETIRO",
+          "nombre": "Retiro y disposicion de sobrantes",
+          "unidad": "m3",
+          "formula": "(EXCAVACION * float(CM_ESPONJAMIENTO)) if CM_REUTILIZACION == 'material_importado' else ((EXCAVACION - RELLENO) * float(CM_ESPONJAMIENTO))",
+          "item_apu": "02.07.01",
+          "facturable": true,
+          "nota": "Con material importado sale todo lo excavado, sin descontar el relleno"
+        }
+      ]
+    },
+    {
+      "id": "EST-VIG-CIM",
+      "nombre": "Viga de cimentacion",
+      "capitulo": "02 - Cimentacion",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud total de viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "b",
+          "nombre": "Base de la viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.15
+        },
+        {
+          "codigo": "h",
+          "nombre": "Altura de la viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "H_exc",
+          "nombre": "Profundidad de excavacion",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "b_exc",
+          "nombre": "Ancho de excavacion",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "e_solado",
+          "nombre": "Espesor de solado",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.05
+        },
+        {
+          "codigo": "n_long",
+          "nombre": "Barras longitudinales",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 4
+        },
+        {
+          "codigo": "num_long",
+          "nombre": "Numero de barra longitudinal",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 5
+        },
+        {
+          "codigo": "num_est",
+          "nombre": "Numero de barra de estribo",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 3
+        },
+        {
+          "codigo": "sep_est",
+          "nombre": "Separacion de estribos",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.2
+        },
+        {
+          "codigo": "rec",
+          "nombre": "Recubrimiento",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.05
+        },
+        {
+          "codigo": "traslapo",
+          "nombre": "Traslapo por barra longitudinal",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.6
+        },
+        {
+          "codigo": "descuento",
+          "nombre": "Longitud a descontar por zapatas o columnas",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_VIGA_CIM_LONG",
+          "pregunta": "La viga de cimentacion se mide eje a eje o descontando zapatas?",
+          "opciones": [
+            "eje_a_eje",
+            "descuenta_zapatas"
+          ],
+          "defecto": "eje_a_eje",
+          "afecta": [
+            "CONC_VIG_CIM",
+            "FORMALETA_VIG",
+            "EXCAVACION_VIG"
+          ]
+        },
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        },
+        {
+          "codigo": "CM_REUTILIZACION",
+          "pregunta": "El relleno se hace con material de sitio o con material importado?",
+          "opciones": [
+            "material_sitio",
+            "material_importado"
+          ],
+          "defecto": "material_importado",
+          "afecta": [
+            "RELLENO*",
+            "RETIRO*"
+          ]
+        },
+        {
+          "codigo": "CM_ESPONJAMIENTO",
+          "pregunta": "Factor de esponjamiento para retiro de sobrantes",
+          "opciones": [
+            "1.00",
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "defecto": "1.00",
+          "afecta": [
+            "RETIRO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_L",
+          "nombre": "Longitud de calculo",
+          "unidad": "m",
+          "formula": "L if CM_VIGA_CIM_LONG == 'eje_a_eje' else max(L - descuento, 0)",
+          "facturable": false
+        },
+        {
+          "codigo": "_b_exc",
+          "nombre": "Ancho de excavacion aplicado",
+          "unidad": "m",
+          "formula": "b_exc if b_exc > 0 else b + 0.20",
+          "facturable": false
+        },
+        {
+          "codigo": "EXCAVACION_VIG",
+          "nombre": "Excavacion para viga de cimentacion",
+          "unidad": "m3",
+          "formula": "_L * _b_exc * H_exc",
+          "item_apu": "02.01.02",
+          "facturable": true
+        },
+        {
+          "codigo": "SOLADO_VIG",
+          "nombre": "Solado de limpieza bajo viga",
+          "unidad": "m2",
+          "formula": "_L * (b + 0.10)",
+          "item_apu": "02.02.01",
+          "facturable": true
+        },
+        {
+          "codigo": "CONC_VIG_CIM",
+          "nombre": "Concreto de viga de cimentacion",
+          "unidad": "m3",
+          "formula": "_L * b * h",
+          "item_apu": "02.03.03",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA_VIG",
+          "nombre": "Formaleta lateral de viga",
+          "unidad": "m2",
+          "formula": "(2 * _L * h) if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "02.04.02",
+          "facturable": true
+        },
+        {
+          "codigo": "ACERO_VIG_CIM",
+          "nombre": "Acero de refuerzo de viga de cimentacion",
+          "unidad": "kg",
+          "formula": "peso_acero(num_long, _L + traslapo, n_long) + peso_acero(num_est, 2*(b + h) - 8*rec + 0.20, floor(_L/sep_est) + 1)",
+          "item_apu": "02.05.01",
+          "facturable": true,
+          "nota": "Longitudinal con traslapo y estribos con ganchos",
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        },
+        {
+          "codigo": "RELLENO_VIG",
+          "nombre": "Relleno compactado sobre viga",
+          "unidad": "m3",
+          "formula": "max(EXCAVACION_VIG - CONC_VIG_CIM - _L*(b+0.10)*e_solado, 0)",
+          "item_apu": "02.06.01",
+          "facturable": true
+        },
+        {
+          "codigo": "RETIRO_VIG",
+          "nombre": "Retiro y disposicion de sobrantes de viga",
+          "unidad": "m3",
+          "formula": "(EXCAVACION_VIG * float(CM_ESPONJAMIENTO)) if CM_REUTILIZACION == 'material_importado' else ((EXCAVACION_VIG - RELLENO_VIG) * float(CM_ESPONJAMIENTO))",
+          "item_apu": "02.07.01",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "EST-COL-REC",
+      "nombre": "Columna rectangular en concreto",
+      "capitulo": "03 - Estructura en concreto",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "N",
+          "nombre": "Cantidad de columnas iguales",
+          "unidad": "und",
+          "obligatorio": true,
+          "minimo": 1
+        },
+        {
+          "codigo": "a",
+          "nombre": "Lado A",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.15
+        },
+        {
+          "codigo": "b",
+          "nombre": "Lado B",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.15
+        },
+        {
+          "codigo": "H",
+          "nombre": "Altura libre entre placas",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "h_placa",
+          "nombre": "Espesor de la placa superior",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "n_long",
+          "nombre": "Barras longitudinales",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 4
+        },
+        {
+          "codigo": "num_long",
+          "nombre": "Numero de barra longitudinal",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 5
+        },
+        {
+          "codigo": "num_est",
+          "nombre": "Numero de barra de estribo",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 3
+        },
+        {
+          "codigo": "sep_est",
+          "nombre": "Separacion de estribos",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.15
+        },
+        {
+          "codigo": "rec",
+          "nombre": "Recubrimiento",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.04
+        },
+        {
+          "codigo": "traslapo",
+          "nombre": "Traslapo por barra longitudinal",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.6
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_ALTURA_COL",
+          "pregunta": "La altura de columna se mide libre entre placas o entre ejes?",
+          "opciones": [
+            "libre",
+            "entre_ejes"
+          ],
+          "defecto": "libre",
+          "afecta": [
+            "CONC_COL",
+            "FORMALETA_COL",
+            "ACERO_COL"
+          ]
+        },
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_H",
+          "nombre": "Altura aplicada",
+          "unidad": "m",
+          "formula": "H if CM_ALTURA_COL == 'libre' else H + h_placa",
+          "facturable": false
+        },
+        {
+          "codigo": "CONC_COL",
+          "nombre": "Concreto de columna",
+          "unidad": "m3",
+          "formula": "a * b * _H * N",
+          "item_apu": "03.01.01",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA_COL",
+          "nombre": "Formaleta de columna",
+          "unidad": "m2",
+          "formula": "(2 * (a + b) * _H * N) if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "03.02.01",
+          "facturable": true
+        },
+        {
+          "codigo": "ACERO_COL",
+          "nombre": "Acero de refuerzo de columna",
+          "unidad": "kg",
+          "formula": "peso_acero(num_long, _H + traslapo, n_long * N) + peso_acero(num_est, 2*(a + b) - 8*rec + 0.20, (floor(_H/sep_est) + 1) * N)",
+          "item_apu": "03.05.01",
+          "facturable": true,
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EST-PLA-ALI",
+      "nombre": "Placa aligerada en una direccion",
+      "capitulo": "03 - Estructura en concreto",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "Lx",
+          "nombre": "Largo de la placa",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "Ly",
+          "nombre": "Ancho de la placa",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "e_total",
+          "nombre": "Espesor total de la placa",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.15
+        },
+        {
+          "codigo": "e_torta",
+          "nombre": "Espesor de la torta superior",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.05
+        },
+        {
+          "codigo": "b_vigueta",
+          "nombre": "Ancho de vigueta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.1
+        },
+        {
+          "codigo": "sep_vigueta",
+          "nombre": "Separacion entre ejes de vigueta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.8
+        },
+        {
+          "codigo": "caseton_l",
+          "nombre": "Largo del caseton",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.7
+        },
+        {
+          "codigo": "caseton_a",
+          "nombre": "Ancho del caseton",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.7
+        },
+        {
+          "codigo": "vacios",
+          "nombre": "Area de vacios (escaleras, ductos)",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "num_vig",
+          "nombre": "Numero de barra de vigueta",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 4
+        },
+        {
+          "codigo": "n_barras_vig",
+          "nombre": "Barras por vigueta",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 2
+        },
+        {
+          "codigo": "malla_kg_m2",
+          "nombre": "Malla de retraccion",
+          "unidad": "kg/m2",
+          "obligatorio": false,
+          "defecto": 1.2
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESCUENTO_VACIOS",
+          "pregunta": "Se descuentan los vacios de la placa?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "AREA_PLACA"
+          ]
+        },
+        {
+          "codigo": "CM_CASETON",
+          "pregunta": "El caseton se paga como item independiente?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "no",
+          "afecta": [
+            "CASETONES"
+          ]
+        },
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "AREA_PLACA",
+          "nombre": "Area de placa",
+          "unidad": "m2",
+          "formula": "Lx * Ly - (vacios if CM_DESCUENTO_VACIOS == 'si' else 0)",
+          "item_apu": "03.06.01",
+          "facturable": true
+        },
+        {
+          "codigo": "_n_viguetas",
+          "nombre": "Numero de viguetas",
+          "unidad": "und",
+          "formula": "floor(Ly / sep_vigueta) + 1",
+          "facturable": false
+        },
+        {
+          "codigo": "_vol_viguetas",
+          "nombre": "Volumen de viguetas",
+          "unidad": "m3",
+          "formula": "_n_viguetas * Lx * b_vigueta * (e_total - e_torta)",
+          "facturable": false
+        },
+        {
+          "codigo": "CONC_PLACA",
+          "nombre": "Concreto de placa aligerada",
+          "unidad": "m3",
+          "formula": "AREA_PLACA * e_torta + _vol_viguetas",
+          "item_apu": "03.06.02",
+          "facturable": true,
+          "nota": "Torta superior mas nervios; el caseton ocupa el resto"
+        },
+        {
+          "codigo": "CASETONES",
+          "nombre": "Caseton de aligeramiento",
+          "unidad": "und",
+          "formula": "(AREA_PLACA / (caseton_l * caseton_a)) if CM_CASETON == 'si' else 0.0",
+          "item_apu": "03.06.03",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA_PLACA",
+          "nombre": "Formaleta y apuntalamiento de placa",
+          "unidad": "m2",
+          "formula": "AREA_PLACA if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "03.02.02",
+          "facturable": true
+        },
+        {
+          "codigo": "ACERO_PLACA",
+          "nombre": "Acero de refuerzo de placa",
+          "unidad": "kg",
+          "formula": "peso_acero(num_vig, Lx, _n_viguetas * n_barras_vig) + AREA_PLACA * malla_kg_m2",
+          "item_apu": "03.05.03",
+          "facturable": true,
+          "nota": "Refuerzo de nervios mas malla de retraccion",
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EST-PLA-SOB",
+      "nombre": "Placa de sobrepiso en concreto",
+      "capitulo": "03 - Estructura en concreto",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "area",
+          "nombre": "Area de placa",
+          "unidad": "m2",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "e",
+          "nombre": "Espesor de la placa",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.15
+        },
+        {
+          "codigo": "vacios",
+          "nombre": "Area de vacios a descontar",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "malla_kg_m2",
+          "nombre": "Malla electrosoldada",
+          "unidad": "kg/m2",
+          "obligatorio": false,
+          "defecto": 2.2
+        },
+        {
+          "codigo": "e_recebo",
+          "nombre": "Espesor de base en recebo",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.2
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESCUENTO_VACIOS",
+          "pregunta": "Se descuentan los vacios de la placa?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "AREA_SOB"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "AREA_SOB",
+          "nombre": "Placa de sobrepiso",
+          "unidad": "m2",
+          "formula": "area - (vacios if CM_DESCUENTO_VACIOS == 'si' else 0)",
+          "item_apu": "3.4",
+          "facturable": true
+        },
+        {
+          "codigo": "CONC_SOB",
+          "nombre": "Concreto de placa de sobrepiso",
+          "unidad": "m3",
+          "formula": "AREA_SOB * e",
+          "item_apu": "3.4.1",
+          "facturable": false,
+          "nota": "Informativo: el item 3.4 se paga por m2"
+        },
+        {
+          "codigo": "BASE_RECEBO",
+          "nombre": "Base en recebo compactado",
+          "unidad": "m3",
+          "formula": "AREA_SOB * e_recebo",
+          "item_apu": "2.5",
+          "facturable": true
+        },
+        {
+          "codigo": "ACERO_SOB",
+          "nombre": "Malla de refuerzo de sobrepiso",
+          "unidad": "kg",
+          "formula": "AREA_SOB * malla_kg_m2",
+          "item_apu": "4.2",
+          "facturable": true,
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EST-MUR-EST",
+      "nombre": "Muro estructural en concreto",
+      "capitulo": "03 - Estructura en concreto",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.3
+        },
+        {
+          "codigo": "H",
+          "nombre": "Altura del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.3
+        },
+        {
+          "codigo": "e",
+          "nombre": "Espesor del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "vanos",
+          "nombre": "Vanos [(ancho, alto, cantidad)]",
+          "unidad": "lista",
+          "obligatorio": false
+        },
+        {
+          "codigo": "cuantia",
+          "nombre": "Cuantia de acero",
+          "unidad": "kg/m3",
+          "obligatorio": false,
+          "defecto": 90.0
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_area_vanos",
+          "nombre": "Area de vanos",
+          "unidad": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in vanos)",
+          "facturable": false
+        },
+        {
+          "codigo": "CONC_MURO",
+          "nombre": "Concreto de muro estructural",
+          "unidad": "m3",
+          "formula": "max(L*H - _area_vanos, 0) * e",
+          "item_apu": "3.7",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA_MURO",
+          "nombre": "Formaleta de muro estructural",
+          "unidad": "m2",
+          "formula": "(2 * max(L*H - _area_vanos, 0)) if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "03.02.03",
+          "facturable": true
+        },
+        {
+          "codigo": "ACERO_MURO",
+          "nombre": "Acero de refuerzo de muro",
+          "unidad": "kg",
+          "formula": "CONC_MURO * cuantia",
+          "item_apu": "03.05.04",
+          "facturable": true,
+          "nota": "Estimado por cuantia; reemplazar por despiece cuando se tenga",
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "EST-VIG-AER",
+      "nombre": "Viga aerea en concreto",
+      "capitulo": "03 - Estructura en concreto",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud total de viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.3
+        },
+        {
+          "codigo": "b",
+          "nombre": "Base de la viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "h",
+          "nombre": "Altura de la viga",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.15
+        },
+        {
+          "codigo": "h_placa",
+          "nombre": "Espesor de placa que descuenta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "n_long",
+          "nombre": "Barras longitudinales",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 4
+        },
+        {
+          "codigo": "num_long",
+          "nombre": "Numero de barra longitudinal",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 5
+        },
+        {
+          "codigo": "num_est",
+          "nombre": "Numero de barra de estribo",
+          "unidad": "#",
+          "obligatorio": false,
+          "defecto": 3
+        },
+        {
+          "codigo": "sep_est",
+          "nombre": "Separacion de estribos",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.15
+        },
+        {
+          "codigo": "rec",
+          "nombre": "Recubrimiento",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.04
+        },
+        {
+          "codigo": "traslapo",
+          "nombre": "Traslapo por barra",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.6
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_VIGA_DESCUENTA_PLACA",
+          "pregunta": "Se descuenta el espesor de la placa del peralte?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "CONC_VIG_AER"
+          ]
+        },
+        {
+          "codigo": "CM_FORMALETA_ITEM",
+          "pregunta": "La formaleta se paga como item independiente o va dentro del APU del concreto?",
+          "opciones": [
+            "independiente",
+            "incluida_en_apu"
+          ],
+          "defecto": "incluida_en_apu",
+          "afecta": [
+            "FORMALETA*"
+          ]
+        },
+        {
+          "codigo": "CM_ACERO_AGRUPADO",
+          "pregunta": "El acero de refuerzo se mide por elemento o en un solo item global?",
+          "opciones": [
+            "por_elemento",
+            "global"
+          ],
+          "defecto": "global",
+          "afecta": [
+            "ACERO*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_h",
+          "nombre": "Peralte de calculo",
+          "unidad": "m",
+          "formula": "(h - h_placa) if CM_VIGA_DESCUENTA_PLACA == 'si' else h",
+          "facturable": false
+        },
+        {
+          "codigo": "CONC_VIG_AER",
+          "nombre": "Concreto de viga aerea",
+          "unidad": "m3",
+          "formula": "L * b * _h",
+          "item_apu": "3.8",
+          "facturable": true
+        },
+        {
+          "codigo": "FORMALETA_VIG_AER",
+          "nombre": "Formaleta de viga aerea",
+          "unidad": "m2",
+          "formula": "(L * (2*_h + b)) if CM_FORMALETA_ITEM == 'independiente' else 0.0",
+          "item_apu": "03.02.04",
+          "facturable": true,
+          "nota": "Dos costados mas fondo"
+        },
+        {
+          "codigo": "ACERO_VIG_AER",
+          "nombre": "Acero de refuerzo de viga aerea",
+          "unidad": "kg",
+          "formula": "peso_acero(num_long, L + traslapo, n_long) + peso_acero(num_est, 2*(b + h) - 8*rec + 0.20, floor(L/sep_est) + 1)",
+          "item_apu": "03.05.05",
+          "facturable": true,
+          "item_apu_alt": [
+            "CM_ACERO_AGRUPADO",
+            "global",
+            "4.1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ARQ-MUR-MAM",
+      "nombre": "Muro en mamposteria de bloque",
+      "capitulo": "05 - Mamposteria",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "H",
+          "nombre": "Altura del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "e",
+          "nombre": "Espesor del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.05
+        },
+        {
+          "codigo": "bloque_largo",
+          "nombre": "Largo del bloque",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.39
+        },
+        {
+          "codigo": "bloque_alto",
+          "nombre": "Alto del bloque",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.19
+        },
+        {
+          "codigo": "junta",
+          "nombre": "Espesor de junta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.01
+        },
+        {
+          "codigo": "desperdicio",
+          "nombre": "Desperdicio de bloque",
+          "unidad": "%",
+          "obligatorio": false,
+          "defecto": 0.05
+        },
+        {
+          "codigo": "rend_pega",
+          "nombre": "Mortero de pega por m2",
+          "unidad": "m3/m2",
+          "obligatorio": false,
+          "defecto": 0.012
+        },
+        {
+          "codigo": "vanos",
+          "nombre": "Vanos [(ancho, alto, cantidad)]",
+          "unidad": "lista",
+          "obligatorio": false
+        },
+        {
+          "codigo": "cada_n_hiladas",
+          "nombre": "Escalerilla cada n hiladas",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 3
+        },
+        {
+          "codigo": "col_seccion_a",
+          "nombre": "Lado A de columneta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.12
+        },
+        {
+          "codigo": "col_seccion_b",
+          "nombre": "Lado B de columneta",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.2
+        },
+        {
+          "codigo": "col_cantidad",
+          "nombre": "Cantidad de columnetas",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 0
+        },
+        {
+          "codigo": "caras_panete",
+          "nombre": "Caras a panetar (0,1,2)",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 2
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESCUENTO_VANOS",
+          "pregunta": "Desde que area se descuentan los vanos?",
+          "opciones": [
+            "no_descontar",
+            "0.50",
+            "2.00"
+          ],
+          "defecto": "2.00",
+          "afecta": [
+            "MAMPOSTERIA",
+            "PANETE"
+          ]
+        },
+        {
+          "codigo": "CM_COLUMNETAS",
+          "pregunta": "Las columnetas se descuentan del area de mamposteria?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "MAMPOSTERIA",
+            "CONC_COLUMNETAS"
+          ]
+        },
+        {
+          "codigo": "CM_PANETE_DESARROLLO",
+          "pregunta": "El panete se mide por proyeccion o desarrollo real?",
+          "opciones": [
+            "proyeccion",
+            "desarrollo"
+          ],
+          "defecto": "proyeccion",
+          "afecta": [
+            "PANETE"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_area_bruta",
+          "nombre": "Area bruta del muro",
+          "unidad": "m2",
+          "formula": "L * H",
+          "facturable": false
+        },
+        {
+          "codigo": "_umbral",
+          "nombre": "Umbral de descuento de vanos",
+          "unidad": "m2",
+          "formula": "0.0 if CM_DESCUENTO_VANOS == 'no_descontar' else float(CM_DESCUENTO_VANOS)",
+          "facturable": false
+        },
+        {
+          "codigo": "_area_vanos",
+          "nombre": "Area de vanos descontable",
+          "unidad": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in vanos if (v[0]*v[1]) >= _umbral) if CM_DESCUENTO_VANOS != 'no_descontar' else 0.0",
+          "facturable": false
+        },
+        {
+          "codigo": "_area_columnetas",
+          "nombre": "Area ocupada por columnetas",
+          "unidad": "m2",
+          "formula": "(col_seccion_a * H * col_cantidad) if CM_COLUMNETAS == 'si' else 0.0",
+          "facturable": false
+        },
+        {
+          "codigo": "MAMPOSTERIA",
+          "nombre": "Muro en bloque",
+          "unidad": "m2",
+          "formula": "max(_area_bruta - _area_vanos - _area_columnetas, 0)",
+          "item_apu": "05.01.01",
+          "facturable": true,
+          "nota": "Descuentos segun criterio de medida"
+        },
+        {
+          "codigo": "BLOQUES",
+          "nombre": "Bloque de arcilla o concreto",
+          "unidad": "und",
+          "formula": "MAMPOSTERIA / ((bloque_largo + junta) * (bloque_alto + junta)) * (1 + desperdicio)",
+          "item_apu": "05.01.02",
+          "facturable": true
+        },
+        {
+          "codigo": "MORTERO_PEGA",
+          "nombre": "Mortero de pega",
+          "unidad": "m3",
+          "formula": "MAMPOSTERIA * rend_pega",
+          "item_apu": "05.01.03",
+          "facturable": true
+        },
+        {
+          "codigo": "REF_HORIZONTAL",
+          "nombre": "Escalerilla de refuerzo horizontal",
+          "unidad": "m",
+          "formula": "L * floor((H / (bloque_alto + junta)) / cada_n_hiladas)",
+          "item_apu": "05.02.01",
+          "facturable": true
+        },
+        {
+          "codigo": "CONC_COLUMNETAS",
+          "nombre": "Concreto de columnetas de confinamiento",
+          "unidad": "m3",
+          "formula": "col_seccion_a * col_seccion_b * H * col_cantidad",
+          "item_apu": "03.03.05",
+          "facturable": true,
+          "nota": "Suma a concretos aunque reste de mamposteria"
+        },
+        {
+          "codigo": "ACERO_COLUMNETAS",
+          "nombre": "Acero de columnetas",
+          "unidad": "kg",
+          "formula": "peso_acero(4, H + 0.60, 4 * col_cantidad) + peso_acero(3, 2*(col_seccion_a + col_seccion_b) - 8*0.025 + 0.20, (floor(H/0.20) + 1) * col_cantidad)",
+          "item_apu": "03.05.02",
+          "facturable": true,
+          "nota": "4 barras longitudinales #4 y estribos #3 c/0.20"
+        },
+        {
+          "codigo": "PANETE",
+          "nombre": "Panete liso sobre muro",
+          "unidad": "m2",
+          "formula": "MAMPOSTERIA * caras_panete * (1.0 if CM_PANETE_DESARROLLO == 'proyeccion' else 1.05)",
+          "item_apu": "06.01.01",
+          "facturable": true,
+          "nota": "Factor 1.05 cubre filos y dilataciones si se mide desarrollo"
+        }
+      ]
+    },
+    {
+      "id": "ARQ-MUR-AZE",
+      "nombre": "Muro tipo AZEMBLA con relleno en mortero",
+      "capitulo": "05 - Mamposteria y elementos divisorios",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "H",
+          "nombre": "Altura del muro",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "e",
+          "nombre": "Espesor del muro",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.1
+        },
+        {
+          "codigo": "vanos",
+          "nombre": "Vanos [(ancho, alto, cantidad)]",
+          "unidad": "lista",
+          "obligatorio": false
+        },
+        {
+          "codigo": "rend_mortero",
+          "nombre": "Mortero de relleno por m2",
+          "unidad": "m3/m2",
+          "obligatorio": false,
+          "defecto": 0.055
+        },
+        {
+          "codigo": "desperdicio",
+          "nombre": "Desperdicio de panel",
+          "unidad": "%",
+          "obligatorio": false,
+          "defecto": 0.03
+        },
+        {
+          "codigo": "caras_acabado",
+          "nombre": "Caras con acabado (0,1,2)",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 2
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESCUENTO_VANOS",
+          "pregunta": "Desde que area se descuentan los vanos?",
+          "opciones": [
+            "no_descontar",
+            "0.50",
+            "2.00"
+          ],
+          "defecto": "2.00",
+          "afecta": [
+            "MURO_AZE"
+          ]
+        },
+        {
+          "codigo": "CM_ACABADO_AZE",
+          "pregunta": "El acabado de superficie va incluido en el muro?",
+          "opciones": [
+            "incluido",
+            "independiente"
+          ],
+          "defecto": "incluido",
+          "afecta": [
+            "ACABADO_AZE"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_umbral",
+          "nombre": "Umbral de descuento",
+          "unidad": "m2",
+          "formula": "0.0 if CM_DESCUENTO_VANOS == 'no_descontar' else float(CM_DESCUENTO_VANOS)",
+          "facturable": false
+        },
+        {
+          "codigo": "_area_vanos",
+          "nombre": "Area de vanos descontable",
+          "unidad": "m2",
+          "formula": "sum(v[0]*v[1]*v[2] for v in vanos if (v[0]*v[1]) >= _umbral) if CM_DESCUENTO_VANOS != 'no_descontar' else 0.0",
+          "facturable": false
+        },
+        {
+          "codigo": "MURO_AZE",
+          "nombre": "Muro tipo AZEMBLA con relleno en mortero",
+          "unidad": "m2",
+          "formula": "max(L*H - _area_vanos, 0)",
+          "item_apu": "5.1",
+          "facturable": true
+        },
+        {
+          "codigo": "PANEL_AZE",
+          "nombre": "Panel AZEMBLA con desperdicio",
+          "unidad": "m2",
+          "formula": "MURO_AZE * (1 + desperdicio)",
+          "item_apu": "5.1.1",
+          "facturable": false,
+          "nota": "Informativo para compra de material"
+        },
+        {
+          "codigo": "MORTERO_AZE",
+          "nombre": "Mortero de relleno de muro",
+          "unidad": "m3",
+          "formula": "MURO_AZE * rend_mortero",
+          "item_apu": "5.1.2",
+          "facturable": false,
+          "nota": "Informativo: va dentro del APU del item 5.1"
+        },
+        {
+          "codigo": "ACABADO_AZE",
+          "nombre": "Acabado de superficie sobre muro",
+          "unidad": "m2",
+          "formula": "(MURO_AZE * caras_acabado) if CM_ACABADO_AZE == 'independiente' else 0.0",
+          "item_apu": "7.1",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "EST-CUB-MET",
+      "nombre": "Cubierta metalica liviana sobre cerchas",
+      "capitulo": "07 - Cubierta",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "n_correas",
+          "nombre": "Numero de lineas de correa",
+          "unidad": "und",
+          "obligatorio": true,
+          "minimo": 1
+        },
+        {
+          "codigo": "L_correa",
+          "nombre": "Longitud total de correa",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 1.0
+        },
+        {
+          "codigo": "kg_correa",
+          "nombre": "Peso lineal de la correa",
+          "unidad": "kg/m",
+          "obligatorio": false,
+          "defecto": 6.44
+        },
+        {
+          "codigo": "n_cerchas",
+          "nombre": "Numero de cerchas",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 0
+        },
+        {
+          "codigo": "luz_cercha",
+          "nombre": "Longitud total de cordon inferior",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "kg_cordon",
+          "nombre": "Peso lineal del cordon",
+          "unidad": "kg/m",
+          "obligatorio": false,
+          "defecto": 6.71
+        },
+        {
+          "codigo": "kg_diagonal",
+          "nombre": "Peso lineal de la diagonal",
+          "unidad": "kg/m",
+          "obligatorio": false,
+          "defecto": 4.35
+        },
+        {
+          "codigo": "factor_alma",
+          "nombre": "Factor de alma (x luz)",
+          "unidad": "—",
+          "obligatorio": false,
+          "defecto": 1.0
+        },
+        {
+          "codigo": "pendiente",
+          "nombre": "Pendiente de cubierta",
+          "unidad": "—",
+          "obligatorio": false,
+          "defecto": 0.151
+        },
+        {
+          "codigo": "L_arriostre",
+          "nombre": "Longitud de contravientos y templetes",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "kg_arriostre",
+          "nombre": "Peso lineal de arriostre",
+          "unidad": "kg/m",
+          "obligatorio": false,
+          "defecto": 1.83
+        },
+        {
+          "codigo": "area_cubierta",
+          "nombre": "Area de cubierta en planta",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "m2_pintura_ton",
+          "nombre": "Area de pintura por tonelada",
+          "unidad": "m2/ton",
+          "obligatorio": false,
+          "defecto": 22.0
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESPERDICIO_MET",
+          "pregunta": "Desperdicio de taller",
+          "opciones": [
+            "0.03",
+            "0.05",
+            "0.07"
+          ],
+          "defecto": "0.05",
+          "afecta": [
+            "ACERO_CUB_TOTAL"
+          ]
+        },
+        {
+          "codigo": "CM_MENORES_MET",
+          "pregunta": "Platinas, cartelas y elementos menores",
+          "opciones": [
+            "0.05",
+            "0.08",
+            "0.10"
+          ],
+          "defecto": "0.05",
+          "afecta": [
+            "ACERO_CUB_TOTAL"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "CORREAS_CUB",
+          "nombre": "Correa de cubierta",
+          "unidad": "kg",
+          "formula": "L_correa * kg_correa",
+          "item_apu": "07.01.01",
+          "facturable": true
+        },
+        {
+          "codigo": "CERCHAS_CORDON",
+          "nombre": "Cercha - cordones",
+          "unidad": "kg",
+          "formula": "(luz_cercha + luz_cercha * sqrt(1 + pendiente**2)) * kg_cordon",
+          "item_apu": "07.02.01",
+          "facturable": true,
+          "nota": "Cordon inferior mas cordon superior desarrollado"
+        },
+        {
+          "codigo": "CERCHAS_ALMA",
+          "nombre": "Cercha - montantes y diagonales",
+          "unidad": "kg",
+          "formula": "luz_cercha * factor_alma * kg_diagonal",
+          "item_apu": "07.02.02",
+          "facturable": true,
+          "nota": "ESTIMADO con factor de alma mientras no se tenga el despiece"
+        },
+        {
+          "codigo": "ARRIOSTRE_CUB",
+          "nombre": "Contravientos, templetes y tensores",
+          "unidad": "kg",
+          "formula": "L_arriostre * kg_arriostre",
+          "item_apu": "07.03.01",
+          "facturable": true
+        },
+        {
+          "codigo": "_neto",
+          "nombre": "Peso neto de acero",
+          "unidad": "kg",
+          "formula": "CORREAS_CUB + CERCHAS_CORDON + CERCHAS_ALMA + ARRIOSTRE_CUB",
+          "facturable": false
+        },
+        {
+          "codigo": "ACERO_CUB_TOTAL",
+          "nombre": "Acero de cubierta - total a cotizar",
+          "unidad": "kg",
+          "formula": "_neto * (1 + float(CM_DESPERDICIO_MET) + float(CM_MENORES_MET))",
+          "item_apu": "07.04.01",
+          "facturable": true
+        },
+        {
+          "codigo": "PINTURA_CUB",
+          "nombre": "Pintura anticorrosiva sobre estructura",
+          "unidad": "m2",
+          "formula": "ACERO_CUB_TOTAL / 1000 * m2_pintura_ton",
+          "item_apu": "07.05.01",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "INS-TUB-ZAN",
+      "nombre": "Zanja para tuberia con cama y relleno",
+      "capitulo": "09 - Instalaciones",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "L",
+          "nombre": "Longitud de zanja",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 1.0
+        },
+        {
+          "codigo": "b",
+          "nombre": "Ancho de zanja",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.2
+        },
+        {
+          "codigo": "H",
+          "nombre": "Profundidad de zanja",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.3
+        },
+        {
+          "codigo": "diam",
+          "nombre": "Diametro exterior de tuberia",
+          "unidad": "m",
+          "obligatorio": true,
+          "minimo": 0.02
+        },
+        {
+          "codigo": "e_cama",
+          "nombre": "Espesor de cama de arena",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.1
+        },
+        {
+          "codigo": "e_atraque",
+          "nombre": "Recubrimiento de arena sobre clave",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.1
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_ENTIBADO",
+          "pregunta": "Se paga entibado de zanja?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "no",
+          "afecta": [
+            "ENTIBADO"
+          ]
+        },
+        {
+          "codigo": "CM_ESPONJAMIENTO",
+          "pregunta": "Factor de esponjamiento para retiro de sobrantes",
+          "opciones": [
+            "1.20",
+            "1.25",
+            "1.30"
+          ],
+          "defecto": "1.25",
+          "afecta": [
+            "RETIRO_ZAN"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "EXCAVACION_ZAN",
+          "nombre": "Excavacion de zanja",
+          "unidad": "m3",
+          "formula": "L * b * H",
+          "item_apu": "09.01.01",
+          "facturable": true
+        },
+        {
+          "codigo": "ENTIBADO",
+          "nombre": "Entibado de zanja",
+          "unidad": "m2",
+          "formula": "(2 * L * H) if CM_ENTIBADO == 'si' else 0.0",
+          "item_apu": "09.01.02",
+          "facturable": true
+        },
+        {
+          "codigo": "TUBERIA",
+          "nombre": "Suministro e instalacion de tuberia",
+          "unidad": "m",
+          "formula": "L",
+          "item_apu": "09.02.01",
+          "facturable": true
+        },
+        {
+          "codigo": "CAMA_ARENA",
+          "nombre": "Cama y atraque en arena",
+          "unidad": "m3",
+          "formula": "L * b * (e_cama + diam + e_atraque) - L * 3.14159 * (diam/2)**2",
+          "item_apu": "09.01.03",
+          "facturable": true,
+          "nota": "Volumen de arena descontando la tuberia"
+        },
+        {
+          "codigo": "RELLENO_ZAN",
+          "nombre": "Relleno compactado de zanja",
+          "unidad": "m3",
+          "formula": "max(EXCAVACION_ZAN - CAMA_ARENA - L * 3.14159 * (diam/2)**2, 0)",
+          "item_apu": "09.01.04",
+          "facturable": true
+        },
+        {
+          "codigo": "RETIRO_ZAN",
+          "nombre": "Retiro de sobrantes de zanja",
+          "unidad": "m3",
+          "formula": "(EXCAVACION_ZAN - RELLENO_ZAN) * float(CM_ESPONJAMIENTO)",
+          "item_apu": "09.01.05",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "ARQ-PIS-ENC",
+      "nombre": "Piso en enchape ceramico o porcelanato",
+      "capitulo": "08 - Acabados",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "area",
+          "nombre": "Area de piso",
+          "unidad": "m2",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "perimetro",
+          "nombre": "Perimetro para guardaescoba",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "vanos_puerta",
+          "nombre": "Ancho total de puertas a descontar",
+          "unidad": "m",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "desperdicio",
+          "nombre": "Desperdicio de enchape",
+          "unidad": "%",
+          "obligatorio": false,
+          "defecto": 0.08
+        },
+        {
+          "codigo": "rend_pega",
+          "nombre": "Pegante por m2",
+          "unidad": "kg/m2",
+          "obligatorio": false,
+          "defecto": 5.0
+        },
+        {
+          "codigo": "rend_boquilla",
+          "nombre": "Boquilla por m2",
+          "unidad": "kg/m2",
+          "obligatorio": false,
+          "defecto": 0.5
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESPERDICIO_PISO",
+          "pregunta": "El desperdicio de enchape va en la cantidad o en el APU?",
+          "opciones": [
+            "cantidad",
+            "apu"
+          ],
+          "defecto": "cantidad",
+          "afecta": [
+            "ENCHAPE"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "ENCHAPE",
+          "nombre": "Enchape de piso",
+          "unidad": "m2",
+          "formula": "area * (1 + desperdicio) if CM_DESPERDICIO_PISO == 'cantidad' else area",
+          "item_apu": "08.01.01",
+          "facturable": true
+        },
+        {
+          "codigo": "PEGANTE",
+          "nombre": "Pegante para enchape",
+          "unidad": "kg",
+          "formula": "area * rend_pega",
+          "item_apu": "08.01.02",
+          "facturable": true
+        },
+        {
+          "codigo": "BOQUILLA",
+          "nombre": "Boquilla",
+          "unidad": "kg",
+          "formula": "area * rend_boquilla",
+          "item_apu": "08.01.03",
+          "facturable": true
+        },
+        {
+          "codigo": "GUARDAESCOBA",
+          "nombre": "Guardaescoba",
+          "unidad": "m",
+          "formula": "max(perimetro - vanos_puerta, 0)",
+          "item_apu": "08.01.04",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "ARQ-ACA-PIN",
+      "nombre": "Estuco y pintura sobre muros",
+      "capitulo": "08 - Acabados",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "area",
+          "nombre": "Area a pintar",
+          "unidad": "m2",
+          "obligatorio": true,
+          "minimo": 0.1
+        },
+        {
+          "codigo": "manos",
+          "nombre": "Numero de manos",
+          "unidad": "und",
+          "obligatorio": false,
+          "defecto": 2
+        },
+        {
+          "codigo": "rend_pintura",
+          "nombre": "Rendimiento de pintura por mano",
+          "unidad": "m2/gal",
+          "obligatorio": false,
+          "defecto": 35.0
+        },
+        {
+          "codigo": "rend_estuco",
+          "nombre": "Estuco por m2",
+          "unidad": "kg/m2",
+          "obligatorio": false,
+          "defecto": 1.5
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_ESTUCO",
+          "pregunta": "Se aplica estuco antes de la pintura?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "ESTUCO"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "ESTUCO",
+          "nombre": "Estuco sobre muro",
+          "unidad": "m2",
+          "formula": "area if CM_ESTUCO == 'si' else 0.0",
+          "item_apu": "08.02.01",
+          "facturable": true
+        },
+        {
+          "codigo": "PINTURA",
+          "nombre": "Pintura sobre muro",
+          "unidad": "m2",
+          "formula": "area",
+          "item_apu": "08.02.02",
+          "facturable": true
+        },
+        {
+          "codigo": "PINTURA_GAL",
+          "nombre": "Pintura - galones requeridos",
+          "unidad": "gal",
+          "formula": "area * manos / rend_pintura",
+          "item_apu": "08.02.03",
+          "facturable": true
+        },
+        {
+          "codigo": "ESTUCO_KG",
+          "nombre": "Estuco - kilogramos requeridos",
+          "unidad": "kg",
+          "formula": "ESTUCO * rend_estuco",
+          "item_apu": "08.02.04",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "INS-PTO-HID",
+      "nombre": "Puntos, aparatos y redes hidrosanitarias",
+      "capitulo": "15 - Instalaciones hidrosanitarias",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "puntos",
+          "nombre": "Puntos por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "aparatos",
+          "nombre": "Aparatos por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "red_lluvias",
+          "nombre": "Red aguas lluvias por diametro {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "red_negras",
+          "nombre": "Red aguas negras por diametro {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "red_suministro",
+          "nombre": "Red de suministro por diametro {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "puntos",
+          "unidad": "PTO",
+          "factor": 1.0,
+          "items": {
+            "hidraulico_agua_fria": [
+              "Punto hidraulico agua fria",
+              "15.3.P1"
+            ],
+            "sanitario": [
+              "Punto sanitario",
+              "15.2.P1"
+            ],
+            "aguas_lluvias": [
+              "Punto de aguas lluvias",
+              "15.1.P1"
+            ],
+            "contra_incendio": [
+              "Punto red contra incendio",
+              "15.4.P1"
+            ]
+          }
+        },
+        {
+          "parametro": "aparatos",
+          "unidad": "UND",
+          "factor": 1.0,
+          "items": {
+            "sanitario_completo": [
+              "Sanitario con accesorios",
+              "15.5.A1"
+            ],
+            "lavamanos": [
+              "Lavamanos con griferia",
+              "15.5.A2"
+            ],
+            "orinal": [
+              "Orinal con accesorios",
+              "15.5.A3"
+            ],
+            "lavaplatos": [
+              "Lavaplatos con griferia",
+              "15.5.A4"
+            ],
+            "ducha": [
+              "Ducha con griferia",
+              "15.5.A5"
+            ],
+            "lavatraperos": [
+              "Lavatraperos",
+              "15.5.A6"
+            ]
+          }
+        },
+        {
+          "parametro": "red_lluvias",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "pvc_3": [
+              "Tuberia aguas lluvias PVC 3\"",
+              "15.1.T3"
+            ],
+            "pvc_4": [
+              "Tuberia aguas lluvias PVC 4\"",
+              "15.1.T4"
+            ],
+            "pvc_6": [
+              "Tuberia aguas lluvias PVC 6\"",
+              "15.1.T6"
+            ],
+            "pvc_8": [
+              "Tuberia aguas lluvias PVC 8\"",
+              "15.1.T8"
+            ]
+          }
+        },
+        {
+          "parametro": "red_negras",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "pvc_2": [
+              "Tuberia aguas negras PVC 2\"",
+              "15.2.T2"
+            ],
+            "pvc_3": [
+              "Tuberia aguas negras PVC 3\"",
+              "15.2.T3"
+            ],
+            "pvc_4": [
+              "Tuberia aguas negras PVC 4\"",
+              "15.2.T4"
+            ],
+            "pvc_6": [
+              "Tuberia aguas negras PVC 6\"",
+              "15.2.T6"
+            ]
+          }
+        },
+        {
+          "parametro": "red_suministro",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "pf_1_2": [
+              "Tuberia suministro PF+UAD 1/2\"",
+              "15.3.T1"
+            ],
+            "pf_3_4": [
+              "Tuberia suministro PF+UAD 3/4\"",
+              "15.3.T2"
+            ],
+            "pf_1": [
+              "Tuberia suministro PF+UAD 1\"",
+              "15.3.T3"
+            ],
+            "pf_1_1_2": [
+              "Tuberia suministro PF+UAD 1 1/2\"",
+              "15.3.T4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "INS-SAL-ELE",
+      "nombre": "Salidas y dispositivos electricos",
+      "capitulo": "16 - Instalaciones electricas",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "dispositivos",
+          "nombre": "Conteo por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "tuberia",
+          "nombre": "Tuberia PVC por diametro {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "acometidas",
+          "nombre": "Acometidas por calibre {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "dispositivos",
+          "unidad": "UND",
+          "factor": 1.0,
+          "items": {
+            "luminaria_led_36w": [
+              "Luminaria LED 36W DL UNV",
+              "16.5"
+            ],
+            "luminaria_led_18w": [
+              "Luminaria LED 18W",
+              "16.50"
+            ],
+            "luminaria_emergencia": [
+              "Luminaria LED emergencia R1 2x1.6W",
+              "16.6"
+            ],
+            "letrero_salida": [
+              "Letrero LED salida de emergencia",
+              "16.49"
+            ],
+            "luminaria_ornamental": [
+              "Luminaria ornamental 6 m - 60W",
+              "16.51"
+            ],
+            "interruptor_sencillo": [
+              "Interruptor sencillo",
+              "16.7"
+            ],
+            "interruptor_conmutable": [
+              "Interruptor sencillo conmutable",
+              "16.8"
+            ],
+            "interruptor_doble": [
+              "Interruptor doble",
+              "16.9"
+            ],
+            "interruptor_triple": [
+              "Interruptor triple",
+              "16.10"
+            ],
+            "toma_doble_pt": [
+              "Toma corriente doble con polo a tierra",
+              "16.12"
+            ],
+            "toma_doble_pt_reg": [
+              "Toma corriente doble con polo a tierra regulada",
+              "16.13"
+            ],
+            "toma_doble_pt_esp": [
+              "Toma corriente doble con polo a tierra especial",
+              "16.14"
+            ],
+            "salida_ventilador": [
+              "Salida para ventilador de techo",
+              "16.47"
+            ],
+            "caja_inspeccion_40": [
+              "Caja de inspeccion 40x40 cm",
+              "16.29"
+            ],
+            "caja_inspeccion_60": [
+              "Caja de inspeccion 60x60 cm",
+              "16.30"
+            ]
+          }
+        },
+        {
+          "parametro": "tuberia",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "pvc_4": [
+              "Tuberia PVC de 4\"",
+              "16.36"
+            ],
+            "pvc_3": [
+              "Tuberia PVC de 3\"",
+              "16.37"
+            ],
+            "pvc_2": [
+              "Tuberia PVC de 2\"",
+              "16.38"
+            ],
+            "pvc_1": [
+              "Tuberia PVC de 1\"",
+              "16.39"
+            ]
+          }
+        },
+        {
+          "parametro": "acometidas",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "3x2_1x2_4": [
+              "Acometida 3x2+1x2+4 CU HFFR",
+              "16.32"
+            ],
+            "3x4_1x4_6": [
+              "Acometida 3x4+1x4+6 CU HFFR",
+              "16.33"
+            ],
+            "3x6_1x6_8": [
+              "Acometida 3x6+1x6+8T CU HFFR",
+              "16.34"
+            ],
+            "3x8_1x8_10": [
+              "Acometida 3x8+1x8+10T CU HFFR",
+              "16.35"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "CUB-ACA-TEJ",
+      "nombre": "Cubierta: teja, impermeabilizacion y pergolas",
+      "capitulo": "06 - Cubierta e impermeabilizacion",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "areas",
+          "nombre": "Area por tipo de cubierta {clave: m2}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "pendiente",
+          "nombre": "Pendiente de cubierta",
+          "unidad": "—",
+          "obligatorio": false,
+          "defecto": 0.0
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_AREA_CUBIERTA",
+          "pregunta": "La cubierta se mide en proyeccion o en area desarrollada?",
+          "opciones": [
+            "proyeccion",
+            "desarrollada"
+          ],
+          "defecto": "desarrollada",
+          "afecta": [
+            "areas*"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "_factor",
+          "nombre": "Factor de desarrollo",
+          "unidad": "—",
+          "formula": "sqrt(1 + pendiente**2) if CM_AREA_CUBIERTA == 'desarrollada' else 1.0",
+          "facturable": false
+        }
+      ],
+      "catalogos": [
+        {
+          "parametro": "areas",
+          "unidad": "M2",
+          "factor": "_factor",
+          "items": {
+            "teja_termoacustica": [
+              "Teja termoacustica con poliuretano 40 mm",
+              "6.1"
+            ],
+            "manto_asfaltico": [
+              "Manto asfaltico en foil de aluminio",
+              "6.2"
+            ],
+            "pergola_policarbonato": [
+              "Pergola en policarbonato alveolar",
+              "6.3"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARQ-PIS-ACA",
+      "nombre": "Acabados de piso, guardaescobas y complementos",
+      "capitulo": "09 - Pisos",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "acabados",
+          "nombre": "Acabado por tipo {clave: m2}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "lineales",
+          "nombre": "Elementos lineales {clave: ml}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "area_nivelacion",
+          "nombre": "Area con mortero de nivelacion",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "MORTERO_NIV",
+          "nombre": "Mortero de nivelacion 1:3 e=0.05",
+          "unidad": "m2",
+          "formula": "area_nivelacion",
+          "item_apu": "9.10",
+          "facturable": true
+        }
+      ],
+      "catalogos": [
+        {
+          "parametro": "acabados",
+          "unidad": "M2",
+          "factor": 1.0,
+          "items": {
+            "concreto_esmaltado": [
+              "Acabado de piso en placa de concreto esmaltado",
+              "9.1"
+            ],
+            "concreto_escobeado": [
+              "Acabado de piso en placa de concreto escobeado",
+              "9.2"
+            ],
+            "ceramica": [
+              "Ceramica antideslizante",
+              "9.4"
+            ],
+            "grano_marmol": [
+              "Baldosa de grano de marmol aligerada",
+              "9.8"
+            ],
+            "enchape_muro": [
+              "Enchape ceramico de muro 0,50x0,25",
+              "10.1"
+            ]
+          }
+        },
+        {
+          "parametro": "lineales",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "bocapuerta_gravilla": [
+              "Bocapuerta en gravilla mona lavada",
+              "9.3"
+            ],
+            "guarda_pintura": [
+              "Guardaescoba en pintura",
+              "9.5"
+            ],
+            "guarda_ceramica": [
+              "Guardaescoba en ceramica",
+              "9.6"
+            ],
+            "guarda_marmol": [
+              "Guardaescoba en grano de marmol",
+              "9.7"
+            ],
+            "media_cana": [
+              "Media cana en concreto fundida en sitio",
+              "9.9"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARQ-CAR-VAR",
+      "nombre": "Carpinteria: puertas, ventanas y rejillas",
+      "capitulo": "11 - Carpinteria",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "unidades",
+          "nombre": "Elementos por unidad {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "superficies",
+          "nombre": "Elementos por area {clave: m2}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "unidades",
+          "unidad": "UN",
+          "factor": 1.0,
+          "items": {
+            "puerta_pvc": [
+              "Puerta de PVC tipo Azembla",
+              "11.1.1"
+            ],
+            "puerta_subestacion": [
+              "Puerta subestacion en lamina Cold Rolled",
+              "11.2.1"
+            ],
+            "puerta_cuartos_tec": [
+              "Puerta cuartos tecnicos en lamina Cold Rolled",
+              "11.2.2"
+            ],
+            "division_bano": [
+              "Divisiones de bano en acero inoxidable",
+              "11.5"
+            ],
+            "escalera_gato": [
+              "Escalera de gato en tuberia 1 1/2\" galvanizada",
+              "11.4"
+            ]
+          }
+        },
+        {
+          "parametro": "superficies",
+          "unidad": "M2",
+          "factor": 1.0,
+          "items": {
+            "ventana_pvc": [
+              "Ventana de PVC tipo Azembla con vidrio",
+              "11.3.1"
+            ],
+            "rejilla_r1": [
+              "Rejilla en aluminio R-1 tipo persiana",
+              "11.4.1"
+            ],
+            "rejilla_r2": [
+              "Rejilla en aluminio R-2 tipo persiana",
+              "11.4.2"
+            ],
+            "rejilla_r3": [
+              "Rejilla en aluminio R-3 tipo persiana",
+              "11.4.3"
+            ],
+            "rejilla_r4": [
+              "Rejilla en aluminio R-4 tipo persiana",
+              "11.4.4"
+            ],
+            "rejilla_r5": [
+              "Rejilla en aluminio R-5 tipo persiana",
+              "11.4.5"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "URB-EXT-VAR",
+      "nombre": "Urbanismo: andenes, parqueaderos, cerramientos y zonas verdes",
+      "capitulo": "21 - Urbanismo",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "superficies",
+          "nombre": "Elementos por area {clave: m2}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "lineales",
+          "nombre": "Elementos lineales {clave: ml}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "volumenes",
+          "nombre": "Elementos por volumen {clave: m3}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "vegetacion",
+          "nombre": "Especies vegetales {clave: unidades}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "superficies",
+          "unidad": "M2",
+          "factor": 1.0,
+          "items": {
+            "placa_escobeada": [
+              "Placa de concreto escobeado e=0.15",
+              "21.5"
+            ],
+            "geotextil": [
+              "Aislamiento en geotextil",
+              "21.6"
+            ],
+            "placa_parqueadero": [
+              "Placa de concreto parqueaderos f'c=21 MPa",
+              "21.7"
+            ],
+            "demarcacion": [
+              "Pintura de demarcacion de parqueaderos",
+              "21.9"
+            ]
+          }
+        },
+        {
+          "parametro": "lineales",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "bordillo": [
+              "Bordillo de concreto para andenes",
+              "21.2"
+            ],
+            "sardinel_a10": [
+              "Sardinel A-10",
+              "21.3"
+            ],
+            "filtro_perimetral": [
+              "Filtro de drenaje perimetral D:0.20",
+              "21.4"
+            ],
+            "muro_concreto_20": [
+              "Muro de concreto 20 cm",
+              "21.8"
+            ],
+            "cerramiento_ext": [
+              "Cerramiento exterior en tubo galvanizado",
+              "21.10"
+            ],
+            "cerramiento_int": [
+              "Cerramiento en tubo de acero galvanizado",
+              "21.11"
+            ]
+          }
+        },
+        {
+          "parametro": "volumenes",
+          "unidad": "M3",
+          "factor": 1.0,
+          "items": {
+            "base_granular": [
+              "Base granular B-400 tipo afirmado",
+              "21.1"
+            ]
+          }
+        },
+        {
+          "parametro": "vegetacion",
+          "unidad": "UN",
+          "factor": 1.0,
+          "items": {
+            "arbol": [
+              "Arbol 10-20 m de altura",
+              "21.12.1"
+            ],
+            "iraca": [
+              "Iraca, hierba terrestre",
+              "21.12.2"
+            ],
+            "oreja_burro": [
+              "Oreja de burro, hierba terrestre",
+              "21.12.3"
+            ],
+            "velero": [
+              "Velero, arbusto 1.5-2 m",
+              "21.12.4"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "PRE-LOC-REP",
+      "nombre": "Localizacion y replanteo",
+      "capitulo": "01 - Preliminares e implantacion",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "area",
+          "nombre": "Area a replantear",
+          "unidad": "m2",
+          "obligatorio": true,
+          "minimo": 1.0
+        },
+        {
+          "codigo": "cerramiento",
+          "nombre": "Cerramiento provisional",
+          "unidad": "ml",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "campamento",
+          "nombre": "Area de campamento",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "LOCALIZACION",
+          "nombre": "Localizacion y replanteo con elementos de precision",
+          "unidad": "m2",
+          "formula": "area",
+          "item_apu": "1.1",
+          "facturable": true
+        },
+        {
+          "codigo": "CERRAMIENTO_PROV",
+          "nombre": "Cerramiento provisional de obra",
+          "unidad": "ml",
+          "formula": "cerramiento",
+          "item_apu": "1.2",
+          "facturable": true
+        },
+        {
+          "codigo": "CAMPAMENTO",
+          "nombre": "Campamento y almacen de obra",
+          "unidad": "m2",
+          "formula": "campamento",
+          "item_apu": "1.3",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "ARQ-CIE-RAS",
+      "nombre": "Cielo raso descolgado",
+      "capitulo": "08 - Cielos rasos",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "area",
+          "nombre": "Area de cielo raso",
+          "unidad": "m2",
+          "obligatorio": true,
+          "minimo": 0.5
+        },
+        {
+          "codigo": "vacios",
+          "nombre": "Area de vacios a descontar",
+          "unidad": "m2",
+          "obligatorio": false,
+          "defecto": 0.0
+        },
+        {
+          "codigo": "perimetro",
+          "nombre": "Perimetro para angulo de borde",
+          "unidad": "ml",
+          "obligatorio": false,
+          "defecto": 0.0
+        }
+      ],
+      "criterios": [
+        {
+          "codigo": "CM_DESCUENTO_CIELO",
+          "pregunta": "Se descuentan los vacios del cielo raso?",
+          "opciones": [
+            "si",
+            "no"
+          ],
+          "defecto": "si",
+          "afecta": [
+            "CIELO_RASO"
+          ]
+        }
+      ],
+      "cantidades": [
+        {
+          "codigo": "CIELO_RASO",
+          "nombre": "Sistema de cielo descolgado",
+          "unidad": "m2",
+          "formula": "area - (vacios if CM_DESCUENTO_CIELO == 'si' else 0)",
+          "item_apu": "8.1",
+          "facturable": true
+        },
+        {
+          "codigo": "ANGULO_BORDE",
+          "nombre": "Angulo de borde perimetral",
+          "unidad": "ml",
+          "formula": "perimetro",
+          "item_apu": "8.2",
+          "facturable": true
+        }
+      ]
+    },
+    {
+      "id": "INS-APA-SAN",
+      "nombre": "Aparatos sanitarios, griferia y accesorios",
+      "capitulo": "12 - Aparatos sanitarios y cocina",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "aparatos",
+          "nombre": "Aparatos por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "aparatos",
+          "unidad": "UN",
+          "factor": 1.0,
+          "items": {
+            "lavaplatos_laboratorio": [
+              "Lavaplatos para meson de laboratorio",
+              "12.1"
+            ],
+            "poceta_lavamanos": [
+              "Poceta de lavamanos 1.57 x 0.2 m",
+              "12.2"
+            ],
+            "lavamanos_institucional": [
+              "Lavamanos institucional de colgar",
+              "12.3"
+            ],
+            "sanitario_tanque": [
+              "Sanitario de tanque",
+              "12.4"
+            ],
+            "sanitario_entrada_sup": [
+              "Sanitario con entrada superior",
+              "12.5"
+            ],
+            "barra_discapacitados": [
+              "Barra para discapacitados 70 cm",
+              "12.6"
+            ],
+            "lavamanos_free": [
+              "Lavamanos Free institucional",
+              "12.7"
+            ],
+            "orinal": [
+              "Orinal con entrada posterior",
+              "12.8"
+            ],
+            "dispensador_jabon": [
+              "Dispensador de jabon de manos",
+              "12.9"
+            ],
+            "protector_papel": [
+              "Protector para papel higienico",
+              "12.10"
+            ],
+            "dispensador_toallas": [
+              "Dispensador tipo gabinete para toallas",
+              "12.11"
+            ],
+            "poceta_aseo": [
+              "Poceta de aseo en concreto liso",
+              "12.12"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "ARQ-MOB-VAR",
+      "nombre": "Mobiliario fijo, espejos y vidrios",
+      "capitulo": "13 - Muebles, espejos y vidrios",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "elementos",
+          "nombre": "Elementos por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "elementos",
+          "unidad": "UND",
+          "factor": 1.0,
+          "items": {
+            "mobiliario_laboratorio": [
+              "Mobiliario de laboratorio",
+              "13.1"
+            ],
+            "mobiliario_cocina": [
+              "Mobiliario de cocina",
+              "13.2"
+            ],
+            "espejo": [
+              "Espejo",
+              "14.1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "INS-CLI-GLB",
+      "nombre": "Instalaciones de climatizacion",
+      "capitulo": "17 - Climatizacion",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "globales",
+          "nombre": "Componentes por global {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "globales",
+          "unidad": "GB",
+          "factor": 1.0,
+          "items": {
+            "unidades_interiores": [
+              "Unidades interiores de expansion directa",
+              "17.1"
+            ],
+            "unidades_exteriores": [
+              "Unidades exteriores condensadoras",
+              "17.2"
+            ],
+            "tuberia_refrigerante": [
+              "Tuberia y accesorios para linea de refrigerante",
+              "17.3"
+            ],
+            "balanceo_arranque": [
+              "Balanceo y arranque del sistema",
+              "17.4"
+            ],
+            "sistema_control": [
+              "Sistema de control",
+              "17.5"
+            ],
+            "mano_obra": [
+              "Mano de obra de climatizacion",
+              "17.6"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "INS-VOZ-DAT",
+      "nombre": "Cableado estructurado, voz, datos y seguridad",
+      "capitulo": "18 - Voz, datos y seguridad",
+      "version": "1.0",
+      "parametros": [
+        {
+          "codigo": "dispositivos",
+          "nombre": "Dispositivos por tipo {clave: cantidad}",
+          "unidad": "dict",
+          "obligatorio": false
+        },
+        {
+          "codigo": "canalizacion",
+          "nombre": "Canalizacion por tipo {clave: metros}",
+          "unidad": "dict",
+          "obligatorio": false
+        }
+      ],
+      "cantidades": [],
+      "catalogos": [
+        {
+          "parametro": "dispositivos",
+          "unidad": "UND",
+          "factor": 1.0,
+          "items": {
+            "punto_red": [
+              "Punto de red sencillo certificado",
+              "18.1.1.1"
+            ],
+            "patch_panel": [
+              "Patch panel modular CAT 6A 24 puertos",
+              "18.1.1.2"
+            ],
+            "organizador_2ru": [
+              "Organizador horizontal 2RU",
+              "18.1.1.3"
+            ],
+            "patch_cord_corto": [
+              "Patch cord 28 AWG blindado",
+              "18.1.1.4"
+            ],
+            "patch_cord_largo": [
+              "Patch cord 28 AWG blindado",
+              "18.1.1.5"
+            ]
+          }
+        },
+        {
+          "parametro": "canalizacion",
+          "unidad": "ML",
+          "factor": 1.0,
+          "items": {
+            "imc_1": [
+              "Canalizacion con tuberia IMC 1\"",
+              "18.1.1.6"
+            ],
+            "emt_1": [
+              "Canalizacion con tuberia EMT 1\"",
+              "18.1.1.7"
+            ],
+            "emt_3": [
+              "Canalizacion con tuberia EMT 3\"",
+              "18.1.1.8"
+            ],
+            "emt_1_2": [
+              "Canalizacion con tuberia EMT 1 1/2\"",
+              "18.1.1.9"
+            ],
+            "pvc_1": [
+              "Canalizacion con tuberia PVC 1\"",
+              "18.1.1.10"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+ "Complete-Housing-Project": {
+  "layers": 7,
+  "items": [
+   5909.4,
+   11818.8
+  ],
+  "warnings": 6
+ },
+ "Four-story-Apartment": {
+  "layers": 4,
+  "items": [
+   4.0,
+   4.0,
+   4.0,
+   6.0,
+   48.0
+  ],
+  "warnings": 0
+ },
+ "Residential-Building-1007201": {
+  "layers": 6,
+  "items": [
+   307.16,
+   614.32
+  ],
+  "warnings": 5
+ },
+ "Residential-building-2407201": {
+  "layers": 7,
+  "items": [],
+  "warnings": 4
+ },
+ "Two-story-residential-apartment": {
+  "layers": 16,
+  "items": [
+   6.72,
+   13.44
+  ],
+  "warnings": 11
+ },
+ "residential-building-1807202": {
+  "layers": 6,
+  "items": [
+   566.44,
+   1132.88
+  ],
+  "warnings": 4
+ },
+ "residential-building-2307201": {
+  "layers": 7,
+  "items": [],
+  "warnings": 5
+ },
+ "residential-building-2307202": {
+  "layers": 5,
+  "items": [],
+  "warnings": 5
+ },
+ "residential-building-2407202": {
+  "layers": 2,
+  "items": [],
+  "warnings": 2
+ },
+ "residential-building-2807201": {
+  "layers": 3,
+  "items": [
+   616.56,
+   1233.12
+  ],
+  "warnings": 1
+ }
+}
