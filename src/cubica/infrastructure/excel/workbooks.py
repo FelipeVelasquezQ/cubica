@@ -1,7 +1,8 @@
-"""Excel workbooks produced by CUBICA.
+"""The Excel workbook produced by CUBICA, from the CLI or the desktop application.
 
-* :func:`write_project_workbook` - full take-off of a project package (parametric engine).
-* :func:`write_quick_takeoff_workbook` - quantities read straight from the plans (GUI).
+Sheets: Project, Quantities (consolidated by cost code, with unit price and total columns),
+Measurement criteria, Detail per element (traceability) and, for take-offs read from plans,
+Assumptions and Review.
 """
 
 from __future__ import annotations
@@ -12,13 +13,22 @@ import openpyxl
 from openpyxl.styles import Alignment, Font
 
 from cubica import APP_NAME
-from cubica.domain.models import ConsolidatedLine, ProjectTakeoff
+from cubica.domain.models import ProjectTakeoff
 from cubica.domain.tables import ASSUMPTIONS
-from cubica.infrastructure.excel.styles import FONT, MEASURED_FILL, PROJECT_STYLE, QUICK_STYLE
+from cubica.infrastructure.excel.styles import FONT, MEASURED_FILL, MEASURED_ORIGINS, PROJECT_STYLE
 
 
-def write_project_workbook(takeoff: ProjectTakeoff, path: str | Path) -> tuple[int, int]:
-    """Write the project take-off. Returns ``(detail lines, consolidated items)``."""
+def write_project_workbook(
+    takeoff: ProjectTakeoff,
+    path: str | Path,
+    assumptions: dict[str, float] | None = None,
+    warnings: list[str] | None = None,
+) -> tuple[int, int]:
+    """Write the project take-off. Returns ``(detail lines, consolidated items)``.
+
+    ``assumptions`` adds a sheet with the values that are not on the plan (quick take-off);
+    ``warnings`` adds a sheet with the points to review.
+    """
     s = PROJECT_STYLE
     wb = openpyxl.Workbook()
 
@@ -95,7 +105,7 @@ def write_project_workbook(takeoff: ProjectTakeoff, path: str | Path) -> tuple[i
             if j == 9:
                 cell.number_format = "#,##0.00"
         w3.cell(row=i, column=5).fill = (
-            MEASURED_FILL if line.origin == "measured_on_plan" else s.accent_fill
+            MEASURED_FILL if line.origin in MEASURED_ORIGINS else s.accent_fill
         )
 
     # ---- Consolidated quantities ---------------------------------------
@@ -137,84 +147,40 @@ def write_project_workbook(takeoff: ProjectTakeoff, path: str | Path) -> tuple[i
         "validity date and source.",
     ).font = s.alert
 
+    if assumptions is not None:
+        _assumptions_sheet(wb, s, assumptions)
+    if warnings:
+        _review_sheet(wb, s, warnings)
     wb.save(path)
     return len(takeoff.detail), len(takeoff.items)
 
 
-def write_quick_takeoff_workbook(
-    consolidated: list[ConsolidatedLine],
-    warnings: list[str],
-    assumptions: dict,
-    path: str | Path,
-    project: str = "",
-) -> int:
-    """Write the quantities computed from the plans plus their assumptions and warnings."""
-    s = QUICK_STYLE
-    wb = openpyxl.Workbook()
-
-    ws = wb.active
-    ws.title = "Quantities"
-    ws["A1"] = "CONSTRUCTION QUANTITIES"
-    ws["A1"].font = s.title(14)
-    ws["A2"] = project or "Taken from the design drawings"
+def _assumptions_sheet(wb, s, assumptions: dict[str, float]) -> None:
+    ws = wb.create_sheet("Assumptions")
+    ws["A1"] = "VALUES THAT ARE NOT ON THE PLAN"
+    ws["A1"].font = s.title(13)
+    ws["A2"] = "Change them in the application if the project defines others."
     ws["A2"].font = s.italic
-    s.header(
-        ws, 4, ["DESCRIPTION", "UNIT", "QUANTITY", "ORIGIN", "DRAWING LAYERS"], [42, 8, 14, 26, 46]
-    )
-    row = 5
-    for item in consolidated:
-        ws.cell(row=row, column=1, value=item.description).font = s.normal
-        ws.cell(row=row, column=2, value=item.unit).font = s.normal
-        cell = ws.cell(row=row, column=3, value=item.quantity)
-        cell.number_format = "#,##0.00"
-        cell.font = s.normal
-        origin = (
-            "measured on the plan"
-            if not item.assumptions
-            else "assumes: " + ", ".join(item.assumptions)
-        )
-        origin_cell = ws.cell(row=row, column=4, value=origin)
-        origin_cell.font = s.italic
-        if item.assumptions:
-            origin_cell.fill = s.accent_fill
-        ws.cell(row=row, column=5, value=", ".join(item.layers)).font = s.italic
-        for j in range(1, 6):
-            ws.cell(row=row, column=j).border = s.border
-        row += 1
-    ws.cell(
-        row=row + 1,
-        column=1,
-        value="Highlighted rows depend on a value that is not on the plan. "
-        "Review it in the Assumptions sheet before pricing.",
-    ).font = s.alert
-
-    w2 = wb.create_sheet("Assumptions")
-    w2["A1"] = "VALUES THAT ARE NOT ON THE PLAN"
-    w2["A1"].font = s.title(13)
-    w2["A2"] = "Change them if the project defines others. Quantities are recomputed."
-    w2["A2"].font = s.italic
-    s.header(w2, 4, ["CONCEPT", "VALUE", "UNIT", "SOURCE"], [28, 12, 8, 56])
+    s.header(ws, 4, ["CONCEPT", "VALUE", "UNIT", "SOURCE"], [28, 12, 8, 56])
     for i, (key, default) in enumerate(ASSUMPTIONS.items(), 5):
-        w2.cell(row=i, column=1, value=key).font = s.normal
-        cell = w2.cell(row=i, column=2, value=assumptions.get(key, default.value))
+        ws.cell(row=i, column=1, value=key).font = s.normal
+        cell = ws.cell(row=i, column=2, value=assumptions.get(key, default.value))
         cell.number_format = "0.00"
         cell.fill = s.accent_fill
         cell.font = s.input
-        w2.cell(row=i, column=3, value=default.unit).font = s.normal
-        w2.cell(row=i, column=4, value=default.source).font = s.italic
+        ws.cell(row=i, column=3, value=default.unit).font = s.normal
+        ws.cell(row=i, column=4, value=default.source).font = s.italic
         for j in range(1, 5):
-            w2.cell(row=i, column=j).border = s.border
+            ws.cell(row=i, column=j).border = s.border
 
-    if warnings:
-        w3 = wb.create_sheet("Review")
-        w3["A1"] = "POINTS TO REVIEW"
-        w3["A1"].font = Font(name=FONT, bold=True, size=13, color="B3382C")
-        s.header(w3, 3, ["OBSERVATION"], [104])
-        for i, text in enumerate(warnings, 4):
-            cell = w3.cell(row=i, column=1, value=text)
-            cell.font = s.normal
-            cell.border = s.border
-            cell.alignment = Alignment(wrap_text=True)
 
-    wb.save(path)
-    return len(consolidated)
+def _review_sheet(wb, s, warnings: list[str]) -> None:
+    ws = wb.create_sheet("Review")
+    ws["A1"] = "POINTS TO REVIEW"
+    ws["A1"].font = Font(name=FONT, bold=True, size=13, color="C00000")
+    s.header(ws, 3, ["OBSERVATION"], [110])
+    for i, text in enumerate(warnings, 4):
+        cell = ws.cell(row=i, column=1, value=text)
+        cell.font = s.normal
+        cell.border = s.border
+        cell.alignment = Alignment(wrap_text=True)

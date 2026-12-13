@@ -76,3 +76,6 @@ RULES: dict[str, Rule] = {
         "A purlin layer added 987 m across roof, floor framing and bar schedules.",
     ),
 }
+
+# An entity this many times longer than the median of its layer is an outlier.
+OUTLIER_FACTOR = 8

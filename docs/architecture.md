@@ -22,12 +22,21 @@ These rules are enforced by `tests/architecture/test_layers.py`.
 
 ## Data flow
 
-**Quick take-off (GUI):** plan (DWG → DXF) → `services.classification` (what each layer is) →
-`domain.takeoff` (line items, measured or assumed) → `infrastructure.excel` (workbook).
+Every flow starts with `infrastructure.dxf.extraction.read_drawing`: the plan (DWG converted to
+DXF) becomes a `Drawing` in metres, with its unit resolution recorded as a warning when the
+header had to be overridden.
 
-**Project take-off (CLI):** plan → `services.measurement` (per mapping) → `services.linking`
-(project package) → `services.quantities` with the assemblies of `data/library.json` →
-`infrastructure.excel` (four-sheet workbook).
+**Quick take-off (GUI):** `services.classification` (what each layer is, with its length, area
+and piece count) → `domain.takeoff` (each concept mapped to a library assembly, computed by the
+engine; anything that cannot be computed becomes a warning) → `services.quantities`
+(consolidation by cost code) → `infrastructure.excel` (project workbook plus Assumptions and
+Review sheets). Layers the user confirms in the GUI are saved to `data/learned_layers.json`.
+
+**Project take-off (CLI):** `services.diagnosis` (decisions to answer) → `services.measurement`
+(per mapping, applying the answered decisions) → `services.linking` (project package) →
+`services.quantities` with the assemblies of `data/library.json` → `infrastructure.excel`.
+
+Both flows end in the same engine and the same workbook writer.
 
 **Pre-bid analysis:** `services.inventory` (what can be quantified, deduced or not determined) and
 `services.diagnosis` (decisions to make before measuring).

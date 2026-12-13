@@ -36,11 +36,9 @@ from cubica.domain.vocabulary import (
     PURLIN_PROFILE,
     VIEW_TITLE,
 )
+from cubica.infrastructure.dxf.geometry import LINEAR
 
 DEFAULT_DISCIPLINE = "structure"
-
-# Entity kinds whose length counts in the layer statistics of the inventory.
-_INVENTORIED_SHAPES = ("LINE", "LWPOLYLINE")
 
 
 def summarize_plan(drawing: Drawing) -> dict:
@@ -61,9 +59,9 @@ def summarize_plan(drawing: Drawing) -> dict:
         if isinstance(entity, BlockInsert):
             blocks[entity.block] += 1
             continue
-        if entity.kind in _INVENTORIED_SHAPES and entity.open_length > 0:
+        if entity.kind in LINEAR and entity.length > 0:
             layers[entity.layer]["n"] += 1
-            layers[entity.layer]["L"] += entity.open_length
+            layers[entity.layer]["L"] += entity.length
     return {
         "views": views,
         "layers": dict(layers),

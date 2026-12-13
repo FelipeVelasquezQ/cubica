@@ -8,19 +8,19 @@ from __future__ import annotations
 
 import collections
 
+from cubica.domain.diagnostics import OUTLIER_FACTOR
 from cubica.domain.models import BlockInsert, Decision, DiagnosisResult, Drawing
 from cubica.domain.vocabulary import (
     MAX_VIEW_TITLE_LENGTH,
     PROFILE_NAME,
+    STRUCTURAL_BLOCK,
     STRUCTURAL_LAYER,
     VIEW_TITLE,
 )
-from cubica.infrastructure.dxf.geometry import bbox_centre, is_elongated_outline
+from cubica.infrastructure.dxf.geometry import LINEAR, bbox_centre, is_elongated_outline
 
 # Gap (drawing units) between entity centres that separates two views of the same layer.
 VIEW_GAP = 20
-
-_DIAGNOSED_SHAPES = ("LINE", "LWPOLYLINE", "ARC")
 
 
 def analyze(drawing: Drawing) -> DiagnosisResult:
@@ -34,12 +34,14 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
         if VIEW_TITLE.match(t.text) and len(t.text) < MAX_VIEW_TITLE_LENGTH
     ]
     blocks: collections.Counter = collections.Counter()
+    block_layers: dict[str, set[str]] = collections.defaultdict(set)
 
     for entity in drawing.entities:
         if isinstance(entity, BlockInsert):
             blocks[entity.block] += 1
+            block_layers[entity.block].add(entity.layer)
             continue
-        if entity.kind not in _DIAGNOSED_SHAPES or entity.length <= 0:
+        if entity.kind not in LINEAR or entity.length <= 0:
             continue
         stats = layers[entity.layer]
         stats["n"] += 1
@@ -66,7 +68,9 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
         # For outline-drawn layers the outlier threshold is measured on the longer side, not
         # on the perimeter; otherwise every outline layer would trigger both alerts at once.
         outline_drawn = stats["outlines"] > stats["n"] * 0.5
-        outliers = [] if outline_drawn else [x for x in lengths if median and x > 8 * median]
+        outliers = (
+            [] if outline_drawn else [x for x in lengths if median and x > OUTLIER_FACTOR * median]
+        )
         if outliers and stats["n"] > 2:
             decisions.append(
                 Decision(
@@ -129,6 +133,9 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
         size = drawing.block_sizes.get(name)
         if not size or count < 3:
             continue
+        names = {name, *block_layers[name]}
+        if not any(STRUCTURAL_BLOCK.search(n) for n in names):
+            continue  # furniture, fixtures and symbols are not footings
         a, b = size
         if 0.2 <= a <= 3.0 and 0.2 <= b <= 3.0:
             decisions.append(

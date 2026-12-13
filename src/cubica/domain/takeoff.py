@@ -7,55 +7,142 @@ can never be confused:
     ASSUMED    is not on the plan: thicknesses, heights, linear weights. Each value carries its
                provenance and can be changed.
 
-A quantity is never invented silently: when data is missing, the item is flagged as assumed and
-the source of the assumption is shown.
+Two routes produce the items, both traceable:
+
+* **Assemblies** - concepts with a matching assembly of the library (footings, grade beams,
+  slabs, walls, floors, ceilings, roof purlins) are computed by the parametric engine, with the
+  same formulas, cost codes and measurement criteria as a full project.
+* **Direct rules** - the remaining concepts (devices, fixtures, pipes, steel profiles...) use a
+  short formula over the measured count, length or area.
+
+A quantity is never invented or dropped silently: missing data, failing formulas and unknown
+weights all produce a warning.
 """
 
 from __future__ import annotations
 
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from cubica.domain.engine import Assembly
 from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
 
-# concept -> [(description, unit, formula over the available variables)]
-TAKEOFF_RULES: dict[str, list[tuple[str, str, str]]] = {
-    "footing": [
-        ("Footing concrete", "m3", "area * footing_depth"),
-        ("Lean-concrete blinding", "m2", "area * 1.10"),
-        ("Excavation", "m3", "area * 1.30 * excavation_depth"),
-        ("Compacted backfill", "m3", "area*1.30*excavation_depth - area*footing_depth"),
-        ("Haul-off of surplus material", "m3", "area * 1.30 * excavation_depth"),
-    ],
+MEASURED = "measured"
+MEASURED_AND_ASSUMED = "measured + assumed"
+
+# --------------------------------------------------------------------------
+# Route 1: concepts computed with an assembly of the library
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AssemblyMapping:
+    """How a classified layer becomes the parameters of a library assembly."""
+
+    assembly: str
+    measure: str  # what the plan must provide: area | length | count
+    parameters: Callable[[LayerClassification, dict[str, float]], dict[str, float]]
+    assumptions: tuple[str, ...]  # keys of ASSUMPTIONS used by ``parameters``
+
+
+def _footing_parameters(layer: LayerClassification, v: dict[str, float]) -> dict[str, float]:
+    # Footings of equal plan area are treated as square: concrete, excavation and steel depend
+    # on the area; only formwork depends (slightly) on the proportions.
+    side = math.sqrt(layer.area / layer.pieces)
+    return {
+        "N": layer.pieces,
+        "Lx": round(side, 3),
+        "Ly": round(side, 3),
+        "h": v["footing_depth"],
+        "a": v["pedestal_section"],
+        "b": v["pedestal_section"],
+        "h_ped": v["pedestal_height"],
+        "H_exc": v["excavation_depth"],
+    }
+
+
+def _purlin_parameters(layer: LayerClassification, _v: dict[str, float]) -> dict[str, float]:
+    return {
+        "n_purlins": layer.entities,
+        "L_purlin": layer.length,
+        "kg_purlin": profile_weight(layer.layer, "purlin"),
+    }
+
+
+ASSEMBLY_MAPPINGS: dict[str, AssemblyMapping] = {
+    "footing": AssemblyMapping(
+        "STR-FTG-ISO",
+        "area",
+        _footing_parameters,
+        ("footing_depth", "pedestal_section", "pedestal_height", "excavation_depth"),
+    ),
+    "beam": AssemblyMapping(
+        "STR-BEAM-GRD",
+        "length",
+        lambda layer, v: {
+            "L": layer.length,
+            "b": v["grade_beam_section"],
+            "h": v["grade_beam_section"],
+            "H_exc": v["excavation_depth"],
+        },
+        ("grade_beam_section", "excavation_depth"),
+    ),
+    "slab": AssemblyMapping(
+        "STR-SLAB-SOG",
+        "area",
+        lambda layer, v: {"area": layer.area, "e": v["slab_thickness"]},
+        ("slab_thickness",),
+    ),
+    "wall": AssemblyMapping(
+        "ARC-WALL-MAS",
+        "length",
+        # openings are not on a plan as data: the gross wall is measured and a warning says so
+        lambda layer, v: {
+            "L": layer.length,
+            "H": v["wall_height"],
+            "e": v["wall_thickness"],
+            "openings": [],
+        },
+        ("wall_height", "wall_thickness"),
+    ),
+    "floor": AssemblyMapping("ARC-FLR-TIL", "area", lambda layer, _v: {"area": layer.area}, ()),
+    "ceiling": AssemblyMapping("ARC-CLG-SUS", "area", lambda layer, _v: {"area": layer.area}, ()),
+    "purlin": AssemblyMapping("STR-ROOF-STL", "length", _purlin_parameters, ()),
+}
+
+# Layers whose entities are elements that can be counted (blocks, closed outlines). A layer of
+# loose lines does not say how many doors or devices it draws.
+COUNTABLE_BEHAVIOURS = frozenset({"point", "area"})
+
+# Concepts whose assembly deducts openings that a plan does not list.
+GROSS_MEASUREMENT = frozenset({"wall"})
+
+# Concepts measured by the length of every drawn line: if the element is drawn by both faces,
+# the length is doubled. The diagnosis detects outlines; the user decides.
+DRAWN_BY_FACES = frozenset({"beam", "wall"})
+
+# --------------------------------------------------------------------------
+# Route 2: direct rules
+# --------------------------------------------------------------------------
+
+# concept -> [(description, unit, formula over count, length, area, weight and assumptions)]
+DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
     "pedestal": [
         ("Pedestal concrete", "m3", "count * pedestal_section**2 * pedestal_height"),
-    ],
-    "beam": [
-        ("Beam concrete", "m3", "length * grade_beam_section**2"),
-        ("Beam excavation", "m3", "length * (grade_beam_section+0.20) * excavation_depth"),
     ],
     "column": [
         ("Steel column", "kg", "count * column_height * weight"),
         ("Base plate", "ea", "count"),
         ("Anchor bolts", "ea", "count * 8"),
     ],
-    "purlin": [
-        ("Roof purlin", "kg", "length * weight"),
-        ("Sag rods", "kg", "length * 0.05"),
-    ],
     "steel_profile": [
         ("Structural steel profiles", "kg", "length * weight"),
     ],
     "truss": [
         ("Steel truss", "kg", "length * weight"),
-    ],
-    "slab": [
-        ("Slab", "m2", "area"),
-        ("Slab concrete", "m3", "area * slab_thickness"),
-        ("Shrinkage mesh", "kg", "area * 2.20"),
-    ],
-    "wall": [
-        ("Wall", "m2", "length * wall_height"),
-        ("Render", "m2", "length * wall_height * 2"),
     ],
     "rebar": [
         ("Reinforcing steel", "kg", "length * 0.99"),
@@ -79,6 +166,7 @@ TAKEOFF_RULES: dict[str, list[tuple[str, str, str]]] = {
     "panelboard": [("Panelboard", "ea", "count")],
     "conduit": [("Conduit", "m", "length"), ("Conduit fittings", "ls", "length * 0.15")],
     "service_feeder": [("Service feeder", "m", "length")],
+    "grounding": [("Grounding conductor", "m", "length")],
     # voice, data and security
     "data_point": [
         ("Data point", "ea", "count"),
@@ -87,6 +175,8 @@ TAKEOFF_RULES: dict[str, list[tuple[str, str, str]]] = {
     ],
     "rack": [("Communications rack", "ea", "count")],
     "camera": [("Camera", "ea", "count"), ("Camera UTP cable", "m", "count * 45")],
+    "access_control": [("Access control point", "ea", "count")],
+    "detection": [("Fire detection device", "ea", "count")],
     # hvac
     "hvac_unit": [
         ("HVAC unit", "ea", "count"),
@@ -94,11 +184,10 @@ TAKEOFF_RULES: dict[str, list[tuple[str, str, str]]] = {
     ],
     "duct": [("Sheet-metal duct", "m2", "length * 1.20")],
     "grille": [("Grille or diffuser", "ea", "count")],
-    # architecture
-    "floor": [("Floor finish", "m2", "area")],
-    "ceiling": [("Ceiling", "m2", "area")],
+    "exhaust_fan": [("Exhaust fan", "ea", "count")],
+    # architecture: a plan shows how many doors and windows there are, not their elevation area
     "door": [("Door", "ea", "count")],
-    "window": [("Window", "m2", "area")],
+    "window": [("Window", "ea", "count")],
 }
 
 
@@ -113,107 +202,204 @@ def profile_weight(layer: str, concept: str) -> float | None:
     return None
 
 
+def _direct_rule_assumptions(concept: str) -> set[str]:
+    used: set[str] = set()
+    for _description, _unit, formula in DIRECT_RULES.get(concept, []):
+        used |= referenced_names(formula)
+    return used & set(ASSUMPTIONS)
+
+
 def required_assumptions(classification: list[LayerClassification]) -> list[str]:
-    """Assumptions needed to quantify THIS plan.
+    """Assumptions needed to quantify THIS plan, in the order of :data:`ASSUMPTIONS`.
 
     Asking for all of them every time would be a survey; only those used by the line items
     this plan will produce are requested.
     """
-    needed: list[str] = []
-    seen: set[str] = set()
+    needed: set[str] = set()
     for layer in classification:
-        concept = layer.concept
-        if not concept or concept not in TAKEOFF_RULES or concept in seen:
+        if layer.concept in ASSEMBLY_MAPPINGS:
+            needed |= set(ASSEMBLY_MAPPINGS[layer.concept].assumptions)
+        elif layer.concept:
+            needed |= _direct_rule_assumptions(layer.concept)
+    return [key for key in ASSUMPTIONS if key in needed]
+
+
+def _measured_value(layer: LayerClassification, measure: str) -> float:
+    return {"area": layer.area, "length": layer.length, "count": layer.entities}[measure]
+
+
+def _assembly_items(
+    layer: LayerClassification,
+    mapping: AssemblyMapping,
+    values: dict[str, float],
+    library: dict[str, Assembly],
+    criteria: dict[str, str],
+) -> tuple[list[LineItem], list[str]]:
+    if not _measured_value(layer, mapping.measure) or (
+        mapping.measure == "area" and not layer.pieces
+    ):
+        return [], [
+            f"{layer.layer}: {layer.concept} is measured by {mapping.measure} and the layer has "
+            f"none (an area needs closed outlines or blocks); nothing was computed"
+        ]
+    assembly = library.get(mapping.assembly)
+    if assembly is None:
+        return [], [f"{layer.layer}: assembly {mapping.assembly} is not in the library"]
+    try:
+        result = assembly.compute(mapping.parameters(layer, values), criteria)
+    except ValueError as exc:
+        return [], [f"{layer.layer}: {assembly.id} could not be computed ({exc})"]
+
+    assumed = tuple(sorted(mapping.assumptions))
+    items = [
+        LineItem(
+            layer=layer.layer,
+            concept=layer.concept,
+            description=q["name"],
+            unit=q["unit"],
+            quantity=round(q["value"], 2),
+            origin=MEASURED_AND_ASSUMED if assumed else MEASURED,
+            assumptions=assumed,
+            formula=q["formula"],
+            cost_code=q["cost_code"],
+            assembly=assembly.id,
+        )
+        for q in result.values()
+        # non-billable quantities feed later formulas; a criterion may cancel an item (zero)
+        if q["billable"] and q["value"]
+    ]
+    return items, []
+
+
+def _direct_items(
+    layer: LayerClassification, values: dict[str, float]
+) -> tuple[list[LineItem], list[str]]:
+    weight = profile_weight(layer.layer, layer.concept)
+    context = {
+        **values,
+        "count": layer.entities,
+        "length": layer.length,
+        "area": layer.area,
+        "weight": weight or 0.0,
+    }
+    items: list[LineItem] = []
+    warnings: list[str] = []
+    for description, unit, formula in DIRECT_RULES[layer.concept]:
+        used = referenced_names(formula)
+        if "count" in used and layer.behaviour not in COUNTABLE_BEHAVIOURS:
+            warnings.append(
+                f"{layer.layer}: '{description}' counts elements, and the layer is drawn with "
+                f"loose lines ({layer.behaviour}); count them on the plan"
+            )
             continue
-        seen.add(concept)
-        for _description, _unit, formula in TAKEOFF_RULES[concept]:
-            used = referenced_names(formula)
-            needed += [key for key in ASSUMPTIONS if key in used and key not in needed]
-    return needed
+        if "weight" in used and weight is None:
+            warnings.append(
+                f"{layer.layer}: the linear weight could not be inferred from the layer name; "
+                f"line item '{description}' was not computed"
+            )
+            continue
+        try:
+            value = evaluate(formula, context)
+        except FormulaError as exc:
+            warnings.append(f"{layer.layer}: line item '{description}' failed ({exc})")
+            continue
+        if not value or value <= 0:
+            measured = next((m for m in ("area", "length", "count") if m in used), "measure")
+            warnings.append(
+                f"{layer.layer}: line item '{description}' is zero (the layer has no {measured})"
+            )
+            continue
+        assumed = tuple(sorted(used & set(ASSUMPTIONS)))
+        items.append(
+            LineItem(
+                layer=layer.layer,
+                concept=layer.concept,
+                description=description,
+                unit=unit,
+                quantity=round(value, 2),
+                origin=MEASURED_AND_ASSUMED if assumed else MEASURED,
+                assumptions=assumed,
+                formula=formula,
+            )
+        )
+    return items, warnings
 
 
 def build_line_items(
-    classification: list[LayerClassification], assumptions: dict[str, float] | None = None
+    classification: list[LayerClassification],
+    library: dict[str, Assembly],
+    assumptions: dict[str, float] | None = None,
+    criteria: dict[str, str] | None = None,
 ) -> tuple[list[LineItem], list[str]]:
     """Turn the classifier output into line items.
 
-    Returns ``(items, warnings)``. Each item says whether its value came from the plan or from
-    an assumption.
+    ``library`` provides the assemblies; ``assumptions`` override the default values of
+    :data:`ASSUMPTIONS`; ``criteria`` are the contract's measurement criteria (assembly
+    defaults otherwise). Returns ``(items, warnings)``.
     """
     values = {key: a.value for key, a in ASSUMPTIONS.items()}
     if assumptions:
         values.update(assumptions)
+    criteria = criteria or {}
 
     items: list[LineItem] = []
     warnings: list[str] = []
-
     for layer in classification:
         concept = layer.concept
-        if not concept or concept not in TAKEOFF_RULES:
-            if concept is None and layer.entities > 5:
+        if concept is None:
+            if layer.entities > 5:
                 warnings.append(
                     f"Unclassified layer: {layer.layer} "
                     f"({layer.entities} entities, {layer.length:,.1f} m)"
                 )
             continue
-
-        context = dict(values)
-        context["count"] = layer.entities
-        context["length"] = layer.length
-        # an area layer measures area; a linear layer measures length
-        context["area"] = layer.length if layer.behaviour == "area" else 0.0
-        weight = profile_weight(layer.layer, concept)
-        context["weight"] = weight or 0.0
-
-        for description, unit, formula in TAKEOFF_RULES[concept]:
-            try:
-                value = evaluate(formula, context)
-            except FormulaError as exc:
-                warnings.append(f"{layer.layer}: line item '{description}' failed ({exc})")
-                continue
-            if not value or value <= 0:
-                continue
-            used = referenced_names(formula)
-            assumed = tuple(sorted(used & set(ASSUMPTIONS)))
-            if "weight" in used and weight is None:
-                warnings.append(
-                    f"{layer.layer}: the linear weight could not be inferred; "
-                    f"line item '{description}' was not computed"
-                )
-                continue
-            items.append(
-                LineItem(
-                    layer=layer.layer,
-                    concept=concept,
-                    description=description,
-                    unit=unit,
-                    quantity=round(value, 2),
-                    origin="measured" if not assumed else "measured + assumed",
-                    assumptions=assumed,
-                    formula=formula,
-                )
+        if concept in ASSEMBLY_MAPPINGS:
+            new_items, new_warnings = _assembly_items(
+                layer, ASSEMBLY_MAPPINGS[concept], values, library, criteria
             )
-
+        elif concept in DIRECT_RULES:
+            new_items, new_warnings = _direct_items(layer, values)
+        else:
+            new_items, new_warnings = (
+                [],
+                [
+                    f"{layer.layer}: recognised as {concept}, which has no take-off rule yet; "
+                    f"quantify it manually"
+                ],
+            )
+        if concept in GROSS_MEASUREMENT and new_items:
+            new_warnings.append(
+                f"{layer.layer}: {concept} measured gross; deduct door and window openings"
+            )
+        if concept in DRAWN_BY_FACES and new_items:
+            new_warnings.append(
+                f"{layer.layer}: the {concept} length adds every drawn line "
+                f"({layer.length:,.1f} m); if it is drawn by both faces, halve it"
+            )
+        items += new_items
+        warnings += new_warnings
     return items, warnings
 
 
 def consolidate(items: list[LineItem]) -> list[ConsolidatedLine]:
     """Add up identical line items while keeping the traceability of each one."""
-    grouped: dict[tuple[str, str], dict] = {}
+    grouped: dict[tuple[str | None, str, str], dict] = {}
     for item in items:
         entry = grouped.setdefault(
-            (item.description, item.unit), {"quantity": 0.0, "layers": set(), "assumptions": set()}
+            (item.cost_code, item.description, item.unit),
+            {"quantity": 0.0, "layers": set(), "assumptions": set()},
         )
         entry["quantity"] += item.quantity
         entry["layers"].add(item.layer)
         entry["assumptions"].update(item.assumptions)
     return [
         ConsolidatedLine(
+            cost_code=cost_code,
             description=description,
             unit=unit,
             quantity=round(entry["quantity"], 2),
             layers=tuple(sorted(entry["layers"])),
             assumptions=tuple(sorted(entry["assumptions"])),
         )
-        for (description, unit), entry in grouped.items()
+        for (cost_code, description, unit), entry in grouped.items()
     ]

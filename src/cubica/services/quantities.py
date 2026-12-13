@@ -10,7 +10,7 @@ from __future__ import annotations
 import collections
 
 from cubica.domain.engine import Assembly, Criterion
-from cubica.domain.models import ConsolidatedItem, DetailLine, ProjectTakeoff
+from cubica.domain.models import ConsolidatedItem, DetailLine, LineItem, ProjectTakeoff
 
 
 def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeoff:
@@ -73,3 +73,51 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
     return ProjectTakeoff(
         project=package.get("project", {}), criteria=criteria, detail=detail, items=items
     )
+
+
+def takeoff_from_line_items(
+    items: list[LineItem],
+    library: dict[str, Assembly],
+    project: dict,
+    criteria: dict[str, str] | None = None,
+) -> ProjectTakeoff:
+    """Build the project take-off of a quick take-off, ready for the project workbook.
+
+    Items computed with a library assembly keep its cost code; direct items have none and are
+    consolidated by description and unit.
+    """
+    criteria = criteria or {}
+    used = {item.assembly for item in items if item.assembly}
+    known = {c.code: c for aid in sorted(used) for c in library[aid].criteria}
+    applied = [(c, criteria.get(code, c.default)) for code, c in sorted(known.items())]
+
+    detail = [
+        DetailLine(
+            mark=item.layer,
+            assembly=item.assembly or "-",
+            plan=item.plan,
+            revision="",
+            origin=item.origin,
+            cost_code=item.cost_code,
+            description=item.description,
+            unit=item.unit,
+            quantity=item.quantity,
+            formula=item.formula,
+        )
+        for item in items
+    ]
+    totals: dict[tuple[str | None, str, str], float] = {}
+    names: dict[tuple[str | None, str, str], str] = {}
+    for item in items:
+        # one consolidated line per cost code; items without one, per description and unit
+        key = (item.cost_code, "" if item.cost_code else item.description, item.unit)
+        totals[key] = totals.get(key, 0.0) + item.quantity
+        names.setdefault(key, item.description)
+    ordered = sorted(totals, key=lambda key: (key[0] is None, str(key[0]), key[1]))
+    consolidated = [
+        ConsolidatedItem(
+            cost_code=key[0], description=names[key], unit=key[2], quantity=round(totals[key], 2)
+        )
+        for key in ordered
+    ]
+    return ProjectTakeoff(project=project, criteria=applied, detail=detail, items=consolidated)

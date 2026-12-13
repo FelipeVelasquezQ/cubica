@@ -128,3 +128,9 @@ VIEW_TITLE = re.compile(
 )
 MAX_VIEW_TITLE_LENGTH = 80
 MAX_PROFILE_LABEL_LENGTH = 40
+
+# Block or layer names of footings, pedestals and columns placed as blocks. Repeated blocks
+# without such a name (furniture, fixtures, symbols) are not structural candidates.
+STRUCTURAL_BLOCK = re.compile(
+    r"ZAPAT|PEDEST|DADO|COLUMN|FOOT|FTG|PIER|^PED\d|^Z-?\d|^C-?\d", re.IGNORECASE
+)

@@ -7,12 +7,14 @@ import re
 from pathlib import Path
 
 from cubica.domain.models import BlockInsert, Drawing, Point, TextNote
+from cubica.domain.units import resolve_units
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.reader import open_document
 
 _MTEXT_CODES = re.compile(r"\{?\\[A-Za-z][^;]*;")
 _BLOCK_GEOMETRY = ("LINE", "LWPOLYLINE")
 _SIZE_DECIMALS = 3
+_EXTENT_TRIM = 2  # percent of points ignored at each end when measuring the content
 
 
 def clean_text(raw: str) -> str:
@@ -52,16 +54,31 @@ def _block_size(doc, name: str) -> tuple[float, float] | None:
             ys += [s.bbox[1], s.bbox[3]]
     if not xs:
         return None
-    return round(max(xs) - min(xs), _SIZE_DECIMALS), round(max(ys) - min(ys), _SIZE_DECIMALS)
+    return max(xs) - min(xs), max(ys) - min(ys)
+
+
+def content_extent(points: list[Point]) -> float:
+    """Largest side of the content, ignoring the farthest 2% of points on each side.
+
+    Stray entities far from the plan (a forgotten line, a title block in paper scale) must not
+    decide the units of the whole drawing.
+    """
+    if len(points) < 2:
+        return 0.0
+    xs = sorted(p[0] for p in points)
+    ys = sorted(p[1] for p in points)
+    cut = len(xs) * _EXTENT_TRIM // 100
+    low, high = cut, len(xs) - 1 - cut
+    return max(xs[high] - xs[low], ys[high] - ys[low])
 
 
 def read_drawing(path: str | Path) -> Drawing:
-    """Open ``path`` and collect shapes, block inserts, texts and layer names."""
+    """Open ``path`` and collect shapes, block inserts, texts and layer names, in metres."""
     doc, warnings = open_document(path)
-    entities: list = []
+    raw: list = []  # (shape) or (layer, block, position, definition size, sx, sy, rotation)
     texts: list[TextNote] = []
-    block_sizes: dict[str, tuple[float, float]] = {}
-    seen_blocks: set[str] = set()
+    definitions: dict[str, tuple[float, float] | None] = {}
+    points: list[Point] = []
 
     for entity in doc.modelspace():
         kind = entity.dxftype()
@@ -72,22 +89,58 @@ def read_drawing(path: str | Path) -> Drawing:
             continue
         if kind == "INSERT":
             name = entity.dxf.name
-            entities.append(BlockInsert(entity.dxf.layer, name, _insert_point(entity)))
-            if name not in seen_blocks:
-                seen_blocks.add(name)
-                size = _block_size(doc, name)
-                if size:
-                    block_sizes[name] = size
+            if name not in definitions:
+                definitions[name] = _block_size(doc, name)
+            position = _insert_point(entity)
+            if position:
+                points.append(position)
+            raw.append(
+                (
+                    entity.dxf.layer,
+                    name,
+                    position,
+                    definitions[name],
+                    entity.dxf.get("xscale", 1.0),
+                    entity.dxf.get("yscale", 1.0),
+                    entity.dxf.get("rotation", 0.0),
+                )
+            )
             continue
         s = geometry.shape(entity)
         if s is not None:
-            entities.append(s)
+            raw.append(s)
+            if s.bbox:
+                points += [(s.bbox[0], s.bbox[1]), (s.bbox[2], s.bbox[3])]
+            elif s.anchor:
+                points.append(s.anchor)
+
+    units = resolve_units(doc.header.get("$INSUNITS", 0), content_extent(points))
+    if units.warning:
+        warnings.append(units.warning)
+    k = units.scale
+
+    entities: list = []
+    for item in raw:
+        if not isinstance(item, tuple):
+            entities.append(geometry.scaled(item, k))
+            continue
+        layer, name, position, definition, sx, sy, rotation = item
+        size = None
+        if definition:
+            w, h = geometry.insert_size(definition, sx, sy, rotation)
+            size = (round(w * k, _SIZE_DECIMALS), round(h * k, _SIZE_DECIMALS))
+        entities.append(
+            BlockInsert(layer, name, (position[0] * k, position[1] * k) if position else None, size)
+        )
 
     return Drawing(
         path=str(path),
+        units=units,
         entities=entities,
-        texts=texts,
-        block_sizes=block_sizes,
+        texts=[
+            TextNote(t.text, (t.position[0] * k, t.position[1] * k) if t.position else None)
+            for t in texts
+        ],
         layer_names=[layer.dxf.name for layer in doc.layers],
         warnings=warnings,
     )

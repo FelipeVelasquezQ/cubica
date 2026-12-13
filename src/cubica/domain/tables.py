@@ -27,6 +27,7 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "column_height": Assumption(3.60, "m", "usual floor-to-floor height"),
     "slab_thickness": Assumption(0.10, "m", "10 cm slab on steel deck"),
     "wall_height": Assumption(2.80, "m", "usual clear height"),
+    "wall_thickness": Assumption(0.15, "m", "usual block masonry partition"),
     "purlin_spacing": Assumption(1.10, "m", "usual purlin spacing"),
     "waste": Assumption(0.05, "-", "fabrication waste"),
     "pipe_fittings": Assumption(0.20, "-", "fittings over pipe length"),

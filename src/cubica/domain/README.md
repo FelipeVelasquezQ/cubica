@@ -10,5 +10,6 @@ Pure business knowledge, with no file, drawing, spreadsheet or UI access.
 | `vocabulary.py` | Regex patterns that recognise construction concepts in layer names and labels. |
 | `disciplines.py` | Discipline catalog: patterns, units, deductions, requirements, view classes. |
 | `tables.py` | Default assumptions with their source, and steel profile weights. |
-| `takeoff.py` | Quick take-off rules: from classified layers to quantity line items. |
+| `takeoff.py` | From classified layers to line items: each concept is mapped to a library assembly (or a direct count/length rule) and computed by the engine, with a warning for anything that cannot be computed. |
 | `diagnostics.py` | Catalog of situations that need a human decision. |
+| `units.py` | Drawing units: checks the `$INSUNITS` header against the size of the drawing and picks the scale to metres. |
