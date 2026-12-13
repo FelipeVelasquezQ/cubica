@@ -45,11 +45,17 @@ and every line item that uses one is marked as assumed.
 |---|---|---|---|
 | footing | `STR-FTG-ISO` | area | `footing_depth`, `pedestal_section`, `pedestal_height`, `excavation_depth` |
 | beam | `STR-BEAM-GRD` | length | `grade_beam_section`, `excavation_depth` |
+| beam, suspended | `STR-BEAM-SUS` | length | `beam_width`, `beam_depth` |
 | slab | `STR-SLAB-SOG` | area | `slab_thickness` |
 | wall | `ARC-WALL-MAS` | length | `wall_height`, `wall_thickness` |
 | floor | `ARC-FLR-TIL` | area | - |
 | ceiling | `ARC-CLG-SUS` | area | - |
 | purlin | `STR-ROOF-STL` | length | - |
+
+A beam layer is a grade beam unless its name or its labels say it is suspended (`AEREA`,
+`ENTREPISO`, `NIVEL`, `LEVEL`, `N+3.20`, `VA-1`...). Foundation words (`CIMENTACION`, `AMARRE`,
+`GRADE`, `VC-1`...) always mean a grade beam. When neither appears, the layer is computed as grade
+beams and a warning says so, because the earthworks it adds would be wrong for suspended beams.
 
 Pedestals, columns, steel profiles, trusses, rebar and MEP devices are counted or measured
 directly (by count, length or profile weight) without an assembly.
@@ -68,6 +74,8 @@ which the line item lists as `code=value` (for example `n_long=4` bars in a grad
 | `pedestal_height` | 0.85 | m | usual pedestal height |
 | `pedestal_section` | 0.45 | m | follows the column section |
 | `grade_beam_section` | 0.35 | m | usual grade beam section |
+| `beam_width` | 0.3 | m | usual suspended beam width |
+| `beam_depth` | 0.45 | m | usual suspended beam depth (span / 12 for 5.4 m) |
 | `column_height` | 3.6 | m | usual floor-to-floor height |
 | `slab_thickness` | 0.1 | m | 10 cm slab on steel deck |
 | `wall_height` | 2.8 | m | usual clear height |

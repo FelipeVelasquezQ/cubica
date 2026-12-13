@@ -24,6 +24,8 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "pedestal_height": Assumption(0.85, "m", "usual pedestal height"),
     "pedestal_section": Assumption(0.45, "m", "follows the column section"),
     "grade_beam_section": Assumption(0.35, "m", "usual grade beam section"),
+    "beam_width": Assumption(0.30, "m", "usual suspended beam width"),
+    "beam_depth": Assumption(0.45, "m", "usual suspended beam depth (span / 12 for 5.4 m)"),
     "column_height": Assumption(3.60, "m", "usual floor-to-floor height"),
     "slab_thickness": Assumption(0.10, "m", "10 cm slab on steel deck"),
     "wall_height": Assumption(2.80, "m", "usual clear height"),

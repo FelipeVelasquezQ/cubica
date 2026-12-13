@@ -3,7 +3,7 @@
   [
    "VIGAS",
    10,
-   440.7,
+   440.742,
    0.0,
    0,
    1
@@ -22,7 +22,7 @@
    26.0,
    0.0,
    0,
-   3
+   4
   ],
   [
    "ZAPATAS",
@@ -54,7 +54,7 @@
    "VIGAS",
    "02.01.02",
    "Excavation for grade beam",
-   242.39,
+   242.41,
    "m3",
    4
   ],
@@ -62,7 +62,7 @@
    "VIGAS",
    "02.02.01",
    "Lean concrete blinding under beam",
-   198.31,
+   198.33,
    "m2",
    4
   ],
@@ -78,7 +78,7 @@
    "VIGAS",
    "4.1",
    "Grade beam reinforcing steel",
-   4220.68,
+   4220.94,
    "kg",
    9
   ],
@@ -86,7 +86,7 @@
    "VIGAS",
    "02.06.01",
    "Compacted backfill over beam",
-   178.48,
+   178.5,
    "m3",
    5
   ],
@@ -94,7 +94,7 @@
    "VIGAS",
    "02.07.01",
    "Haul-off and disposal of beam surplus",
-   242.39,
+   242.41,
    "m3",
    5
   ],
@@ -245,11 +245,11 @@
  ],
  "consolidated": [
   [
-   242.39,
+   242.41,
    "m3"
   ],
   [
-   208.55,
+   208.57,
    "m2"
   ],
   [
@@ -257,15 +257,15 @@
    "m3"
   ],
   [
-   4437.96,
+   4438.22,
    "kg"
   ],
   [
-   183.13,
+   183.15,
    "m3"
   ],
   [
-   251.39,
+   251.41,
    "m3"
   ],
   [
@@ -326,6 +326,7 @@
   ]
  ],
  "warnings": [
+  "VIGAS: quantified as grade beams (with excavation, blinding and backfill) because nothing on the layer or its labels says the level; if they are suspended beams, rename the layer (for example 'VIGAS AEREAS') and compute again",
   "VIGAS: the beam length adds every drawn line (440.7 m); if it is drawn by both faces, halve it",
   "MUROS: wall measured gross; deduct door and window openings",
   "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it"

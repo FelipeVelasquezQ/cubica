@@ -120,6 +120,29 @@ PROFILE_NAME = re.compile(r"^(IPE|HEA|HEB|PHR|TR-|PTE|TUB|HSS|W\d|C\d+X)", re.IG
 # Purlin profiles (cold-formed PHR sections) among the profile names.
 PURLIN_PROFILE = re.compile(r"^PHR", re.IGNORECASE)
 
+# Level of a beam layer: grade beams carry earthworks (excavation, blinding, backfill),
+# suspended beams do not. Matched against the layer name and the labels next to it.
+FOUNDATION_BEAM = re.compile(
+    r"CIMENT|FUNDAC|FOUNDATION|\bGRADE\b|AMARRE|RIOSTRA|\bVC-?\d|\bVF-?\d", re.IGNORECASE
+)
+SUSPENDED_BEAM = re.compile(
+    r"A[EÉ]REAS?\b|ENTREPISO|ELEVAD|SUSPEND|\bNIVEL\b|\bLEVEL\b|\bN\s?\+\s?\d|\bVA-?\d",
+    re.IGNORECASE,
+)
+
+
+def beam_level(texts: list[str]) -> str | None:
+    """``"foundation"``, ``"suspended"`` or ``None`` when the texts do not say the level.
+
+    Foundation evidence wins: a grade beam label is more specific than a level mark.
+    """
+    if any(FOUNDATION_BEAM.search(t) for t in texts):
+        return "foundation"
+    if any(SUSPENDED_BEAM.search(t) for t in texts):
+        return "suspended"
+    return None
+
+
 # Layers of structural elements that the diagnosis inspects besides profile layers.
 STRUCTURAL_LAYER = re.compile(r"^(VIGA|COLUMNA|ZAPAT|CERCHA|CORREA)", re.IGNORECASE)
 

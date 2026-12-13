@@ -29,6 +29,7 @@ from cubica.domain.engine import Assembly
 from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
+from cubica.domain.vocabulary import beam_level
 
 MEASURED = "measured"
 MEASURED_AND_ASSUMED = "measured + assumed"
@@ -112,6 +113,33 @@ ASSEMBLY_MAPPINGS: dict[str, AssemblyMapping] = {
     "ceiling": AssemblyMapping("ARC-CLG-SUS", "area", lambda layer, _v: {"area": layer.area}, ()),
     "purlin": AssemblyMapping("STR-ROOF-STL", "length", _purlin_parameters, ()),
 }
+
+# Beams are grade beams unless their layer or labels say they are suspended (see
+# vocabulary.beam_level); a suspended beam has no excavation, blinding or backfill.
+SUSPENDED_BEAM_MAPPING = AssemblyMapping(
+    "STR-BEAM-SUS",
+    "length",
+    lambda layer, v: {"L": layer.length, "b": v["beam_width"], "h": v["beam_depth"]},
+    ("beam_width", "beam_depth"),
+)
+
+
+def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]]:
+    """The assembly mapping of a classified layer, and the warning its choice needs."""
+    mapping = ASSEMBLY_MAPPINGS[layer.concept]
+    if layer.concept != "beam":
+        return mapping, []
+    level = beam_level([layer.layer, *(e.text for e in layer.evidence)])
+    if level == "suspended":
+        return SUSPENDED_BEAM_MAPPING, []
+    if level is None:
+        return mapping, [
+            f"{layer.layer}: quantified as grade beams (with excavation, blinding and backfill) "
+            f"because nothing on the layer or its labels says the level; if they are suspended "
+            f"beams, rename the layer (for example 'VIGAS AEREAS') and compute again"
+        ]
+    return mapping, []
+
 
 # Layers whose entities are elements that can be counted (blocks, closed outlines). A layer of
 # loose lines does not say how many doors or devices it draws.
@@ -223,7 +251,7 @@ def required_assumptions(classification: list[LayerClassification]) -> list[str]
     needed: set[str] = set()
     for layer in classification:
         if layer.concept in ASSEMBLY_MAPPINGS:
-            needed |= set(ASSEMBLY_MAPPINGS[layer.concept].assumptions)
+            needed |= set(_mapping_for(layer)[0].assumptions)
         elif layer.concept:
             needed |= _direct_rule_assumptions(layer.concept)
     return [key for key in ASSUMPTIONS if key in needed]
@@ -388,9 +416,9 @@ def build_line_items(
         if concept is None:
             continue
         if concept in ASSEMBLY_MAPPINGS:
-            new_items, new_warnings = _assembly_items(
-                layer, ASSEMBLY_MAPPINGS[concept], values, library, criteria
-            )
+            mapping, choice_warnings = _mapping_for(layer)
+            new_items, new_warnings = _assembly_items(layer, mapping, values, library, criteria)
+            new_warnings = choice_warnings + new_warnings
         elif concept in DIRECT_RULES:
             new_items, new_warnings = _direct_items(layer, values)
         else:
