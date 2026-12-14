@@ -8,6 +8,7 @@ arcs; bounding boxes still use the vertices only.
 
 from __future__ import annotations
 
+import itertools
 import math
 from dataclasses import replace
 
@@ -83,6 +84,53 @@ def polygon_area(points: list[Point], bulge: list[float] | None = None) -> float
     return abs(signed)
 
 
+ARC_STEP_DEG = 15  # a sampled arc turns at most this much per chord
+
+
+def arc_points(centre: Point, radius: float, start: float, sweep: float) -> list[Point]:
+    """Points along an arc from angle ``start`` turning ``sweep`` radians (counter-clockwise
+    when positive), both ends included."""
+    steps = max(2, math.ceil(abs(math.degrees(sweep)) / ARC_STEP_DEG))
+    return [
+        (
+            centre[0] + radius * math.cos(start + sweep * i / steps),
+            centre[1] + radius * math.sin(start + sweep * i / steps),
+        )
+        for i in range(steps + 1)
+    ]
+
+
+def bulge_points(a: Point, b: Point, bulge: float) -> list[Point]:
+    """Points from ``a`` to ``b`` (``b`` excluded) along a polyline segment with ``bulge``."""
+    chord = math.dist(a, b)
+    if not bulge or not chord:
+        return [a]
+    angle = 4 * math.atan(bulge)  # signed: positive turns counter-clockwise
+    radius = chord / (2 * math.sin(abs(angle) / 2))
+    # the centre lies on the chord's perpendicular, to the left of a -> b for a positive bulge
+    offset = radius * math.cos(abs(angle) / 2) * math.copysign(1, bulge)
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    nx, ny = -(b[1] - a[1]) / chord, (b[0] - a[0]) / chord
+    centre = (mx + nx * offset, my + ny * offset)
+    start = math.atan2(a[1] - centre[1], a[0] - centre[0])
+    return arc_points(centre, radius, start, angle)[:-1]
+
+
+def flat_path(points: list[Point], closed: bool, bulge: list[float] | None = None) -> list[Point]:
+    """A polyline's vertex path with its arc segments sampled as chords."""
+    if not points:
+        return []
+    bulge = bulge or [0.0] * len(points)
+    n = len(points)
+    segments = n if closed else n - 1
+    path: list[Point] = []
+    for i in range(segments):
+        path += bulge_points(points[i], points[(i + 1) % n], bulge[i])
+    if not closed:
+        path.append(points[-1])
+    return path
+
+
 def bbox_of(points: list[Point]) -> BBox | None:
     if not points:
         return None
@@ -101,18 +149,24 @@ def shape(entity) -> Shape | None:
         a, b = entity.dxf.start, entity.dxf.end
         length = math.dist((a.x, a.y), (b.x, b.y))
         points = [(a.x, a.y), (b.x, b.y)]
-        return Shape(layer, kind, length, 0.0, False, 2, bbox_of(points), points[0])
+        return Shape(layer, kind, length, 0.0, False, 2, bbox_of(points), points[0], tuple(points))
     if kind in ("ARC", "CIRCLE"):
         radius = entity.dxf.radius
         centre = (entity.dxf.center.x, entity.dxf.center.y)
         if kind == "ARC":
             sweep = (entity.dxf.end_angle - entity.dxf.start_angle) % 360
             length = math.radians(sweep) * radius
-            return Shape(layer, kind, length, 0.0, False, 0, None, centre)
+            path = arc_points(
+                centre, radius, math.radians(entity.dxf.start_angle), math.radians(sweep)
+            )
+            return Shape(layer, kind, length, 0.0, False, 0, None, centre, tuple(path))
         x, y = centre
         circle_box = (x - radius, y - radius, x + radius, y + radius)
         area = math.pi * radius**2
-        return Shape(layer, kind, 2 * math.pi * radius, area, True, 0, circle_box, centre)
+        ring = arc_points(centre, radius, 0.0, 2 * math.pi)[:-1]
+        return Shape(
+            layer, kind, 2 * math.pi * radius, area, True, 0, circle_box, centre, tuple(ring)
+        )
     points = vertices(entity)
     bulge = bulges(entity)
     closed = bool(entity.closed if kind == "LWPOLYLINE" else entity.is_closed)
@@ -125,6 +179,7 @@ def shape(entity) -> Shape | None:
         len(points),
         bbox_of(points),
         points[0] if points else None,
+        tuple(flat_path(points, closed, bulge)),
     )
 
 
@@ -138,6 +193,7 @@ def scaled(s: Shape, k: float) -> Shape:
         area=s.area * k * k,
         bbox=tuple(v * k for v in s.bbox) if s.bbox else None,
         anchor=(s.anchor[0] * k, s.anchor[1] * k) if s.anchor else None,
+        path=tuple((x * k, y * k) for x, y in s.path),
     )
 
 
@@ -192,3 +248,55 @@ def nested_outlines(boxes: list[BBox]) -> set[int]:
         else:
             outer.append(boxes[i])
     return nested
+
+
+# --------------------------------------------------------------------------
+# Footprints of the quantity model (a picture of the take-off, never a measurement)
+# --------------------------------------------------------------------------
+
+# Long strips are cut into pieces of this length so that the drawing order stays right where a
+# long wall passes a small element (the model is drawn back to front, piece by piece).
+STRIP_PIECE_M = 3.0
+
+
+def counter_clockwise(ring: list[Point]) -> tuple[Point, ...]:
+    """The ring in counter-clockwise order (the order the 3D view expects)."""
+    n = len(ring)
+    signed = sum(
+        ring[i][0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * ring[i][1] for i in range(n)
+    )
+    return tuple(ring if signed >= 0 else ring[::-1])
+
+
+def square_ring(centre: Point, side: float) -> tuple[Point, ...]:
+    x, y, h = centre[0], centre[1], side / 2
+    return (x - h, y - h), (x + h, y - h), (x + h, y + h), (x - h, y + h)
+
+
+def strip_rings(
+    path: tuple[Point, ...], width: float, closed: bool = False
+) -> list[tuple[Point, ...]]:
+    """A drawn line widened to ``width`` (half on each side), as counter-clockwise rings of at
+    most :data:`STRIP_PIECE_M` along the line. Corners overlap."""
+    points = list(path) + ([path[0]] if closed and len(path) > 2 else [])
+    half = width / 2
+    out: list[tuple[Point, ...]] = []
+    for a, b in itertools.pairwise(points):
+        length = math.dist(a, b)
+        if not length:
+            continue
+        nx, ny = -(b[1] - a[1]) / length * half, (b[0] - a[0]) / length * half
+        pieces = max(1, math.ceil(length / STRIP_PIECE_M))
+        for i in range(pieces):
+            t0, t1 = i / pieces, (i + 1) / pieces
+            p = (a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0)
+            q = (a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1)
+            out.append(
+                (
+                    (p[0] - nx, p[1] - ny),
+                    (q[0] - nx, q[1] - ny),
+                    (q[0] + nx, q[1] + ny),
+                    (p[0] + nx, p[1] + ny),
+                )
+            )
+    return out

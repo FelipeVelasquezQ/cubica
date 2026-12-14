@@ -124,6 +124,11 @@ SUSPENDED_BEAM_MAPPING = AssemblyMapping(
 )
 
 
+def is_suspended_beam(layer: LayerClassification) -> bool:
+    """Whether a beam layer is quantified as suspended beams rather than grade beams."""
+    return beam_level([layer.layer, *(e.text for e in layer.evidence)]) == "suspended"
+
+
 def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]]:
     """The assembly mapping of a classified layer, and the warning its choice needs."""
     mapping = ASSEMBLY_MAPPINGS[layer.concept]

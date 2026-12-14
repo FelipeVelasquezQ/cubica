@@ -32,6 +32,9 @@ class Shape:
     vertices: int
     bbox: BBox | None
     anchor: Point | None  # first vertex or centre; used to find nearby labels
+    # the drawn path, arcs sampled as short chords (a closed path does not repeat its first
+    # point); used to draw the quantity model, never to measure
+    path: tuple[Point, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,7 @@ class BlockInsert:
     block: str
     position: Point | None
     size: tuple[float, float] | None  # footprint (width, height) including the insert scale
+    bbox: BBox | None = None  # where the footprint lies on the plan (insert point, scale, turn)
 
     @property
     def footprint(self) -> float:

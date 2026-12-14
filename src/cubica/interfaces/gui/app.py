@@ -31,6 +31,7 @@ from cubica.infrastructure.json_files import load_learned_layers, save_learned_l
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.paths import library_path
 from cubica.interfaces import text_reports
+from cubica.interfaces.gui.model_view import ModelWindow, PlanModel
 from cubica.interfaces.gui.theme import (
     AMBER,
     BODY,
@@ -52,6 +53,7 @@ from cubica.interfaces.gui.theme import (
     draw_logo,
 )
 from cubica.services import classification, diagnosis, inventory
+from cubica.services.model3d import build_model
 from cubica.services.quantities import takeoff_from_line_items
 
 UI_POLL_MS = 50
@@ -85,6 +87,7 @@ class CubicaApp(tk.Tk):
         self._warnings: list[str] = []
         self._plan_warnings: list[str] = []  # from reading the plans: scale, blocks, geometry
         self._drawings: dict[tuple[str, int], Drawing] = {}  # (path, modified) -> drawing
+        self._model_window: tk.Toplevel | None = None
         self.output_dir = str(Path.cwd())
         # worker threads never touch Tk: they post callbacks here and the UI thread runs them
         self._ui_calls: queue.Queue[tuple[Callable, tuple]] = queue.Queue()
@@ -235,10 +238,12 @@ class CubicaApp(tk.Tk):
             side, text="Compute quantities", style="Action.TButton", command=self.compute
         )
         self.btn_compute.pack(fill="x", padx=24)
-        self.btn_export = ttk.Button(
-            side, text="Export to Excel", state="disabled", command=self.export
-        )
-        self.btn_export.pack(fill="x", padx=24, pady=(9, 0))
+        row = ttk.Frame(side, style="Panel.TFrame")
+        row.pack(fill="x", padx=24, pady=(9, 0))
+        self.btn_export = ttk.Button(row, text="Export", state="disabled", command=self.export)
+        self.btn_export.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        self.btn_model = ttk.Button(row, text="3D model", state="disabled", command=self.show_model)
+        self.btn_model.pack(side="left", fill="x", expand=True, padx=(4, 0))
         ttk.Button(side, text="Review assumptions", command=self.assumptions_dialog).pack(
             fill="x", padx=24, pady=(7, 0)
         )
@@ -313,7 +318,8 @@ class CubicaApp(tk.Tk):
         )
         for button in buttons:
             button.config(state=state)
-        self.btn_export.config(state="normal" if self._quantities and not busy else "disabled")
+        for button in (self.btn_export, self.btn_model):
+            button.config(state="normal" if self._quantities and not busy else "disabled")
         if busy:
             self.progress.pack(side="right", padx=26)
             self.progress.start(12)
@@ -397,6 +403,9 @@ class CubicaApp(tk.Tk):
         self._quantities = []
         self._warnings = []
         self.btn_export.config(state="disabled")
+        self.btn_model.config(state="disabled")
+        if self._model_window is not None and self._model_window.winfo_exists():
+            self._model_window.destroy()  # it shows the take-off that is no longer valid
         if had_takeoff:
             self._log(f"\n  {reason}: compute the quantities again before exporting.\n", "warn")
             self._set_status(f"{reason} - compute again")
@@ -658,6 +667,7 @@ class CubicaApp(tk.Tk):
             self._log("\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.btn_export.config(state="normal")
+        self.btn_model.config(state="normal")
 
     def confirm_layers(self) -> None:
         """Ask what the uncertain layers are and remember the answers for future plans."""
@@ -793,6 +803,37 @@ class CubicaApp(tk.Tk):
             side="left", padx=(0, 8)
         )
         ttk.Button(buttons, text="Save", style="Action.TButton", command=save).pack(side="left")
+
+    def show_model(self) -> None:
+        """Draw the computed take-off of each plan in 3D (built on a worker: plans can be large)."""
+        if not self._quantities:
+            messagebox.showinfo(APP_NAME, "Compute the quantities first.")
+            return
+        plans = list(zip(self.plans, self._classification, strict=True))
+        values = {key: self.assumptions.get(key, a.value) for key, a in ASSUMPTIONS.items()}
+        items = list(self._items)
+
+        def work() -> list[PlanModel]:
+            models = []
+            for path, layers in plans:
+                name = Path(path).name
+                models.append(
+                    PlanModel(
+                        name,
+                        build_model(self._read(path), layers, values),
+                        tuple(layers),
+                        tuple(i for i in items if i.plan == name),
+                    )
+                )
+            return models
+
+        def done(models: list[PlanModel]) -> None:
+            self._set_busy(False, "3D model ready")
+            if self._model_window is not None and self._model_window.winfo_exists():
+                self._model_window.destroy()
+            self._model_window = ModelWindow(self, models, values, set(self.assumptions))
+
+        self._run_in_background(work, done, "Building the 3D model…")
 
     def export(self) -> None:
         if not self._quantities:
