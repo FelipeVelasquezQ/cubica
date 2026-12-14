@@ -12,4 +12,5 @@ Pure business knowledge, with no file, drawing, spreadsheet or UI access.
 | `tables.py` | Default assumptions with their source, and steel profile weights. |
 | `takeoff.py` | From classified layers to line items: each concept is mapped to a library assembly (or a direct count/length rule) and computed by the engine, with a warning for anything that cannot be computed. |
 | `diagnostics.py` | Catalog of situations that need a human decision. |
+| `model3d.py` | Quantity model rules: the solids each concept produces (footing in its pit with a pedestal, grade beam in its trench, walls, slabs, steel) with levels taken from the take-off assumptions, and the checks that only show once pieces are stacked. |
 | `units.py` | Drawing units: checks the `$INSUNITS` header against the size of the drawing and picks the scale to metres. |

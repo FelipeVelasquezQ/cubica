@@ -21,6 +21,26 @@ Fixed in this change:
   decisions reach the "points to review" list.
 - Export is disabled while the take-off is stale (plans, assumptions or layer memory changed).
 
+## 3D quantity model (implemented)
+
+**3D model** (next to Export) draws the computed take-off of each plan. The footprints come from
+the plan; levels and widths come from the same assumptions the quantities use.
+
+| Material, footings selected | Plan or assumed |
+|---|---|
+| ![3D model, footings selected](img/model-3d-footings.png) | ![3D model by origin](img/model-3d-origin.png) |
+
+- Clicking an element lists what was measured (entities, pieces, area, length), the assumed
+  values it uses, and the line items of its layer; the rest of the model fades.
+- "Plan or assumed" colours a top face by where its footprint comes from (an outline drawn on the
+  plan, a line whose width is assumed, or an assumed pedestal) and every side in amber, because
+  heights are never on the plan.
+- Checks show what the numbers alone do not: pedestals that end above or below the floor because
+  founding depth, footing depth and pedestal height do not add up.
+- Limits: the view is isometric and drawn back to front by levels (pits, below ground, slabs, the
+  rest), so unusual overlaps can be drawn in the wrong order; at most 6000 solids are drawn;
+  openings in slabs are not cut; walls drawn by both faces appear twice.
+
 ## Proposed
 
 Three screens, one per step of the work. The interactive version is a design canvas that can be

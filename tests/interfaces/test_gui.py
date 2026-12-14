@@ -255,16 +255,15 @@ def test_every_side_panel_button_is_visible(window, height):
     window.geometry(f"1180x{height}")
     window.update()
     try:
-        buttons = [
-            w
-            for w in window.winfo_children()[1].winfo_children()[0].winfo_children()
-            if w.winfo_class() == "TButton"
-        ]
-        side = buttons[0].master
-        assert len(buttons) == 9
+        side = window.winfo_children()[1].winfo_children()[0]
+        rows = [side, *(w for w in side.winfo_children() if w.winfo_class() == "TFrame")]
+        buttons = [w for row in rows for w in row.winfo_children() if w.winfo_class() == "TButton"]
+        assert len(buttons) == 10
         for button in buttons:  # 'Review assumptions' was hidden under the footer
             assert button.winfo_height() >= button.winfo_reqheight(), button["text"]  # squashed
-            assert button.winfo_y() + button.winfo_height() <= side.winfo_height(), button["text"]
+            bottom = button.winfo_rooty() + button.winfo_height() - side.winfo_rooty()
+            assert bottom <= side.winfo_height(), button["text"]
+            assert button.winfo_width() >= button.winfo_reqwidth(), button["text"]  # cut text
     finally:
         window.withdraw()
 
@@ -288,3 +287,76 @@ def test_open_diagnosis_decisions_are_points_to_review(app, synthetic_plan):
     (warning,) = [w for w in app._warnings if "VIGAS" in w and "400.0 m" in w]
     assert "included in the quantities" in warning
     assert app._warnings.index(warning) < 3  # shown among the first points, not after six
+
+
+def test_the_3d_model_shows_the_take_off_and_its_line_items(app, synthetic_plan):
+    from cubica.interfaces.gui.model_view import ModelWindow
+
+    assert str(app.btn_model["state"]) == "disabled"  # nothing computed yet
+    app._add_plans([str(synthetic_plan)])
+    app.assumptions = {key: a.value for key, a in ASSUMPTIONS.items()}
+    app.compute()
+    _wait_until_idle(app)
+    assert str(app.btn_model["state"]) == "normal"
+    app.show_model()
+    _wait_until_idle(app)
+    view = app._model_window
+    assert isinstance(view, ModelWindow)
+    try:
+        view.update()
+        solids = view.plan.model.solids
+        assert {s.layer for s in solids} >= {"ZAPATAS", "MUROS"}
+        faces = view.canvas.find_withtag("face")
+        assert len(faces) == len(view._faces) > len(solids)
+
+        # clicking a footing selects its layer and lists the layer's line items, and only them
+        footing = next(
+            f for f in view._faces if solids[f.solid].name == "footing" and f.kind == "top"
+        )
+        x = sum(p[0] for p in footing.points) / 4 * view._scale + view._offset[0]
+        y = sum(p[1] for p in footing.points) / 4 * view._scale + view._offset[1]
+        assert view.layer_at(x, y) == "ZAPATAS"
+        view.select_layer("ZAPATAS")
+        listed = [view.table.item(row, "text") for row in view.table.get_children()]
+        expected = [i.description for i in app._items if i.layer == "ZAPATAS"]
+        assert listed == expected and listed
+        assert "Excavation depth: 1.00 m (default)" in view.assumed.cget("text")
+
+        # the other layers fade; the colour mode recolours without projecting again
+        wall = next(
+            i for i, n in view._items.items() if solids[view._faces[n].solid].layer == "MUROS"
+        )
+        faded = view.canvas.itemcget(wall, "fill")
+        view.select_layer(None)
+        assert view.canvas.itemcget(wall, "fill") != faded
+        view.mode.set("origin")
+        view.recolour()
+        assert view.canvas.find_withtag("face") == faces
+    except BaseException:
+        view.destroy()
+        raise
+
+    # new plans or values make the model stale, like the export: the window closes
+    app._invalidate_takeoff("test")
+    assert str(app.btn_model["state"]) == "disabled"
+    assert not view.winfo_exists()
+
+
+def test_plans_with_the_same_file_name_can_both_be_shown(window):
+    from cubica.domain.model3d import QuantityModel, Solid
+    from cubica.interfaces.gui.model_view import ModelWindow, PlanModel
+
+    def plan(x):  # one slab per plan, at different places
+        ring = ((x, 0), (x + 1, 0), (x + 1, 1), (x, 1))
+        solid = Solid("LOSA", "slab", "slab", "concrete", ring, 0.0, 0.1, ("slab_thickness",))
+        return PlanModel("Plan.dxf", QuantityModel((solid,), (), ()), (), ())
+
+    first, second = plan(0), plan(50)
+    view = ModelWindow(window, [first, second], {}, set())
+    try:
+        view.plan_box.current(1)
+        view.plan_box.event_generate("<<ComboboxSelected>>")
+        view.update()
+        assert view.plan is second
+    finally:
+        view.destroy()

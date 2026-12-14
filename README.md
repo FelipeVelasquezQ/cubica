@@ -57,8 +57,12 @@ DWG files are converted automatically when the free
 3. **Confirm layers…** tells CUBICA what an uncertain layer is; the answer is remembered.
 4. **Compute quantities** asks for the values that are not on the plan (wall height, footing
    depth…), suggesting the usual one, and shows the take-off with its cost codes.
-5. **Export to Excel** writes the workbook: Project, Quantities, Measurement criteria, Detail per
+5. **Export** writes the Excel workbook: Project, Quantities, Measurement criteria, Detail per
    element, Assumptions and Review.
+6. **3D model** draws the take-off of each plan: footings in their pits with pedestals, grade
+   beams in their trenches, walls, slabs and steel. Click an element to see what was measured on
+   the plan, which values were assumed and the line items it feeds; colour it by material or by
+   origin (drawn on the plan or assumed). It is a check of the take-off, not a building model.
 
 ### Command line
 
