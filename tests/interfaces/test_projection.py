@@ -5,7 +5,14 @@ from __future__ import annotations
 import pytest
 
 from cubica.domain.model3d import Solid
-from cubica.interfaces.gui.model_view import face_colour, mix, project, view_point
+from cubica.interfaces.gui.projection import (
+    face_colour,
+    ground_lines,
+    label_points,
+    mix,
+    project,
+    view_point,
+)
 
 
 def _box(x0, y0, x1, y1, z0, z1, concept="footing", hollow=False, source="plan"):
@@ -64,3 +71,18 @@ def test_origin_colours_tell_drawn_from_assumed():
 @pytest.mark.parametrize(("t", "expected"), [(0, "#000000"), (1, "#ffffff"), (0.5, "#808080")])
 def test_mix(t, expected):
     assert mix("#000000", "#FFFFFF", t) == expected
+
+
+def test_a_layer_is_labelled_above_its_tallest_solid():
+    footing = _box(0, 0, 2, 2, -1, -0.65)
+    pedestal = _box(0.8, 0.8, 1.2, 1.2, -0.65, 0.2)
+    pit = _box(0, 0, 2, 2, -1, 0, hollow=True)  # an opening is never labelled
+    (point,) = label_points((pit, footing, pedestal), 0).values()
+    assert point == pytest.approx(view_point(1.0, 1.0, 0.2))
+
+
+def test_the_ground_grid_covers_the_model_with_round_steps():
+    lines = ground_lines((_box(0, 0, 10, 4, 0, 1),), 0)
+    # 2 m around the model, one line per metre: x from -2 to 12, y from -2 to 6
+    assert len(lines) == 15 + 9
+    assert ground_lines((), 0) == []

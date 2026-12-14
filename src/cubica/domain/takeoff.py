@@ -456,15 +456,21 @@ def build_line_items(
             )
         items += new_items
         warnings += new_warnings
-    # the footing assembly already includes one pedestal per footing
-    if any(i.concept == "footing" for i in items):
-        warnings += [
-            f"{layer}: pedestal concrete is also computed with each footing (pedestal_section x "
-            f"pedestal_height); if these pedestals sit on those footings, they are counted twice: "
-            f"remove one of the two"
-            for layer in dict.fromkeys(i.layer for i in items if i.concept == "pedestal")
-        ]
+    warnings += [
+        f"{layer}: pedestal concrete is also computed with each footing (pedestal_section x "
+        f"pedestal_height); if these pedestals sit on those footings, they are counted twice: "
+        f"remove one of the two"
+        for layer in double_counted_pedestals(items)
+    ]
     return items, warnings
+
+
+def double_counted_pedestals(items: list[LineItem]) -> list[str]:
+    """Pedestal layers whose concrete may be counted twice: the footing assembly already
+    includes one pedestal per footing."""
+    if not any(i.concept == "footing" for i in items):
+        return []
+    return list(dict.fromkeys(i.layer for i in items if i.concept == "pedestal"))
 
 
 def consolidation_key(cost_code: str | None, description: str, unit: str) -> tuple:
