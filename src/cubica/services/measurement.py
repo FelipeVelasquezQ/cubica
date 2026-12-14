@@ -27,6 +27,7 @@ from cubica.domain.models import (
     MeasurementResult,
 )
 from cubica.infrastructure.dxf.geometry import LINEAR, bbox_inside, is_elongated_outline
+from cubica.services.diagnosis import without_outliers
 
 # How geometry becomes a useful length:
 #   length  -> the entity is the element axis; added as is
@@ -51,12 +52,6 @@ def _shapes_by_layer(drawing: Drawing, zone) -> dict[str, list]:
     return layers
 
 
-def _without_outliers(shapes: list) -> list:
-    lengths = sorted(s.length for s in shapes)
-    median = lengths[len(lengths) // 2]
-    return [s for s in shapes if s.length <= OUTLIER_FACTOR * median]
-
-
 def _apply_decisions(
     shapes: dict[str, list], decisions: list[dict]
 ) -> tuple[dict[str, str], list[str]]:
@@ -70,7 +65,7 @@ def _apply_decisions(
         if rule == "OUTLIER_ENTITY" and layer in shapes:
             if answer == "discard":
                 before = len(shapes[layer])
-                shapes[layer] = _without_outliers(shapes[layer])
+                shapes[layer] = without_outliers(shapes[layer])
                 notes.append(f"{layer}: {before - len(shapes[layer])} outlier(s) discarded")
         elif rule == "OUTLINE_DRAWN" and answer in RULES:
             rule_overrides[layer] = answer

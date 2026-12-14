@@ -335,3 +335,24 @@ def test_pedestals_counted_twice_are_flagged(library):
         pytest.approx(2 * 0.69, abs=0.01)
     )
     assert any(w.startswith("PEDESTALES: pedestal concrete is also computed") for w in warnings)
+
+
+def test_discarded_outliers_leave_the_take_off(make_plan):
+    """Answering 'discard' to an atypical-length decision removes those lines, with a note."""
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+    from cubica.services.diagnosis import analyze, discard_outliers
+
+    def draw(doc, msp):
+        for i in range(5):  # five 4 m beams and one 400 m leftover
+            msp.add_line((0, i * 2.0), (4, i * 2.0), dxfattribs={"layer": "VIGAS"})
+        msp.add_line((0, 40), (400, 40), dxfattribs={"layer": "VIGAS"})
+        msp.add_line((0, 50), (0, 50), dxfattribs={"layer": "VIGAS"})  # zero length: ignored
+
+    drawing = read_drawing(make_plan(draw))
+    (decision,) = [d for d in analyze(drawing).decisions if d.rule == "OUTLIER_ENTITY"]
+    kept, notes = discard_outliers(drawing, {decision.layer})
+    (beams,) = [x for x in classify(kept) if x.layer == "VIGAS"]
+    assert beams.length == pytest.approx(20.0)  # 5 x 4 m; the 400 m line is gone
+    assert notes == ["VIGAS: 1 line(s) discarded as drawing leftovers (your answer)"]
+    assert discard_outliers(drawing, set()) == (drawing, [])

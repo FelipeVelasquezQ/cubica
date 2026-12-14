@@ -7,11 +7,7 @@ it into a priced-ready quantity table in Excel. Every line item says whether it 
 the plan** or **assumed**, which assumption it used and where that value comes from, so a
 take-off can be defended in a bid review instead of trusted blindly.
 
-<!--
-Screenshots: run dist\Cubica.exe on a sample plan, save the images in docs/img/ and uncomment.
-![Main window](docs/img/main-window.png)
-![Quantity workbook](docs/img/workbook.png)
--->
+![Quantities, grouped by chapter, with the origin of each line](docs/img/app-4-quantities.png)
 
 ## What it does
 
@@ -51,18 +47,29 @@ DWG files are converted automatically when the free
 
 ### Desktop application
 
-1. **Open plans…** and pick one or more DWG/DXF files.
-2. **What can be quantified?**, **What is on the plan?** and **Pending decisions** explain
-   what the plans contain before computing.
-3. **Confirm layers…** tells CUBICA what an uncertain layer is; the answer is remembered.
-4. **Compute quantities** asks for the values that are not on the plan (wall height, footing
-   depth…), suggesting the usual one, and shows the take-off with its cost codes.
-5. **Export** writes the Excel workbook: Project, Quantities, Measurement criteria, Detail per
-   element, Assumptions and Review.
-6. **3D model** draws the take-off of each plan: footings in their pits with pedestals, grade
-   beams in their trenches, walls, slabs and steel. Click an element to see what was measured on
-   the plan, which values were assumed and the line items it feeds; colour it by material or by
-   origin (drawn on the plan or assumed). It is a check of the take-off, not a building model.
+The window follows the work in four steps, listed on the left with what each one still needs.
+
+1. **Plans** — **Add plans** and pick one or more DWG/DXF files. Each plan is read and analysed
+   at once: units (declared or inferred from the drawing), layers recognised, decisions to answer.
+2. **Layers** — every layer with what it was recognised as, the evidence (labels, block and layer
+   names) and what the plan gives. Select a layer to correct it in place; answers are remembered
+   for the next plans. Decisions such as a 400 m drawing leftover among 5 m beams are answered
+   with a button (**Discard** takes it out of the measurement, with a note in the review list).
+3. **Values not on the plan** — only the values this take-off uses, grouped by discipline, with
+   the usual value, its source and how many line items each one feeds. A wrong value is marked
+   on its own field and nothing is saved.
+4. **Quantities** — line items grouped by chapter, with their origin (*Measured* or *Assumed · n*),
+   filters and search; the selected line shows what was measured, which values were assumed and
+   the formula. Points to review come most important first; a pedestal that may also be counted
+   with its footing is flagged on its line.
+
+**Export to Excel** writes the workbook: Project, Quantities, Measurement criteria, Detail per
+element, Assumptions and Review. **3D model** draws the take-off of each plan: footings in their
+pits with pedestals, grade beams in their trenches, walls, slabs and steel. Click an element or a
+layer to see what was measured and what was assumed; try another wall height or founding depth
+and every quantity is computed again, with the change against the take-off, until **Use these
+values**. It is a check of the take-off, not a building model. See
+[docs/ui-proposal.md](docs/ui-proposal.md) for every screen.
 
 ### Command line
 

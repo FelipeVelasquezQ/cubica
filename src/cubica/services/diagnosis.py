@@ -7,10 +7,11 @@ returns them as a short list of questions with a suggested answer.
 from __future__ import annotations
 
 import collections
+from dataclasses import replace
 from itertools import pairwise
 
 from cubica.domain.diagnostics import OUTLIER_FACTOR
-from cubica.domain.models import BlockInsert, Decision, DiagnosisResult, Drawing
+from cubica.domain.models import BlockInsert, Decision, DiagnosisResult, Drawing, Shape
 from cubica.domain.vocabulary import (
     MAX_VIEW_TITLE_LENGTH,
     PROFILE_NAME,
@@ -156,3 +157,37 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
         views=titles,
         decisions=decisions,
     )
+
+
+def without_outliers(shapes: list[Shape]) -> list[Shape]:
+    """The shapes of one layer without those longer than :data:`OUTLIER_FACTOR` times the
+    median length (the ``discard`` answer to an ``OUTLIER_ENTITY`` decision)."""
+    lengths = sorted(s.length for s in shapes)
+    if not lengths:
+        return shapes
+    median = lengths[len(lengths) // 2]
+    return [s for s in shapes if s.length <= OUTLIER_FACTOR * median]
+
+
+def discard_outliers(drawing: Drawing, layers: set[str]) -> tuple[Drawing, list[str]]:
+    """A copy of ``drawing`` without the outlier lines of ``layers``, and one note per layer
+    saying how many were discarded (the user's answer to the decision, never silent)."""
+    if not layers:
+        return drawing, []
+    lines: dict[str, list[Shape]] = collections.defaultdict(list)
+    for entity in drawing.entities:
+        # zero-length lines would pull the median to zero and discard every real line
+        linear = isinstance(entity, Shape) and entity.kind in LINEAR and entity.length > 0
+        if linear and entity.layer in layers:
+            lines[entity.layer].append(entity)
+    dropped: set[int] = set()
+    notes: list[str] = []
+    for layer, shapes in lines.items():
+        kept = {id(s) for s in without_outliers(shapes)}
+        gone = [id(s) for s in shapes if id(s) not in kept]
+        if gone:
+            dropped.update(gone)
+            notes.append(
+                f"{layer}: {len(gone)} line(s) discarded as drawing leftovers (your answer)"
+            )
+    return replace(drawing, entities=[e for e in drawing.entities if id(e) not in dropped]), notes

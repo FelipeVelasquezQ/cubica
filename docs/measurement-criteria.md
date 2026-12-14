@@ -77,7 +77,7 @@ which the line item lists as `code=value` (for example `n_long=4` bars in a grad
 | `beam_width` | 0.3 | m | usual suspended beam width |
 | `beam_depth` | 0.45 | m | usual suspended beam depth (span / 12 for 5.4 m) |
 | `column_height` | 3.6 | m | usual floor-to-floor height |
-| `slab_thickness` | 0.1 | m | 10 cm slab on steel deck |
+| `slab_thickness` | 0.1 | m | usual 10 cm slab, on grade or on steel deck |
 | `wall_height` | 2.8 | m | usual clear height |
 | `wall_thickness` | 0.15 | m | usual block masonry partition |
 | `purlin_spacing` | 1.1 | m | usual purlin spacing |
