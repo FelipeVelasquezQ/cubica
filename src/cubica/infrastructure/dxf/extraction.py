@@ -3,6 +3,7 @@ every service works on."""
 
 from __future__ import annotations
 
+import collections
 import re
 from pathlib import Path
 
@@ -13,6 +14,21 @@ from cubica.infrastructure.dxf.reader import open_document
 
 _MTEXT_CODES = re.compile(r"\{?\\[A-Za-z][^;]*;")
 _BLOCK_GEOMETRY = ("LINE", "LWPOLYLINE")
+# Drawn geometry that CUBICA does not measure: reported, never dropped silently.
+UNMEASURED_GEOMETRY = (
+    "SPLINE",
+    "ELLIPSE",
+    "HATCH",
+    "SOLID",
+    "TRACE",
+    "3DFACE",
+    "MLINE",
+    "REGION",
+    "MESH",
+    "3DSOLID",
+    "BODY",
+    "SURFACE",
+)
 _SIZE_DECIMALS = 3
 _EXTENT_TRIM = 2  # percent of points ignored at each end when measuring the content
 # shortcut: a block larger than this (metres) is a pasted plan, not a symbol, and is measured by
@@ -44,19 +60,24 @@ def _insert_point(entity) -> Point | None:
 
 
 def _block_size(doc, name: str) -> tuple[float, float] | None:
-    """Width and height of the line/polyline content of a block definition."""
+    """Width and height of the line/polyline content of a block definition, nested blocks
+    included (a plan wrapped in another block must still be recognised as a plan)."""
     block = doc.blocks.get(name)
     if block is None:
         return None
     xs: list[float] = []
     ys: list[float] = []
-    for entity in block:
-        if entity.dxftype() not in _BLOCK_GEOMETRY:
-            continue
-        s = geometry.shape(entity)
-        if s and s.bbox:
-            xs += [s.bbox[0], s.bbox[2]]
-            ys += [s.bbox[1], s.bbox[3]]
+
+    def collect(entities, depth: int) -> None:
+        for entity in entities:
+            kind = entity.dxftype()
+            if kind == "INSERT" and depth < _MAX_BLOCK_DEPTH:
+                collect(entity.virtual_entities(), depth + 1)
+            elif kind in _BLOCK_GEOMETRY and (s := geometry.shape(entity)) and s.bbox:
+                xs.extend((s.bbox[0], s.bbox[2]))
+                ys.extend((s.bbox[1], s.bbox[3]))
+
+    collect(block, 0)
     if not xs:
         return None
     return max(xs) - min(xs), max(ys) - min(ys)
@@ -122,6 +143,7 @@ def read_drawing(path: str | Path) -> Drawing:
     texts: list[TextNote] = []
     definitions: dict[str, tuple[float, float] | None] = {}
     points: list[Point] = []
+    unmeasured: collections.Counter = collections.Counter()  # (layer, DXF type) -> count
 
     for entity in doc.modelspace():
         kind = entity.dxftype()
@@ -132,6 +154,10 @@ def read_drawing(path: str | Path) -> Drawing:
             continue
         if kind == "INSERT":
             position = _insert_point(entity)
+            for attrib in entity.attribs:  # marks typed in block attributes are labels too
+                text = clean_text(attrib.dxf.get("text", "") or "")
+                if text:
+                    texts.append(TextNote(text, _insert_point(attrib) or position))
             if position:
                 points.append(position)
                 # the block's footprint counts in the extent: a plan pasted as one block must
@@ -150,6 +176,8 @@ def read_drawing(path: str | Path) -> Drawing:
             raw.append(entity)
             continue
         s = geometry.shape(entity)
+        if s is None and kind in UNMEASURED_GEOMETRY:
+            unmeasured[(entity.dxf.layer, kind)] += 1
         if s is not None:
             raw.append(s)
             if s.bbox:
@@ -157,6 +185,15 @@ def read_drawing(path: str | Path) -> Drawing:
             elif s.anchor:
                 points.append(s.anchor)
 
+    if unmeasured:
+        listed = "; ".join(
+            f"{layer}: {n} {kind}" for (layer, kind), n in sorted(unmeasured.items())
+        )
+        warnings.append(
+            f"{sum(unmeasured.values())} drawn entities are not measured (CUBICA measures lines, "
+            f"polylines, arcs, circles and blocks): {listed}. If they are part of the take-off, "
+            f"explode them or redraw them as polylines."
+        )
     units = resolve_units(doc.header.get("$INSUNITS", 0), content_extent(points))
     if units.warning:
         warnings.append(units.warning)

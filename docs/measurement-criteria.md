@@ -45,16 +45,26 @@ and every line item that uses one is marked as assumed.
 |---|---|---|---|
 | footing | `STR-FTG-ISO` | area | `footing_depth`, `pedestal_section`, `pedestal_height`, `excavation_depth` |
 | beam | `STR-BEAM-GRD` | length | `grade_beam_section`, `excavation_depth` |
+| beam, suspended | `STR-BEAM-SUS` | length | `beam_width`, `beam_depth` |
 | slab | `STR-SLAB-SOG` | area | `slab_thickness` |
 | wall | `ARC-WALL-MAS` | length | `wall_height`, `wall_thickness` |
 | floor | `ARC-FLR-TIL` | area | - |
 | ceiling | `ARC-CLG-SUS` | area | - |
 | purlin | `STR-ROOF-STL` | length | - |
 
+A beam layer is a grade beam unless its name or its labels say it is suspended (`AEREA`,
+`ENTREPISO`, `NIVEL`, `LEVEL`, `N+3.20`, `VA-1`...). Foundation words (`CIMENTACION`, `AMARRE`,
+`GRADE`, `VC-1`...) always mean a grade beam. When neither appears, the layer is computed as grade
+beams and a warning says so, because the earthworks it adds would be wrong for suspended beams. A suspended choice is also reported, with the text that decided it.
+
 Pedestals, columns, steel profiles, trusses, rebar and MEP devices are counted or measured
 directly (by count, length or profile weight) without an assembly.
 
 ## Default assumptions
+
+Every value a take-off uses that is not on the plan is named: either one of these defaults
+(asked in the application when the plan needs it), or a library parameter left at its default,
+which the line item lists as `code=value` (for example `n_long=4` bars in a grade beam).
 
 | Key | Value | Unit | Source |
 |---|---|---|---|
@@ -64,6 +74,8 @@ directly (by count, length or profile weight) without an assembly.
 | `pedestal_height` | 0.85 | m | usual pedestal height |
 | `pedestal_section` | 0.45 | m | follows the column section |
 | `grade_beam_section` | 0.35 | m | usual grade beam section |
+| `beam_width` | 0.3 | m | usual suspended beam width |
+| `beam_depth` | 0.45 | m | usual suspended beam depth (span / 12 for 5.4 m) |
 | `column_height` | 3.6 | m | usual floor-to-floor height |
 | `slab_thickness` | 0.1 | m | 10 cm slab on steel deck |
 | `wall_height` | 2.8 | m | usual clear height |
@@ -71,3 +83,11 @@ directly (by count, length or profile weight) without an assembly.
 | `purlin_spacing` | 1.1 | m | usual purlin spacing |
 | `waste` | 0.05 | - | fabrication waste |
 | `pipe_fittings` | 0.2 | - | fittings over pipe length |
+| `conduit_fittings` | 0.15 | - | fittings over conduit length |
+| `rebar_kg_per_m` | 0.99 | kg/m | linear weight of a #4 (1/2 in) bar |
+| `anchor_bolts_per_column` | 8 | ea | usual base plate with 8 anchor bolts |
+| `utp_per_data_point` | 40 | m | usual cable run from the rack to a data point |
+| `patch_cords_per_point` | 2 | ea | one patch cord at the rack, one at the desk |
+| `utp_per_camera` | 45 | m | usual cable run from the recorder to a camera |
+| `refrigerant_per_unit` | 15 | m | usual line set between indoor and outdoor unit |
+| `duct_perimeter` | 1.2 | m | perimeter of a usual 0.40 x 0.20 m duct |

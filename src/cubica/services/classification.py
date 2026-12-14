@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import collections
 import re
+import statistics
 
 from cubica.domain.models import BlockInsert, Drawing, Evidence, LayerClassification
 from cubica.domain.vocabulary import (
@@ -31,6 +32,12 @@ WEIGHT_LABEL_STRONG = 3
 WEIGHT_LABEL = 2
 WEIGHT_BLOCK = 2
 WEIGHT_LAYER_NAME = 1
+# A label belongs to an entity when it lies on it or next to it. "Next to" is measured from the
+# entity's extent (the label of a slab sits inside the slab, not by its first vertex) and grows
+# with the usual size of the layer's entities (one "typical" label for a row of purlins), within
+# these limits in metres: a text 4 m away (4 cm on paper at 1:100) labels something else.
+LABEL_MARGIN_MIN_M = 1.0
+LABEL_MARGIN_MAX_M = 4.0
 
 # Minimum score for a classification to be considered confident.
 CONFIDENT_SCORE = 3
@@ -65,7 +72,7 @@ def behaviour(stats: dict) -> str:
 
 
 def layer_statistics(drawing: Drawing) -> dict[str, dict]:
-    """Per-layer counts, lengths, closed shapes, positions and block names.
+    """Per-layer counts, lengths, closed shapes, extents and block names.
 
     A closed outline drawn inside another outline of the same layer (a pedestal inside its
     footing, an opening inside a slab, an outline drawn twice) is not another piece: it is left
@@ -79,7 +86,7 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             "pieces": 0,
             "inserts": 0,
             "closed": 0,
-            "positions": [],
+            "boxes": [],  # extent of each entity, to find the labels on or next to it
             "blocks": set(),
             "outlines": [],  # (bbox, area) of closed shapes
             "nested": 0,
@@ -95,7 +102,9 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             stats["area"] += entity.footprint
             stats["pieces"] += entity.size is not None
             if entity.position:
-                stats["positions"].append(entity.position)
+                x, y = entity.position
+                w, h = entity.size or (0.0, 0.0)  # the insertion point may be any corner
+                stats["boxes"].append((x - w, y - h, x + w, y + h))
             continue
         if entity.length <= 0:
             continue
@@ -107,8 +116,10 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             stats["pieces"] += 1
             if entity.bbox:
                 stats["outlines"].append((entity.bbox, entity.area))
-        if entity.anchor:
-            stats["positions"].append(entity.anchor)
+        if entity.bbox:
+            stats["boxes"].append(entity.bbox)
+        elif entity.anchor:
+            stats["boxes"].append((*entity.anchor, *entity.anchor))
     for stats in layers.values():
         outlines = stats["outlines"]
         for i in nested_outlines([box for box, _area in outlines]):
@@ -139,16 +150,17 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
         evidence: list[Evidence] = []
         votes: collections.Counter = collections.Counter()
 
-        # --- signal: labels next to each entity -------------------------
-        # Proximity is measured per entity with a short radius. Using the bounding box of the
-        # whole layer would make every text "near", and all layers would get the same votes.
-        if stats["positions"] and texts:
-            sample = stats["positions"][:: max(1, len(stats["positions"]) // 40)][:40]
-            radius = max(1.0, (stats["lengths"][0] if stats["lengths"] else 1.0) * 0.6)
+        # --- signal: labels on or next to each entity ------------------
+        # Proximity is checked per entity. Using the extent of the whole layer would make every
+        # text "near", and all layers would get the same votes.
+        if stats["boxes"] and texts:
+            sample = stats["boxes"][:: max(1, len(stats["boxes"]) // 40)][:40]
+            usual = statistics.median(stats["lengths"] or [0.0]) * 0.6
+            m = min(LABEL_MARGIN_MAX_M, max(LABEL_MARGIN_MIN_M, usual))
             near: collections.Counter = collections.Counter()
-            for px, py in sample:
+            for x0, y0, x1, y1 in sample:
                 for text, tx, ty in texts:
-                    if abs(tx - px) <= radius and abs(ty - py) <= radius:
+                    if x0 - m <= tx <= x1 + m and y0 - m <= ty <= y1 + m:
                         near[text] += 1
             for concept, pattern in CONCEPT_PATTERNS.items():
                 hits = [t for t in near if re.search(pattern, t, re.IGNORECASE)]
@@ -189,7 +201,7 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
                 behaviour=kind,
                 unit=UNIT_BY_BEHAVIOUR[kind],
                 entities=stats["n"],
-                length=round(sum(stats["lengths"]), 1),
+                length=round(sum(stats["lengths"]), 3),  # mm: quantities are computed from it
                 area=round(stats["area"], 2),
                 pieces=stats["pieces"],
                 typical=round(lengths[len(lengths) // 2], 2) if lengths else 0,

@@ -6,6 +6,7 @@ Run with ``python -m cubica gui`` or the packaged ``Cubica.exe``.
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import queue
 import subprocess
@@ -72,7 +73,7 @@ class CubicaApp(tk.Tk):
         super().__init__()
         self.title(f"{APP_NAME} - {APP_TAGLINE}")
         self.geometry("1180x780")
-        self.minsize(1000, 660)
+        self.minsize(1000, 700)  # the side panel needs 700 px: see test_gui
         self.configure(bg=PAPER)
 
         self.plans: list[str] = []
@@ -82,6 +83,7 @@ class CubicaApp(tk.Tk):
         self._library: dict = {}
         self._classification: list[list[LayerClassification]] = []
         self._warnings: list[str] = []
+        self._plan_warnings: list[str] = []  # from reading the plans: scale, blocks, geometry
         self._drawings: dict[tuple[str, int], Drawing] = {}  # (path, modified) -> drawing
         self.output_dir = str(Path.cwd())
         # worker threads never touch Tk: they post callbacks here and the UI thread runs them
@@ -111,7 +113,7 @@ class CubicaApp(tk.Tk):
         style.configure(
             "TButton",
             font=BODY,
-            padding=(14, 11),
+            padding=(14, 7),
             background=INK_2,
             foreground="#E8EEF8",
             borderwidth=0,
@@ -126,7 +128,7 @@ class CubicaApp(tk.Tk):
         style.configure(
             "Action.TButton",
             font=("Segoe UI Semibold", 11),
-            padding=(14, 13),
+            padding=(14, 9),
             background=AMBER,
             foreground=INK,
             borderwidth=0,
@@ -166,38 +168,40 @@ class CubicaApp(tk.Tk):
         side.pack(side="left", fill="y")
         side.pack_propagate(False)
 
-        canvas = tk.Canvas(side, width=318, height=118, bg=INK, highlightthickness=0)
+        canvas = tk.Canvas(side, width=318, height=100, bg=INK, highlightthickness=0)
         canvas.pack(fill="x")
-        draw_logo(canvas, 52, 22, side=21, background=INK, grid=GRID_DARK, ink="#0C1729", line=LINE)
+        draw_logo(canvas, 52, 16, side=21, background=INK, grid=GRID_DARK, ink="#0C1729", line=LINE)
         canvas.create_text(
-            110, 46, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 22)
+            110, 40, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 22)
         )
         canvas.create_text(
             111,
-            70,
+            64,
             text="construction quantities",
             anchor="w",
             fill=DIM_DARK,
             font=("Segoe UI", 10),
         )
-        canvas.create_line(24, 100, 294, 100, fill=GRID_DARK)
+        canvas.create_line(24, 90, 294, 90, fill=GRID_DARK)
 
         def section(text: str) -> None:
             ttk.Label(side, text=text, style="Section.TLabel").pack(
-                anchor="w", padx=24, pady=(15, 6)
+                anchor="w", padx=24, pady=(12, 5)
             )
 
         section("PLANS")
-        ttk.Button(side, text="Open plans…", style="Action.TButton", command=self.open_plans).pack(
-            fill="x", padx=24
+        self.btn_open = ttk.Button(
+            side, text="Open plans…", style="Action.TButton", command=self.open_plans
         )
+        self.btn_open.pack(fill="x", padx=24)
         ttk.Label(side, text="DWG and DXF formats", style="Note.TLabel").pack(
             anchor="w", padx=24, pady=(6, 0)
         )
-        ttk.Button(side, text="Remove all", command=self.clear).pack(fill="x", padx=24, pady=(7, 0))
+        self.btn_remove = ttk.Button(side, text="Remove all", command=self.clear)
+        self.btn_remove.pack(fill="x", padx=24, pady=(7, 0))
         self.plan_list = tk.Listbox(
             side,
-            height=4,
+            height=3,
             font=SMALL,
             bg=PAPER,
             fg=INK,
@@ -297,7 +301,10 @@ class CubicaApp(tk.Tk):
 
     def _set_busy(self, busy: bool, status: str = "Ready") -> None:
         state = "disabled" if busy else "normal"
+        # the plan list must not change under a worker: its results are matched to it by order
         buttons = (
+            self.btn_open,
+            self.btn_remove,
             self.btn_inventory,
             self.btn_classify,
             self.btn_diagnose,
@@ -306,6 +313,7 @@ class CubicaApp(tk.Tk):
         )
         for button in buttons:
             button.config(state=state)
+        self.btn_export.config(state="normal" if self._quantities and not busy else "disabled")
         if busy:
             self.progress.pack(side="right", padx=26)
             self.progress.start(12)
@@ -373,7 +381,25 @@ class CubicaApp(tk.Tk):
         return self._drawings[key]
 
     def _learned(self) -> dict[str, str]:
-        return load_learned_layers()
+        """The layer memory; a damaged file is reported and the plans are read without it.
+        Runs on worker threads: the warning reaches the log through the UI queue."""
+        problems: list[str] = []
+        learned = load_learned_layers(warnings=problems)
+        for problem in problems:
+            self.post_to_ui(self._log, f"\n  {problem}\n", "warn")
+        return learned
+
+    def _invalidate_takeoff(self, reason: str) -> None:
+        """Forget the computed take-off: what it was computed from has changed, and exporting it
+        would mix old quantities with the new plans or assumptions."""
+        had_takeoff = bool(self._quantities)
+        self._items = []
+        self._quantities = []
+        self._warnings = []
+        self.btn_export.config(state="disabled")
+        if had_takeoff:
+            self._log(f"\n  {reason}: compute the quantities again before exporting.\n", "warn")
+            self._set_status(f"{reason} - compute again")
 
     # ------------------------------------------------------------------
     def open_plans(self) -> None:
@@ -403,10 +429,12 @@ class CubicaApp(tk.Tk):
     def _add_plans(self, paths: list[str]) -> None:
         self._set_busy(False)
         self._classification = []
-        for path in paths:
-            if path not in self.plans:
-                self.plans.append(path)
-                self.plan_list.insert("end", "  " + Path(path).name)
+        added = [path for path in paths if path not in self.plans]
+        for path in added:
+            self.plans.append(path)
+            self.plan_list.insert("end", "  " + Path(path).name)
+        if added:
+            self._invalidate_takeoff("Plans added")
         if not self.plans:
             return
         self._log(f"{len(self.plans)} plan(s) ready.\n", "ok")
@@ -420,9 +448,8 @@ class CubicaApp(tk.Tk):
         self.plan_list.delete(0, "end")
         self.assumptions.clear()
         self._classification = []
-        self._quantities = []
-        self._items = []
-        self.btn_export.config(state="disabled")
+        self._plan_warnings = []
+        self._invalidate_takeoff("Plans removed")
         self._set_status("Ready")
 
     def open_output_folder(self) -> None:
@@ -498,7 +525,7 @@ class CubicaApp(tk.Tk):
             return
         plans = list(self.plans)
 
-        def work() -> tuple[list[list[LayerClassification]], list[str]]:
+        def work() -> tuple[list[list[LayerClassification]], list[str], list[str]]:
             self._library = load_library()
             learned = self._learned()
             classified = [classification.classify(self._read(p), learned) for p in plans]
@@ -507,10 +534,17 @@ class CubicaApp(tk.Tk):
                 for key in required_assumptions(layers):
                     if key not in missing and key not in self.assumptions:
                         missing.append(key)
-            return classified, missing
+            # what changes every quantity comes first: an inferred scale, then open decisions
+            notes = [
+                f"{Path(p).name}: {w}"
+                for p in plans
+                for w in self._read(p).warnings
+                + text_reports.open_decision_warnings(diagnosis.analyze(self._read(p)))
+            ]
+            return classified, missing, notes
 
         def done(result) -> None:
-            self._classification, missing = result
+            self._classification, missing, self._plan_warnings = result
             self._set_busy(False)
             if missing:
                 self._ask_missing_values(missing)
@@ -551,8 +585,10 @@ class CubicaApp(tk.Tk):
         fields[missing[0]].focus_set()
 
         def accept(_event=None) -> None:
-            for key, entry in fields.items():
-                self.assumptions[key] = _parse_number(entry.get(), ASSUMPTIONS[key].value)
+            values = _read_fields(dialog, fields)
+            if values is None:
+                return
+            self.assumptions.update(values)
             dialog.destroy()
             self._finish_compute()
 
@@ -573,8 +609,8 @@ class CubicaApp(tk.Tk):
 
     def _finish_compute(self) -> None:
         items: list[LineItem] = []
-        warnings: list[str] = []
-        for path, layers in zip(self.plans, self._classification, strict=False):
+        warnings: list[str] = list(self._plan_warnings)
+        for path, layers in zip(self.plans, self._classification, strict=True):
             name = Path(path).name
             plan_items, plan_warnings = build_line_items(layers, self._library, self.assumptions)
             items += [replace(item, plan=name) for item in plan_items]
@@ -617,6 +653,8 @@ class CubicaApp(tk.Tk):
             self._log(f"  {len(warnings)} point(s) to review:\n", "warn")
             for warning in warnings[:6]:
                 self._log(f"    {warning}\n", "faint")
+            if len(warnings) > 6:
+                self._log(f"    … {len(warnings) - 6} more in the 'Review' sheet of the export\n")
             self._log("\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.btn_export.config(state="normal")
@@ -687,10 +725,11 @@ class CubicaApp(tk.Tk):
                 return
             try:
                 total = save_learned_layers(decisions)
-            except OSError as exc:
+            except (OSError, ValueError) as exc:  # ValueError: a damaged memory file
                 messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
                 return
             self._classification = []
+            self._invalidate_takeoff("Layer memory updated")
             self._log(f"\n  {len(decisions)} layer decision(s) saved ({total} in memory).\n", "ok")
             self._set_status("Layer memory updated - compute again")
 
@@ -712,35 +751,44 @@ class CubicaApp(tk.Tk):
         dialog.transient(self)
         dialog.grab_set()
         ttk.Label(dialog, text="Values that are not on the plan", font=TITLE).grid(
-            row=0, column=0, columnspan=3, sticky="w", padx=22, pady=(20, 4)
+            row=0, column=0, columnspan=6, sticky="w", padx=22, pady=(20, 4)
         )
         ttk.Label(dialog, text="Change them if the project defines others.", foreground=DIM).grid(
-            row=1, column=0, columnspan=3, sticky="w", padx=22, pady=(0, 14)
+            row=1, column=0, columnspan=6, sticky="w", padx=22, pady=(0, 14)
         )
+        # two columns: in one, the list was taller than a laptop screen and hid Save
+        rows = (len(ASSUMPTIONS) + 1) // 2
         fields = {}
-        for i, (key, default) in enumerate(ASSUMPTIONS.items(), 2):
+        for i, (key, default) in enumerate(ASSUMPTIONS.items()):
+            row, col = 2 + i % rows, 3 * (i // rows)
             ttk.Label(dialog, text=key.replace("_", " ")).grid(
-                row=i, column=0, sticky="w", padx=(22, 10), pady=3
+                row=row, column=col, sticky="w", padx=(22, 10), pady=3
             )
-            entry = ttk.Entry(dialog, width=9, font=BODY)
+            entry = ttk.Entry(dialog, width=7, font=BODY)
             entry.insert(0, str(self.assumptions.get(key, default.value)))
-            entry.grid(row=i, column=1, pady=3)
-            ttk.Label(
-                dialog, text=f"{default.unit}   {default.source}", foreground=DIM, font=SMALL
-            ).grid(row=i, column=2, sticky="w", padx=(10, 22))
+            entry.grid(row=row, column=col + 1, pady=3)
+            hint = ttk.Label(
+                dialog,
+                text=f"{default.unit}   {default.source}",
+                foreground=DIM,
+                font=SMALL,
+                wraplength=230,
+            )
+            hint.grid(row=row, column=col + 2, sticky="w", padx=(10, 12))
             fields[key] = entry
 
         def save() -> None:
-            for key, entry in fields.items():
-                current = self.assumptions.get(key, ASSUMPTIONS[key].value)
-                self.assumptions[key] = _parse_number(entry.get(), current)
+            values = _read_fields(dialog, fields)
+            if values is None:
+                return
+            current = {key: self.assumptions.get(key, a.value) for key, a in ASSUMPTIONS.items()}
+            self.assumptions.update(values)
             dialog.destroy()
-            self._set_status("Assumptions updated - compute again")
+            if values != current:
+                self._invalidate_takeoff("Assumptions changed")
 
         buttons = ttk.Frame(dialog)
-        buttons.grid(
-            row=len(fields) + 2, column=0, columnspan=3, sticky="e", padx=22, pady=(16, 20)
-        )
+        buttons.grid(row=rows + 2, column=0, columnspan=6, sticky="e", padx=22, pady=(16, 20))
         ttk.Button(buttons, text="Cancel", style="Light.TButton", command=dialog.destroy).pack(
             side="left", padx=(0, 8)
         )
@@ -786,11 +834,39 @@ class CubicaApp(tk.Tk):
         return count
 
 
-def _parse_number(text: str, fallback: float) -> float:
+def _parse_value(text: str, unit: str) -> float | None:
+    """The number typed for an assumption, or None when it is not valid.
+
+    Lengths, counts and weights must be greater than zero; a fraction (unit ``-``, such as
+    waste) may be zero.
+    """
     try:
-        return float(text.replace(",", "."))
+        value = float(text.strip().replace(",", "."))
     except ValueError:
-        return fallback
+        return None
+    if not math.isfinite(value) or value < 0 or (value == 0 and unit != "-"):
+        return None
+    return value
+
+
+def _read_fields(dialog: tk.Toplevel, fields: dict[str, ttk.Entry]) -> dict[str, float] | None:
+    """Every typed assumption, or None after showing which one is not valid (the dialog stays
+    open so it can be corrected: an invalid value is never replaced silently)."""
+    values: dict[str, float] = {}
+    for key, entry in fields.items():
+        unit = ASSUMPTIONS[key].unit
+        value = _parse_value(entry.get(), unit)
+        if value is None:
+            rule = "zero or more" if unit == "-" else "greater than zero"
+            messagebox.showerror(
+                APP_NAME,
+                f"'{key.replace('_', ' ')}' must be a number {rule}; got '{entry.get()}'.",
+                parent=dialog,
+            )
+            entry.focus_set()
+            return None
+        values[key] = value
+    return values
 
 
 def main() -> None:

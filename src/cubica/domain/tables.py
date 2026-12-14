@@ -24,6 +24,8 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "pedestal_height": Assumption(0.85, "m", "usual pedestal height"),
     "pedestal_section": Assumption(0.45, "m", "follows the column section"),
     "grade_beam_section": Assumption(0.35, "m", "usual grade beam section"),
+    "beam_width": Assumption(0.30, "m", "usual suspended beam width"),
+    "beam_depth": Assumption(0.45, "m", "usual suspended beam depth (span / 12 for 5.4 m)"),
     "column_height": Assumption(3.60, "m", "usual floor-to-floor height"),
     "slab_thickness": Assumption(0.10, "m", "10 cm slab on steel deck"),
     "wall_height": Assumption(2.80, "m", "usual clear height"),
@@ -31,6 +33,15 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "purlin_spacing": Assumption(1.10, "m", "usual purlin spacing"),
     "waste": Assumption(0.05, "-", "fabrication waste"),
     "pipe_fittings": Assumption(0.20, "-", "fittings over pipe length"),
+    # direct-rule quantities: a plan shows the devices, not the cable or pipe that serves them
+    "conduit_fittings": Assumption(0.15, "-", "fittings over conduit length"),
+    "rebar_kg_per_m": Assumption(0.99, "kg/m", "linear weight of a #4 (1/2 in) bar"),
+    "anchor_bolts_per_column": Assumption(8, "ea", "usual base plate with 8 anchor bolts"),
+    "utp_per_data_point": Assumption(40, "m", "usual cable run from the rack to a data point"),
+    "patch_cords_per_point": Assumption(2, "ea", "one patch cord at the rack, one at the desk"),
+    "utp_per_camera": Assumption(45, "m", "usual cable run from the recorder to a camera"),
+    "refrigerant_per_unit": Assumption(15, "m", "usual line set between indoor and outdoor unit"),
+    "duct_perimeter": Assumption(1.20, "m", "perimeter of a usual 0.40 x 0.20 m duct"),
 }
 
 # Linear weight per steel profile designation, kg/m.

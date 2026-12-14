@@ -6,7 +6,7 @@ Adapters to the outside world.
 |---|---|
 | `paths.py` | Where data files live (repository, or next to the packaged executable). |
 | `library_repository.py` | Load and validate the assembly library (`data/library.json`). |
-| `json_files.py` | Read/write JSON files; load and save the learned-layers memory. |
+| `json_files.py` | Read/write JSON files; load and save the learned-layers memory (atomic write; a damaged file is a warning). |
 | `dwg_converter.py` | DWG to DXF conversion through ODA File Converter. |
 | `dxf/` | DXF reading, geometry and extraction into domain models. |
 | `excel/` | Excel workbook writers. |
