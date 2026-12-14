@@ -3,7 +3,7 @@
   [
    "VIGAS",
    10,
-   440.7,
+   440.742,
    0.0,
    0,
    1
@@ -54,17 +54,17 @@
    "VIGAS",
    "02.01.02",
    "Excavation for grade beam",
-   242.39,
+   242.41,
    "m3",
-   2
+   4
   ],
   [
    "VIGAS",
    "02.02.01",
    "Lean concrete blinding under beam",
-   198.31,
+   198.33,
    "m2",
-   2
+   4
   ],
   [
    "VIGAS",
@@ -72,31 +72,31 @@
    "Grade beam concrete",
    53.99,
    "m3",
-   2
+   3
   ],
   [
    "VIGAS",
    "4.1",
    "Grade beam reinforcing steel",
-   4220.68,
+   4220.94,
    "kg",
-   2
+   9
   ],
   [
    "VIGAS",
    "02.06.01",
    "Compacted backfill over beam",
-   178.48,
+   178.5,
    "m3",
-   2
+   5
   ],
   [
    "VIGAS",
    "02.07.01",
    "Haul-off and disposal of beam surplus",
-   242.39,
+   242.41,
    "m3",
-   2
+   5
   ],
   [
    "PHRC-203X67",
@@ -112,7 +112,7 @@
    "Roof steel - total to quote",
    463.98,
    "kg",
-   0
+   7
   ],
   [
    "PHRC-203X67",
@@ -120,7 +120,7 @@
    "Anti-corrosion paint on steelwork",
    10.21,
    "m2",
-   0
+   8
   ],
   [
    "MUROS",
@@ -128,7 +128,7 @@
    "Block wall",
    72.8,
    "m2",
-   2
+   4
   ],
   [
    "MUROS",
@@ -136,7 +136,7 @@
    "Clay or concrete block",
    955.5,
    "ea",
-   2
+   8
   ],
   [
    "MUROS",
@@ -144,7 +144,7 @@
    "Bedding mortar",
    0.87,
    "m3",
-   2
+   5
   ],
   [
    "MUROS",
@@ -152,7 +152,7 @@
    "Horizontal ladder reinforcement",
    104.0,
    "m",
-   2
+   5
   ],
   [
    "MUROS",
@@ -160,7 +160,7 @@
    "Smooth render on wall",
    145.6,
    "m2",
-   2
+   5
   ],
   [
    "ZAPATAS",
@@ -168,7 +168,7 @@
    "Manual excavation in common material",
    9.0,
    "m3",
-   4
+   5
   ],
   [
    "ZAPATAS",
@@ -176,7 +176,7 @@
    "Lean concrete blinding t=5cm",
    10.24,
    "m2",
-   4
+   5
   ],
   [
    "ZAPATAS",
@@ -200,7 +200,7 @@
    "Cut and bent reinforcing steel",
    217.28,
    "kg",
-   4
+   10
   ],
   [
    "ZAPATAS",
@@ -208,7 +208,7 @@
    "Compacted backfill",
    4.65,
    "m3",
-   4
+   6
   ],
   [
    "ZAPATAS",
@@ -216,7 +216,7 @@
    "Haul-off and disposal of surplus",
    9.0,
    "m3",
-   4
+   6
   ],
   [
    "PEDESTALES",
@@ -245,11 +245,11 @@
  ],
  "consolidated": [
   [
-   242.39,
+   242.41,
    "m3"
   ],
   [
-   198.31,
+   208.57,
    "m2"
   ],
   [
@@ -257,15 +257,15 @@
    "m3"
   ],
   [
-   4220.68,
+   4438.22,
    "kg"
   ],
   [
-   178.48,
+   183.15,
    "m3"
   ],
   [
-   242.39,
+   251.41,
    "m3"
   ],
   [
@@ -305,27 +305,11 @@
    "m3"
   ],
   [
-   10.24,
-   "m2"
-  ],
-  [
    3.15,
    "m3"
   ],
   [
    0.69,
-   "m3"
-  ],
-  [
-   217.28,
-   "kg"
-  ],
-  [
-   4.65,
-   "m3"
-  ],
-  [
-   9.0,
    "m3"
   ],
   [
@@ -342,8 +326,10 @@
   ]
  ],
  "warnings": [
+  "VIGAS: quantified as grade beams (with excavation, blinding and backfill) because nothing on the layer or its labels says the level; if they are suspended beams, rename the layer (for example 'VIGAS AEREAS') and compute again",
   "VIGAS: the beam length adds every drawn line (440.7 m); if it is drawn by both faces, halve it",
   "MUROS: wall measured gross; deduct door and window openings",
-  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it"
+  "MUROS: the wall length adds every drawn line (26.0 m); if it is drawn by both faces, halve it",
+  "PEDESTALES: pedestal concrete is also computed with each footing (pedestal_section x pedestal_height); if these pedestals sit on those footings, they are counted twice: remove one of the two"
  ]
 }

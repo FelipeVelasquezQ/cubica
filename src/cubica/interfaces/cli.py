@@ -56,7 +56,10 @@ def _cmd_classify(args: argparse.Namespace) -> int:
     from cubica.services.classification import CONFIDENT_SCORE, classify, discipline_summary
 
     memory = Path(args.learned) if args.learned else learned_layers_path()
-    learned = load_learned_layers(memory)
+    problems: list[str] = []
+    learned = load_learned_layers(memory, problems)
+    for problem in problems:
+        _print(f"  WARNING: {problem}")
     if learned:
         _print(f"  memory: {len(learned)} layers learned from earlier projects")
     layers = classify(read_drawing(args.plan), learned)
@@ -138,7 +141,11 @@ def _cmd_quantities(args: argparse.Namespace) -> int:
     except (ValueError, KeyError) as exc:
         _print(f"  ERROR: {exc}")
         return 1
-    detail, items = write_project_workbook(takeoff, args.output)
+    try:
+        detail, items = write_project_workbook(takeoff, args.output)
+    except OSError as exc:  # usually the workbook is open in Excel
+        _print(f"  ERROR: the workbook could not be written ({exc}). Close it and try again.")
+        return 1
     _print(f"  OK - {detail} detail lines, {items} consolidated items")
     _print(f"  File written: {args.output}")
     return 0

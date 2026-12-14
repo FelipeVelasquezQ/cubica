@@ -10,4 +10,4 @@ none of them prints or formats text for display.
 | `inventory.py` | What a plan package lets you quantify, deduce, or not determine. |
 | `measurement.py` | Measure the layers listed in a mapping file, applying answered diagnosis decisions. |
 | `linking.py` | Turn a measurement into a project package for the engine. |
-| `quantities.py` | Compute a project package, or wrap quick take-off line items, and consolidate by cost code. |
+| `quantities.py` | Compute a project package, or wrap quick take-off line items, and consolidate with the one rule of `takeoff.consolidation_key`; refuses elements with pending values. |
