@@ -27,6 +27,14 @@ PAPER_2 = "#F7F9FC"  # light block background
 AMBER = "#E09B2D"  # accent: what needs review
 GREEN = "#3FA96B"  # confirmed
 RED = "#D9584A"  # error
+# tints and darker tones for text and chips on light backgrounds
+CANVAS = "#F3F5F9"  # background behind the cards of a view
+AMBER_DARK = "#A86A10"  # amber text: assumed values, points to review
+AMBER_SOFT = "#FCF3E3"  # amber chip and highlighted row
+GREEN_DARK = "#2E7D50"  # green text: measured, confirmed
+GREEN_SOFT = "#E8F5EE"
+RED_DARK = "#B23A2E"  # red text: errors, possible double counts
+RED_SOFT = "#FBEDEB"
 
 # --------------------------------------------------------------------------
 # Typography: Segoe UI for the interface (system font, nothing to install) and Consolas for
@@ -37,6 +45,9 @@ TITLE = ("Segoe UI Semibold", 13)
 BODY = ("Segoe UI", 11)
 SMALL = ("Segoe UI", 10)
 DATA = ("Consolas", 11)
+LABEL = ("Segoe UI Semibold", 10)  # card titles, emphasised table cells
+CAPTION = ("Segoe UI Semibold", 8)  # upper-case section captions
+FIGURE = ("Segoe UI Semibold", 20)  # the number of a KPI tile
 
 
 def draw_logo(

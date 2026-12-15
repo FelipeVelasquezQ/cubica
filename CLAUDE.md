@@ -110,12 +110,13 @@ the search).
 | `src/cubica/domain/vocabulary.py` | Concept patterns used to recognise layers, blocks and labels |
 | `src/cubica/domain/disciplines.py` | Discipline catalog: patterns, units, deductions, requirements, reference ranges |
 | `src/cubica/domain/takeoff.py` | Classified layers → library assemblies → line items (quick take-off) |
+| `src/cubica/domain/model3d.py` | Quantity model: solids per concept, levels from assumptions, stacking checks |
 | `src/cubica/domain/units.py` | Drawing unit resolution (header checked against extents) |
 | `src/cubica/domain/models.py` | Dataclasses exchanged between layers |
-| `src/cubica/services/` | Use cases: classification, diagnosis, inventory, measurement, linking, take-off |
+| `src/cubica/services/` | Use cases: classification, diagnosis, plan analysis with answered decisions, inventory, measurement, linking, take-off, 3D model |
 | `src/cubica/infrastructure/dxf/` | DXF opening/repair/units, geometry, entity extraction |
 | `src/cubica/infrastructure/` | DWG conversion, Excel workbooks, library/memory JSON, paths |
-| `src/cubica/interfaces/` | CLI, text reports, Tkinter GUI |
+| `src/cubica/interfaces/` | CLI, text reports, Tkinter GUI: shell, one view per step, presenters (display logic without Tk), 3D quantity model window |
 | `data/` | `library.json` (assemblies) and `learned_layers.json` (layer memory) |
 | `tests/` | unit, service, regression (golden) and architecture tests |
 | `packaging/` | PyInstaller spec, build script, icons |

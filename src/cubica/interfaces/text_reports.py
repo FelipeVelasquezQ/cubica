@@ -15,6 +15,16 @@ from cubica.domain.models import (
 VIEW_ORDER = ("foundation", "floor_framing", "roof", "elevation", "bar_schedule", "detail")
 
 
+def layer_measure(layer: LayerClassification) -> str:
+    """What a layer measures in its own unit: area for area layers, length for linear ones,
+    a count for point-like ones."""
+    if layer.unit == "m2":
+        return f"{layer.area:,.2f}"
+    if layer.unit == "m":
+        return f"{layer.length:,.1f}"
+    return str(layer.entities)
+
+
 def classification_report(
     layers: list[LayerClassification], discipline_scores: dict[str, int], confident_score: int = 3
 ) -> str:
@@ -25,7 +35,7 @@ def classification_report(
     )
     lines.append("  " + "-" * 88)
     for layer in layers:
-        measure = f"{layer.length:,.1f}" if layer.length else str(layer.entities)
+        measure = layer_measure(layer)
         flag = "" if layer.confidence >= confident_score else "   <-- confirm"
         lines.append(
             f"  {layer.layer[:25]:26s}{layer.behaviour:16s}{layer.unit:5s}"
