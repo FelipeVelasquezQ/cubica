@@ -1,8 +1,6 @@
 @echo off
-REM ============================================================
-REM  CUBICA - build the desktop application (dist\Cubica.exe)
-REM  Uses the project's virtual environment (.venv); run from anywhere.
-REM ============================================================
+REM CUBICA - build the desktop application (dist\Cubica.exe)
+REM Uses the project's virtual environment (.venv); run from anywhere.
 setlocal
 cd /d "%~dp0.."
 
