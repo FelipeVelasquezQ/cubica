@@ -69,7 +69,7 @@ The window follows the work in four steps, listed on the left with what each one
    at once: units (declared or inferred from the drawing), layers recognised, decisions to answer.
 2. **Layers** — every layer with what it was recognised as, the evidence (labels, block and layer
    names) and what the plan gives. Select a layer to correct it in place; answers are remembered
-   for the next plans. Decisions such as a 400 m drawing leftover among 5 m beams are answered
+   for the next plans. Decisions such as a 310 m drawing leftover among 6 m beams are answered
    with a button (**Discard** takes it out of the measurement, with a note in the review list).
 3. **Assumed values** — the values the plan does not give, only those this take-off uses,
    grouped by discipline, with the usual value, its source and how many line items each one

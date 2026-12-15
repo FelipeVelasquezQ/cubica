@@ -1,8 +1,8 @@
 # User guide
 
-Screens of the desktop application. Every image uses the synthetic plans of the test suite
-(`tests/fixtures/synthetic.py` and the reference plan of `tests/regression/test_accuracy.py`),
-so every number shown is real output of CUBICA, not a placeholder.
+Screens of the desktop application. Every image uses the two demonstration plans that
+`cubica demo` writes (a warehouse ground floor and its roof), so every number shown is real output
+of CUBICA, not a placeholder, and anyone can reproduce it.
 
 The window is a shell (`interfaces/gui/app.py`): an ink header with the step on screen and the
 main action, a rail with the four steps and the open plans, and one view per step
@@ -30,7 +30,7 @@ without Tk, and tested without a screen.
   layer's own unit** (area for slabs and footings, length for walls and beams, a count for blocks).
 - Weak recognitions are highlighted and confirmed **in place**: selecting a row opens the concept
   list over its cell. Answers are saved to the layer memory and the plans are analysed again.
-- **Decisions before measuring**: an atypical line (here a 400 m leftover among 4.8 m beams) is
+- **Decisions before measuring**: an atypical line (here a 310 m leftover among 6.0 m grade beams) is
   answered with **Discard** or **Keep**. Discard removes it from the measured drawing and from the
   3D model, and leaves a note in the points to review; nothing is dropped silently. The other
   decisions say what to check on the plan; the take-off measures the plan as drawn.
