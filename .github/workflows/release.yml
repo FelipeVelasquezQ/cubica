@@ -1,13 +1,14 @@
 name: Release
 
-# Builds the Windows executable when a release is published and attaches it to the release.
+# Pushing a version tag (v0.3.0) builds the Windows executable and publishes the GitHub release,
+# with the notes of that version from CHANGELOG.md and the executable attached.
 on:
-  release:
-    types: [published]
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to build and attach to (for example v0.3.0)
+        description: Existing version tag to build and publish (for example v0.3.0)
         required: true
 
 permissions:
@@ -17,7 +18,7 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -40,9 +41,30 @@ jobs:
         shell: cmd
         run: packaging\build.bat
 
-      - name: Package
+      - name: Release notes from CHANGELOG.md
+        shell: python
+        run: |
+          import os, re
+          version = os.environ["TAG"].lstrip("v")
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          match = re.search(rf"^## \[{re.escape(version)}\].*?\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          if not match:
+              raise SystemExit(f"CHANGELOG.md has no section for {version}")
+          notes = match.group(1).strip() + (
+              f"\n\n## Download\n\n`Cubica-{version}-windows.zip`: unzip it and run `Cubica.exe`. "
+              "`library.json` and the templates next to it stay editable.\n"
+          )
+          open("release-notes.md", "w", encoding="utf-8").write(notes)
+
+      - name: Publish
         shell: pwsh
         run: |
-          $name = "Cubica-$($env:TAG.TrimStart('v'))-windows.zip"
-          Compress-Archive -Path dist\* -DestinationPath $name
-          gh release upload $env:TAG $name --clobber
+          $version = $env:TAG.TrimStart('v')
+          $zip = "Cubica-$version-windows.zip"
+          Compress-Archive -Path dist\* -DestinationPath $zip
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $zip --clobber
+          } else {
+            gh release create $env:TAG $zip --title "CUBICA $version" --notes-file release-notes.md --verify-tag
+          }
