@@ -70,7 +70,7 @@ RAIL_WIDTH = 236
 STEPS = (
     ("plans", "Plans"),
     ("layers", "Layers"),
-    ("values", "Values not on the plan"),
+    ("values", "Assumed values"),
     ("quantities", "Quantities"),
 )
 
