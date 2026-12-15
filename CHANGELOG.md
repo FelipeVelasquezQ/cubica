@@ -4,6 +4,8 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-15
+
 ### Added
 
 - `cubica takeoff`: quick take-off of whole DWG or DXF plans from the command line, with the
