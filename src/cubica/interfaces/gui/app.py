@@ -8,7 +8,6 @@ header with the main actions, a rail with the steps and the plans, and one view 
 
 from __future__ import annotations
 
-import datetime
 import os
 import queue
 import subprocess
@@ -23,12 +22,18 @@ from tkinter import filedialog, messagebox, ttk
 
 from cubica import APP_NAME, APP_TAGLINE, __version__
 from cubica.domain.engine import Assembly
-from cubica.domain.models import ConsolidatedLine, Decision, Drawing, LineItem, PlanAnalysis
+from cubica.domain.models import (
+    ConsolidatedLine,
+    Decision,
+    Drawing,
+    LineItem,
+    PlanAnalysis,
+    QuickTakeoff,
+)
 from cubica.domain.tables import ASSUMPTIONS
-from cubica.domain.takeoff import build_line_items, consolidate, required_assumptions
+from cubica.domain.takeoff import build_line_items, required_assumptions
 from cubica.infrastructure import dwg_converter
 from cubica.infrastructure.dxf.extraction import read_drawing
-from cubica.infrastructure.excel.workbooks import write_project_workbook
 from cubica.infrastructure.json_files import load_learned_layers, save_learned_layers
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.paths import library_path
@@ -54,11 +59,10 @@ from cubica.interfaces.gui.views.plans import PlansView
 from cubica.interfaces.gui.views.quantities import QuantitiesView
 from cubica.interfaces.gui.views.values import ValuesView
 from cubica.interfaces.gui.widgets import StepButton, caption, strong
-from cubica.services import inventory
+from cubica.services import inventory, quick_takeoff
 from cubica.services.classification import CONFIDENT_SCORE
 from cubica.services.model3d import build_model
 from cubica.services.plan_analysis import analyse_plan
-from cubica.services.quantities import takeoff_from_line_items
 
 UI_POLL_MS = 50
 WORKER_THREAD_NAME = "cubica-worker"
@@ -590,22 +594,9 @@ class CubicaApp(tk.Tk):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             messagebox.showerror(APP_NAME, f"The library could not be loaded:\n{exc}")
             return
-        items: list[LineItem] = []
-        warnings: list[str] = []
-        late: list[str] = []
-        for state in self.analysed():
-            plan_items, plan_warnings = build_line_items(
-                state.layers, self.library, self.assumptions
-            )
-            items += [replace(item, plan=state.name) for item in plan_items]
-            # what changes every quantity comes first: an inferred scale, then open decisions
-            open_decisions = replace(state.diagnosis, decisions=state.open_decisions)
-            first = state.drawing.warnings + text_reports.open_decision_warnings(open_decisions)
-            warnings += [f"{state.name}: {w}" for w in first]
-            # what the user's own answers changed comes last: it was a conscious choice
-            late += [f"{state.name}: {w}" for w in plan_warnings + state.notes]
-        self._items = items
-        self._show_quantities(consolidate(items), warnings + late)
+        takeoff = quick_takeoff.compute(self.analysed(), self.library, self.assumptions)
+        self._items = takeoff.items
+        self._show_quantities(takeoff.consolidated, takeoff.warnings)
 
     def _show_quantities(self, consolidated: list[ConsolidatedLine], warnings: list[str]) -> None:
         self._quantities = consolidated
@@ -690,14 +681,10 @@ class CubicaApp(tk.Tk):
 
     def write_workbook(self, target: str | Path) -> int:
         """Write the computed take-off to ``target``; return the consolidated item count."""
-        project = {
-            "name": "Quantities taken from the plans",
-            "plans": ", ".join(Path(p).name for p in self.plans),
-            "date": datetime.date.today().isoformat(),
-        }
-        takeoff = takeoff_from_line_items(self._items, self.library, project)
-        _detail, count = write_project_workbook(takeoff, target, self.values(), self._warnings)
-        return count
+        takeoff = QuickTakeoff(self._items, self._quantities, self._warnings)
+        return quick_takeoff.write_workbook(
+            takeoff, self.library, self.plans, self.values(), target
+        )
 
 
 def main() -> None:

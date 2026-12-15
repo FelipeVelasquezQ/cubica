@@ -32,6 +32,7 @@ measurement.json
 package.json
 inventory.json
 decisions.json
+cubica-demo/
 
 # Private local fixtures (real plans for manual regression) and their golden files
 tests/fixtures/private/

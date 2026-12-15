@@ -247,7 +247,16 @@ class ProjectTakeoff:
     items: list[ConsolidatedItem] = field(default_factory=list)
 
 
-# Quick take-off of one plan
+# Quick take-off
+
+
+@dataclass(frozen=True)
+class QuickTakeoff:
+    """The quick take-off of a set of analysed plans."""
+
+    items: list[LineItem]  # one per layer and quantity, tagged with its plan
+    consolidated: list[ConsolidatedLine]
+    warnings: list[str]  # points to review; what changes every quantity comes first
 
 
 @dataclass(frozen=True)
