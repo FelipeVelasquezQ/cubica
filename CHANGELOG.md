@@ -24,6 +24,12 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 - A label votes only for the layers whose entities are nearest to it, instead of every layer
   within 1 to 4 m. Grade beams touching labelled footings are no longer recognised as footings,
   and a wall drawn across a footing keeps its own concept.
+- Counts of blocks and void formers are rounded up to whole units in the library formulas
+  (`ceil`), and `cubica validate` asks every `ea` count to be whole.
+- Concrete-structure cost codes follow the `NN.NN.NN` numbering of their chapter, so they sort
+  and group with it: slab on grade `03.07.01`/`03.07.02`, subbase `02.08.01`, mesh `03.05.06`,
+  shear wall `03.04.01`, suspended beam `03.08.01`, all reinforcement as one item `03.05.00`.
+  `cubica validate` reports a chapter numbered two ways.
 - The mark `V-1` counts as a beam on layers drawn with lines and as a window on layers of blocks
   or outlines.
 
