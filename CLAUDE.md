@@ -87,7 +87,9 @@ the search).
 ## 6. Restrictions
 
 - Never commit drawings (`*.dwg`, `*.dxf`), client data, run outputs or `dist/`/`build/`.
-- Never add names of people, companies, clients or real projects to code, data or docs.
+- Never add names of people, companies, clients or real projects to code, data or docs. The one
+  exception is the author's name as copyright holder (`LICENSE`, `pyproject.toml`, the README's
+  License section).
 - Do not change assumption defaults, profile weights, library formulas or classification weights
   without updating the golden files (`pytest --update-golden`) **and** explaining the numeric
   change in the commit message.
