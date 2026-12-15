@@ -10,7 +10,11 @@ from pathlib import Path
 from cubica import APP_NAME, __version__
 
 USUAL_WORKFLOW = """
-usual workflow:
+quick take-off of whole plans:
+  takeoff       plans -> Excel workbook, with the points to review
+  demo          the same on two demonstration plans written to a folder
+
+usual workflow, element by element:
   1. inventory   is the information enough to bid?
   2. classify    what is on the plan?
   3. diagnose    which decisions do I have to make?
@@ -163,6 +167,54 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _quick_takeoff(paths: list[str], learned: dict[str, str], output: str) -> int:
+    from cubica.domain.tables import ASSUMPTIONS
+    from cubica.infrastructure.library_repository import load_library
+    from cubica.interfaces.text_reports import quick_takeoff_report
+    from cubica.services import quick_takeoff
+
+    plans = quick_takeoff.analyse_files(paths, learned, notify=_print)
+    if not plans:
+        _print("  no DWG or DXF plan to read")
+        return 1
+    library = load_library()
+    takeoff = quick_takeoff.compute(plans, library)
+    _print(quick_takeoff_report(takeoff.consolidated, takeoff.warnings))
+    if not takeoff.consolidated:
+        return 1
+    values = {key: a.value for key, a in ASSUMPTIONS.items()}
+    count = quick_takeoff.write_workbook(takeoff, library, paths, values, output)
+    _print(f"\n  {count} consolidated items written to: {output}")
+    return 0
+
+
+def _cmd_takeoff(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.json_files import load_learned_layers
+
+    missing = [path for path in args.plans if not Path(path).exists()]
+    for path in missing:
+        _print(f"  not found: {path}")
+    if missing:
+        return 1
+    problems: list[str] = []
+    learned = load_learned_layers(args.learned, problems)
+    for problem in problems:
+        _print(f"  WARNING: {problem}")
+    return _quick_takeoff(args.plans, learned, args.output)
+
+
+def _cmd_demo(args: argparse.Namespace) -> int:
+    from cubica.infrastructure.dxf.demo_plans import write_demo_plans
+
+    folder = Path(args.folder)
+    plans = write_demo_plans(folder)
+    _print(f"  demonstration plans written to: {folder}")
+    for plan in plans:
+        _print(f"    {plan.name}")
+    # no layer memory: the demonstration gives the same result on every computer
+    return _quick_takeoff([str(p) for p in plans], {}, str(folder / "Quantities.xlsx"))
+
+
 def _cmd_gui(_args: argparse.Namespace) -> int:
     from cubica.interfaces.gui.app import main as gui_main
 
@@ -179,6 +231,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="<command>")
+
+    p = sub.add_parser("takeoff", help="quick take-off of whole plans to an Excel workbook")
+    p.add_argument("plans", nargs="+", help="DWG or DXF plans")
+    p.add_argument("-o", "--output", default="Quantities.xlsx", help="workbook to write")
+    p.add_argument("-a", "--learned", help="learned layers file (default: data folder)")
+    p.set_defaults(func=_cmd_takeoff)
+
+    p = sub.add_parser("demo", help="write two demonstration plans and take them off")
+    p.add_argument("folder", nargs="?", default="cubica-demo", help="folder to write into")
+    p.set_defaults(func=_cmd_demo)
 
     p = sub.add_parser("inventory", help="what can and cannot be quantified with these plans")
     p.add_argument("plans", nargs="+", help="DXF plans")

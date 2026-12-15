@@ -4,6 +4,19 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 
 ## [Unreleased]
 
+### Added
+
+- `cubica takeoff`: quick take-off of whole DWG or DXF plans from the command line, with the
+  same result as the desktop application.
+- `cubica demo`: writes two demonstration plans and takes them off, to try CUBICA without
+  drawings of your own.
+- Continuous integration on Windows and Linux with Python 3.12 and 3.13.
+
+### Changed
+
+- The quick take-off runs in `services/quick_takeoff.py`, shared by the GUI and the CLI.
+- Python 3.13 is supported.
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

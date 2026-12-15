@@ -33,13 +33,29 @@ take-off can be defended in a bid review instead of trusted blindly.
 - **Pre-bid analysis:** what a plan package lets you quantify, what can only be deduced, and which
   decisions a person must take before measuring, for every discipline in the package.
 
-## Quick start (Windows, Python 3.12)
+## Quick start
+
+Python 3.12 or later. On Windows:
 
 ```bat
-py -V:3.12 -m venv .venv
+py -m venv .venv
 .venv\Scripts\python -m pip install -e .[dev]
+.venv\Scripts\python -m cubica demo
 .venv\Scripts\python -m cubica gui
 ```
+
+On Linux or macOS (Tkinter must be installed, for example `python3-tk` on Debian or Ubuntu):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m cubica demo
+.venv/bin/python -m cubica gui
+```
+
+`cubica demo` writes two demonstration plans of a small warehouse to `cubica-demo/`, takes them
+off and writes `cubica-demo/Quantities.xlsx`. Open the same plans in the desktop application to
+follow every step.
 
 DWG files are converted automatically when the free
 [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) is installed
@@ -75,6 +91,8 @@ values**. It is a check of the take-off, not a building model. See
 
 | Command | Question it answers |
 |---|---|
+| `cubica takeoff plan.dwg [more …] -o Quantities.xlsx` | Quick take-off of whole plans, with the points to review. |
+| `cubica demo [folder]` | The quick take-off of two demonstration plans written to `folder`. |
 | `cubica inventory plan.dxf [more.dxf …]` | Is the information enough to bid? |
 | `cubica classify plan.dxf` | What does each layer represent? |
 | `cubica diagnose plan.dxf -o decisions.json` | Which decisions must be made before measuring? |

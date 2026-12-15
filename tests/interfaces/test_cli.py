@@ -100,3 +100,23 @@ def test_classify_warns_about_a_damaged_layer_memory(synthetic_plan, tmp_path, c
     memory.write_text("{", encoding="utf-8")
     assert main(["classify", str(synthetic_plan), "--learned", str(memory)]) == 0
     assert "damaged" in capsys.readouterr().out
+
+
+def test_takeoff_writes_the_workbook(synthetic_plan, tmp_path, capsys):
+    out = tmp_path / "q.xlsx"
+    memory = str(tmp_path / "none.json")
+    assert main(["takeoff", str(synthetic_plan), "-o", str(out), "--learned", memory]) == 0
+    assert "CONSTRUCTION QUANTITIES" in capsys.readouterr().out
+    assert "Quantities" in openpyxl.load_workbook(out).sheetnames
+
+
+def test_takeoff_reports_a_missing_plan(tmp_path, capsys):
+    assert main(["takeoff", str(tmp_path / "none.dxf")]) == 1
+    assert "not found" in capsys.readouterr().out
+
+
+def test_demo_writes_plans_and_workbook(tmp_path, capsys):
+    assert main(["demo", str(tmp_path)]) == 0
+    assert "point(s) to review" in capsys.readouterr().out
+    names = {p.name for p in tmp_path.iterdir()}
+    assert {"Warehouse_ground_floor.dxf", "Warehouse_roof.dxf", "Quantities.xlsx"} <= names
