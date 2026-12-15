@@ -134,3 +134,22 @@ def test_block_insert_box_lies_where_the_block_is_drawn(tmp_path):
     insert = read_drawing(path).entities[0]
     assert insert.bbox == pytest.approx((9.4, 20.2, 9.9, 21.2))
     assert insert.size == pytest.approx((0.5, 1.0))
+
+
+def test_box_distance_is_zero_inside_and_euclidean_outside():
+    box = (0.0, 0.0, 2.0, 1.0)
+    assert geometry.box_distance((1.0, 0.5), box) == 0
+    assert geometry.box_distance((3.0, 0.5), box) == pytest.approx(1.0)
+    assert geometry.box_distance((5.0, 5.0), box) == pytest.approx(5.0)  # 3-4-5 from the corner
+
+
+def test_box_index_finds_the_same_boxes_as_checking_them_all():
+    boxes = [(f"L{n % 3}", (n * 1.7, n * 0.9, n * 1.7 + 0.5, n * 0.9 + 0.2)) for n in range(60)]
+    boxes.append(("site", (-1000.0, -1000.0, 1000.0, 1000.0)))  # wide: checked for every point
+    boxes.append(("line", (10.0, 0.0, 10.0, 80.0)))  # spans several cells: reported once
+    index = geometry.BoxIndex(boxes, cell=4.0)
+    for point in [(0.0, 0.0), (10.2, 5.0), (50.0, 30.0), (-7.0, 3.0)]:
+        expected = sorted(
+            (key, box) for key, box in boxes if geometry.box_distance(point, box) <= 4.0
+        )
+        assert sorted((key, box) for key, box, _d in index.near(point, 4.0)) == expected

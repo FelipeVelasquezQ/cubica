@@ -21,6 +21,11 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 - Library parameters and formula symbols are shown with the names the library gives them, and
   the command-line report says how many values each line assumed instead of listing codes.
 - Decisions without answer buttons say what to do about them.
+- A label votes only for the layers whose entities are nearest to it, instead of every layer
+  within 1 to 4 m. Grade beams touching labelled footings are no longer recognised as footings,
+  and a wall drawn across a footing keeps its own concept.
+- The mark `V-1` counts as a beam on layers drawn with lines and as a window on layers of blocks
+  or outlines.
 
 ### Fixed
 
