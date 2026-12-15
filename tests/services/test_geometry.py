@@ -74,7 +74,7 @@ def test_plan_pasted_as_a_block_is_measured(make_plan):
     assert sum(e.length for e in drawing.entities if e.layer == "PLANO") == pytest.approx(16.0)
     (door,) = [e for e in drawing.entities if isinstance(e, BlockInsert)]
     assert (door.layer, door.block, door.position) == ("PUERTAS", "DOOR-90", (102.0, 0.0))
-    assert any("FLOOR-PLAN" in w and "measured by its contents" in w for w in drawing.warnings)
+    assert any("FLOOR-PLAN" in w and "measured by their contents" in w for w in drawing.warnings)
 
 
 def test_small_blocks_stay_countable(make_plan):
@@ -121,7 +121,7 @@ def test_plan_pasted_as_a_block_of_blocks_is_measured(make_plan):
     drawing = read_drawing(make_plan(draw))
     walls = [e for e in drawing.entities if getattr(e, "layer", "") == "MURO"]
     assert sum(w.length for w in walls) == pytest.approx(100.0)  # the lines inside the block
-    assert any("SHEET" in w and "measured by its contents" in w for w in drawing.warnings)
+    assert any("SHEET" in w and "measured by their contents" in w for w in drawing.warnings)
 
 
 def test_layer_length_keeps_millimetres(make_plan):

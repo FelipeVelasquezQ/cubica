@@ -117,6 +117,6 @@ def test_takeoff_reports_a_missing_plan(tmp_path, capsys):
 
 def test_demo_writes_plans_and_workbook(tmp_path, capsys):
     assert main(["demo", str(tmp_path)]) == 0
-    assert "point(s) to review" in capsys.readouterr().out
+    assert "7 points to review" in capsys.readouterr().out
     names = {p.name for p in tmp_path.iterdir()}
     assert {"Warehouse_ground_floor.dxf", "Warehouse_roof.dxf", "Quantities.xlsx"} <= names

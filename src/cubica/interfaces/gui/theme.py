@@ -18,6 +18,7 @@ LINE = "#2C4770"  # construction-line blue
 FACE = "#5B84C4"  # top face of the cube, the one receiving light
 DIM = "#7C8BA1"  # dimension grey: secondary text on light background
 DIM_DARK = "#8FA2BF"  # dimension grey on the dark panel
+DISABLED_TEXT = "#56657C"  # text of a disabled button: 4.8:1 on GRID, still readable
 GRID = "#E4E8EF"  # grid grey: borders and separators
 GRID_DARK = "#2A3C5C"  # grid on dark background
 PAPER = "#FFFFFF"  # work area background

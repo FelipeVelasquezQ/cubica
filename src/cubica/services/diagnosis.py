@@ -19,6 +19,7 @@ from cubica.domain.vocabulary import (
     STRUCTURAL_LAYER,
     VIEW_TITLE,
 )
+from cubica.domain.wording import count
 from cubica.infrastructure.dxf.geometry import LINEAR, bbox_centre, is_elongated_outline
 
 # Gap (metres) between entity centres that separates two views of the same layer.
@@ -84,8 +85,8 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 Decision(
                     rule="OUTLIER_ENTITY",
                     layer=name,
-                    detail=f"{len(outliers)} entities up to {max(outliers):,.1f} m "
-                    f"against a median of {median:,.1f} m",
+                    detail=f"{count(len(outliers), 'entity', 'entities')} up to "
+                    f"{max(outliers):,.1f} m against a median of {median:,.1f} m",
                     impact_m=round(sum(outliers), 1),
                     suggested="discard",
                 )
@@ -130,9 +131,9 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 )
             )
 
-    for name, count in blocks.most_common():
+    for name, inserts in blocks.most_common():
         size = drawing.block_sizes.get(name)
-        if not size or count < 3:
+        if not size or inserts < 3:
             continue
         names = {name, *block_layers[name]}
         if not any(STRUCTURAL_BLOCK.search(n) for n in names):
@@ -143,7 +144,7 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 Decision(
                     rule="AMBIGUOUS_BLOCK",
                     layer=name,
-                    detail=f"{count} inserts of {a:.2f} x {b:.2f} m",
+                    detail=f"{inserts} inserts of {a:.2f} x {b:.2f} m",
                     impact_m=0,
                     suggested="footing" if max(a, b) >= 0.8 else "pedestal",
                 )
@@ -188,6 +189,6 @@ def discard_outliers(drawing: Drawing, layers: set[str]) -> tuple[Drawing, list[
         if gone:
             dropped.update(gone)
             notes.append(
-                f"{layer}: {len(gone)} line(s) discarded as drawing leftovers (your answer)"
+                f"{layer}: {count(len(gone), 'line')} discarded as drawing leftovers (your answer)"
             )
     return replace(drawing, entities=[e for e in drawing.entities if id(e) not in dropped]), notes

@@ -148,7 +148,7 @@ def test_discarded_outliers_leave_the_take_off(make_plan):
     kept, notes = discard_outliers(drawing, {decision.layer})
     (beams,) = [x for x in classify(kept) if x.layer == "VIGAS"]
     assert beams.length == pytest.approx(20.0)  # 5 x 4 m; the 400 m line is gone
-    assert notes == ["VIGAS: 1 line(s) discarded as drawing leftovers (your answer)"]
+    assert notes == ["VIGAS: 1 line discarded as drawing leftovers (your answer)"]
     assert discard_outliers(drawing, set()) == (drawing, [])
 
 

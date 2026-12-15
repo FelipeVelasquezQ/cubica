@@ -26,12 +26,14 @@ from cubica.domain.models import (
     ConsolidatedLine,
     Decision,
     Drawing,
+    InventoryResult,
     LineItem,
     PlanAnalysis,
     QuickTakeoff,
 )
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import build_line_items, required_assumptions
+from cubica.domain.wording import count
 from cubica.infrastructure import dwg_converter
 from cubica.infrastructure.dxf.extraction import read_drawing
 from cubica.infrastructure.json_files import load_learned_layers, save_learned_layers
@@ -58,7 +60,7 @@ from cubica.interfaces.gui.views.layers import LayersView
 from cubica.interfaces.gui.views.plans import PlansView
 from cubica.interfaces.gui.views.quantities import QuantitiesView
 from cubica.interfaces.gui.views.values import ValuesView
-from cubica.interfaces.gui.widgets import StepButton, caption, strong
+from cubica.interfaces.gui.widgets import StepButton, caption, elide, strong
 from cubica.services import inventory, quick_takeoff
 from cubica.services.classification import CONFIDENT_SCORE
 from cubica.services.model3d import build_model
@@ -95,6 +97,7 @@ class CubicaApp(tk.Tk):
 
         self.plans: list[str] = []
         self.states: dict[str, PlanAnalysis] = {}  # path -> analysis (classification, decisions)
+        self.inventory: InventoryResult | None = None  # what the open plans let you quantify
         self.assumptions: dict[str, float] = {}  # values the user confirmed or changed
         self.library: dict[str, Assembly] = {}
         self.busy = False
@@ -278,7 +281,8 @@ class CubicaApp(tk.Tk):
             )
             box.configure(padx=10, pady=8)
             box.pack(fill="x", pady=(0, 6))
-            strong(box, Path(path).name, wraplength=RAIL_WIDTH - 50).pack(anchor="w")
+            name = elide(Path(path).name, RAIL_WIDTH - 50, root=self)
+            strong(box, name).pack(anchor="w")
             state = self.states.get(path)
             if state is None:
                 tk.Label(box, text="Reading…", bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
@@ -472,7 +476,7 @@ class CubicaApp(tk.Tk):
         self.plans += added
         if added:
             self._invalidate_takeoff("Plans added")
-            self._log(f"{len(added)} plan(s) added:\n", "ok")
+            self._log(f"{count(len(added), 'plan')} added:\n", "ok")
             for path in added:
                 self._log(f"    {Path(path).name}\n", "faint")
             self.analyse(added)
@@ -481,6 +485,7 @@ class CubicaApp(tk.Tk):
     def clear(self) -> None:
         self.plans.clear()
         self.states.clear()
+        self.inventory = None
         self._drawings.clear()
         self.assumptions.clear()
         self.views["layers"].answers.clear()
@@ -496,21 +501,22 @@ class CubicaApp(tk.Tk):
         plans = list(self.plans)
         new_plans = any(p not in self.states for p in paths)
 
-        def work() -> tuple[dict[str, PlanAnalysis], str]:
+        def work() -> tuple[dict[str, PlanAnalysis], InventoryResult | None]:
             learned = self._learned()
             states = {p: analyse_plan(p, self._read(p), learned, answers[p]) for p in paths}
-            report = ""
+            package = None
             if new_plans:  # what the whole package lets you quantify, once per new plan
                 summaries = [inventory.summarize_plan(self._read(p)) for p in plans]
-                report = text_reports.inventory_report(inventory.build_inventory(summaries))
-            return states, report
+                package = inventory.build_inventory(summaries)
+            return states, package
 
-        def done(result: tuple[dict[str, PlanAnalysis], str]) -> None:
-            states, report = result
+        def done(result: tuple[dict[str, PlanAnalysis], InventoryResult | None]) -> None:
+            states, package = result
             self.states.update({p: s for p, s in states.items() if p in self.plans})
-            if report:
-                self._log("\n" + report + "\n\n")
-            self._set_status(f"{len(states)} plan(s) analysed")
+            if package is not None and plans == self.plans:
+                self.inventory = package
+                self._log("\n" + text_reports.inventory_report(package) + "\n\n")
+            self._set_status(f"{count(len(states), 'plan')} analysed")
             self.refresh()
             if then:
                 then()
@@ -533,7 +539,7 @@ class CubicaApp(tk.Tk):
             messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
             return
         self._invalidate_takeoff("Layer memory updated")
-        self._log(f"\n  {len(decisions)} layer answer(s) saved ({total} in memory).\n", "ok")
+        self._log(f"\n  {count(len(decisions), 'layer answer')} saved ({total} in memory).\n", "ok")
         self.analyse()
 
     def _require_plans(self) -> bool:
@@ -604,8 +610,8 @@ class CubicaApp(tk.Tk):
         self.views["quantities"].show(consolidated, self._items, warnings)
         for button in (self.btn_export, self.btn_model):
             button.config(state="normal")
-        self._log(f"\n  {len(consolidated)} line item(s) computed", "ok")
-        self._log(f", {len(warnings)} point(s) to review.\n" if warnings else ".\n")
+        self._log(f"\n  {count(len(consolidated), 'line item')} computed", "ok")
+        self._log(f", {count(len(warnings), 'point')} to review.\n" if warnings else ".\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.show_view("quantities")
 
@@ -628,6 +634,7 @@ class CubicaApp(tk.Tk):
                 trial=self.trial_models,
                 run=self._run_in_background,
                 apply=self.apply_trial,
+                library=self.library,
             )
 
         self._run_in_background(lambda: self.trial_models(values), done, "Building the 3D model…")
@@ -666,11 +673,11 @@ class CubicaApp(tk.Tk):
         if not target:
             return
         try:
-            count = self.write_workbook(target)
+            items = self.write_workbook(target)
         except OSError as exc:
             messagebox.showerror(APP_NAME, f"The workbook could not be written:\n\n{exc}")
             return
-        self._log(f"\n  Table exported: {count} consolidated items\n", "ok")
+        self._log(f"\n  Table exported: {count(items, 'consolidated item')}\n", "ok")
         self._log(f"    {target}\n\n", "faint")
         self._set_status("Table exported")
         if messagebox.askyesno(APP_NAME, "Table exported.\n\nOpen it now?"):

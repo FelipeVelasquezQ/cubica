@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from cubica.domain.tables import ASSUMPTIONS
+from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
@@ -80,7 +81,7 @@ class ValuesView(View):
         self.to_confirm = list(keys)
         self.refresh()
         self._say(
-            f"{len(keys)} value(s) of this take-off are not on the plan: confirm each one or "
+            f"{count(len(keys), 'value')} of this take-off not on the plan: confirm each one or "
             f"change it, then Save and compute.",
             AMBER_SOFT,
             AMBER_DARK,
@@ -103,7 +104,7 @@ class ValuesView(View):
             self._group(self.unused, "Not used by these plans", others, counts)
         which = "this plan" if len(self.app.plans) == 1 else "these plans"
         arrow = "▾" if self._show_unused else "▸"
-        self.toggle.config(text=f"{arrow} {len(others)} value(s) not used by {which}")
+        self.toggle.config(text=f"{arrow} {count(len(others), 'value')} not used by {which}")
         if self._show_unused:
             self.unused.pack(fill="x")
         else:
@@ -159,7 +160,7 @@ class ValuesView(View):
             used_by = counts.get(key, 0)
             tk.Label(
                 box,
-                text=f"{used_by} line item(s)" if used_by else "—",
+                text=count(used_by, "line item") if used_by else "—",
                 bg=PAPER,
                 fg=INK if used_by else DIM,
                 font=SMALL,

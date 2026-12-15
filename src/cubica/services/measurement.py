@@ -26,6 +26,7 @@ from cubica.domain.models import (
     LayerMeasurement,
     MeasurementResult,
 )
+from cubica.domain.wording import count
 from cubica.infrastructure.dxf.geometry import LINEAR, bbox_inside, is_elongated_outline
 from cubica.services.diagnosis import without_outliers
 
@@ -66,7 +67,7 @@ def _apply_decisions(
             if answer == "discard":
                 before = len(shapes[layer])
                 shapes[layer] = without_outliers(shapes[layer])
-                notes.append(f"{layer}: {before - len(shapes[layer])} outlier(s) discarded")
+                notes.append(f"{layer}: {count(before - len(shapes[layer]), 'outlier')} discarded")
         elif rule == "OUTLINE_DRAWN" and answer in RULES:
             rule_overrides[layer] = answer
             notes.append(f"{layer}: measured with the '{answer}' rule (decision)")

@@ -23,7 +23,7 @@ def test_discarding_outliers_changes_the_measurement(synthetic_plan):
     decided = measure(drawing, MAPPING, decisions)
     assert plain.total_length > 400  # includes the 400 m drawing leftover
     assert _beams(decided).total_length == round(plain.total_length - 400, 2)
-    assert any("outlier(s) discarded" in w for w in decided.warnings)
+    assert any("outlier discarded" in w for w in decided.warnings)
 
 
 def test_outline_decision_sets_the_rule(synthetic_plan):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from cubica.domain.models import ConsolidatedLine, LineItem
+from cubica.domain.models import ConsolidatedLine, Decision, LineItem
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.interfaces.gui import presenters
 
@@ -38,7 +38,24 @@ def test_every_assumption_is_named_and_written_one_way():
     assert presenters.assumption_entry("wall_height", values) == ("Wall height", "3.10 m")
     assert presenters.assumption_entry("footing_depth", {}) == ("Footing depth", "0.35 m")
     # a library parameter left at its default is recorded as name=value
-    assert presenters.assumption_entry("_b_exc=0.0", values) == ("B exc (library)", "0.0")
+    assert presenters.assumption_entry("_b_exc=0.0", values) == (
+        "B exc · library",
+        "0.0",
+    )
+
+
+def test_library_symbols_are_named_as_the_library_names_them(library):
+    names = presenters.symbol_names(library, ["ARC-WALL-MAS", None, "NOT-IN-LIBRARY"])
+    assert presenters.assumption_entry("tie_col_count=0", {}, names) == (
+        "Number of tie columns · library",
+        "0 ea",
+    )
+    assert presenters.formula_legend(["MASONRY * bond_rate", "count * wall_height"], names) == [
+        ("MASONRY", "Block wall"),
+        ("bond_rate", "Bedding mortar per m2"),
+        ("count", "Pieces on the plan"),
+        ("wall_height", "Wall height"),
+    ]
 
 
 @pytest.mark.parametrize(
@@ -140,3 +157,39 @@ def test_trial_steps_stay_above_zero():
     assert presenters.trial_steps(1.0) == [0.6, 0.8, 1.0, 1.2, 1.4]
     assert presenters.trial_steps(0.3) == [0.1, 0.3, 0.5, 0.7]
     assert ASSUMPTIONS["wall_height"].value in presenters.trial_steps(2.8)
+
+
+def test_a_decision_without_buttons_says_what_to_do():
+    block = Decision("AMBIGUOUS_BLOCK", "E-PED", "12 inserts", 0, "pedestal")
+    assert "correct the layer in the table" in presenters.review_hint(block)
+    other = Decision("MISSING_HEIGHT", "COLS", "248 squares", 0, None)
+    assert presenters.review_hint(other) == presenters.DEFAULT_REVIEW_HINT
+
+
+def test_a_far_leftover_does_not_shrink_the_preview():
+    building = [(x, y, x + 2.0, y + 2.0) for x in range(0, 25, 6) for y in range(0, 16, 5)]
+    leftover = (0.0, 30.0, 310.0, 30.0)
+    assert presenters.preview_extent([*building, leftover]) == (0, 0, 26.0, 17.0)
+    assert presenters.preview_extent(building) == (0, 0, 26.0, 17.0)
+    assert presenters.preview_extent([leftover]) == leftover
+
+
+def test_the_package_summary_has_three_columns():
+    from cubica.domain.models import DeducedElement, InventoryResult, MissingData
+
+    inventory = InventoryResult(
+        "Structure",
+        "structure",
+        {},
+        {},
+        {"grade_beam": {}, "wall": {}},
+        [DeducedElement("excavation", "", "", "")],
+        [MissingData("wall_height", "a section", "")],
+        {},
+    )
+    columns = presenters.package_columns(inventory)
+    assert [(c.tone, c.entries) for c in columns] == [
+        ("ok", ["Grade beam", "Wall"]),
+        ("warn", ["Excavation"]),
+        ("bad", ["Wall height"]),
+    ]
