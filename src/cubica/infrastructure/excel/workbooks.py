@@ -32,7 +32,7 @@ def write_project_workbook(
     s = PROJECT_STYLE
     wb = openpyxl.Workbook()
 
-    # ---- Project -------------------------------------------------------
+    # Project
     ws = wb.active
     ws.title = "Project"
     ws["A1"] = f"{APP_NAME} - CONSTRUCTION QUANTITIES"
@@ -44,7 +44,7 @@ def write_project_workbook(
         for j in (1, 2):
             ws.cell(row=i, column=j).border = s.border
 
-    # ---- Measurement criteria ------------------------------------------
+    # Measurement criteria
     w2 = wb.create_sheet("Measurement criteria")
     w2["A1"] = "MEASUREMENT AND PAYMENT CRITERIA"
     w2["A1"].font = s.title(13)
@@ -64,7 +64,7 @@ def write_project_workbook(
         for j in range(1, 5):
             w2.cell(row=i, column=j).border = s.border
 
-    # ---- Detail per element --------------------------------------------
+    # Detail per element
     w3 = wb.create_sheet("Detail per element")
     w3["A1"] = "DETAIL PER ELEMENT - WITH TRACEABILITY"
     w3["A1"].font = s.title(13)
@@ -110,7 +110,7 @@ def write_project_workbook(
             MEASURED_FILL if line.origin in MEASURED_ORIGINS else s.accent_fill
         )
 
-    # ---- Consolidated quantities ---------------------------------------
+    # Consolidated quantities
     w4 = wb.create_sheet("Quantities", 1)
     w4["A1"] = "CONSOLIDATED CONSTRUCTION QUANTITIES"
     w4["A1"].font = s.title(13)

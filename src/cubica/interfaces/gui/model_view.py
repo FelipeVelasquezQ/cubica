@@ -15,9 +15,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from tkinter import ttk
 
+from cubica.domain.engine import Assembly
 from cubica.domain.model3d import QuantityModel
 from cubica.domain.models import LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS
+from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
 from cubica.interfaces.gui.projection import (
     LEGEND,
@@ -80,9 +82,11 @@ class ModelWindow(tk.Toplevel):
         trial: Callable[[dict[str, float]], list[PlanModel]] | None = None,
         run: Callable | None = None,
         apply: Callable[[dict[str, float]], None] | None = None,
+        library: dict[str, Assembly] | None = None,
     ) -> None:
         """``trial(values)`` builds the plans again with other values, on a worker started by
-        ``run(work, done, status)``; ``apply(values)`` makes them the take-off's values."""
+        ``run(work, done, status)``; ``apply(values)`` makes them the take-off's values.
+        ``library`` names the library parameters the line items used."""
         super().__init__(master)
         self.title("3D quantity model")
         self.configure(bg=CANVAS)
@@ -93,6 +97,7 @@ class ModelWindow(tk.Toplevel):
         self.values = values
         self.trying = dict(values)
         self.user_values = user_values
+        self.library = library or {}
         self._trial, self._run, self._apply = trial, run, apply
         self.busy = False  # set by the app while any worker runs: one worker at a time
         self.index = 0
@@ -112,9 +117,7 @@ class ModelWindow(tk.Toplevel):
         self._build()
         self.show_plan(0)
 
-    # ------------------------------------------------------------------
     # Layout
-    # ------------------------------------------------------------------
     def _build(self) -> None:
         self._build_toolbar()
         tiles = tk.Frame(self, bg=CANVAS)
@@ -238,9 +241,7 @@ class ModelWindow(tk.Toplevel):
         self.seen = card(panel, padding=14)
         self.seen.pack(fill="x", padx=(0, 14), pady=(12, 0))
 
-    # ------------------------------------------------------------------
     # Drawing
-    # ------------------------------------------------------------------
     def show_plan(self, index: int) -> None:
         self.index = index
         self.plan = self.plans[index]
@@ -297,7 +298,7 @@ class ModelWindow(tk.Toplevel):
             fill=DIM_DARK,
             font=BODY,
             width=520,
-            text=f"{len(quantified)} layer(s) are quantified and none has a volume (devices, "
+            text=f"{count(len(quantified), 'layer')} quantified, none with a volume (devices, "
             f"pipes, finishes). Their line items are listed on the right; 'Not drawn' says why.",
         )
 
@@ -311,6 +312,11 @@ class ModelWindow(tk.Toplevel):
             x, y = points[layer]
             found = layers.get(layer)
             text = f"{layer}\n{presenters.measure_text(found)}" if found else layer
+            # a dark plate behind the text keeps it readable on light faces; it is fitted to
+            # the text in _declutter, because text keeps its size when the scene is zoomed
+            self.canvas.create_rectangle(
+                x, y, x, y, fill=INK, outline="", tags=("scene", "plate", f"plate:{layer}")
+            )
             self.canvas.create_text(
                 x,
                 y - 8,
@@ -341,6 +347,7 @@ class ModelWindow(tk.Toplevel):
         self.canvas.itemconfig("label", fill=DIM_DARK if self.selected else "white")
         if self.selected:
             self.canvas.itemconfig(f"label:{self.selected}", fill=AMBER)
+            self.canvas.tag_raise(f"plate:{self.selected}")
             self.canvas.tag_raise(f"label:{self.selected}")
         self._declutter()
         self._draw_legend()
@@ -366,9 +373,7 @@ class ModelWindow(tk.Toplevel):
             text=f"{len(self.plan.model.solids)} solids{turn} · drag to move, wheel to zoom",
         )
 
-    # ------------------------------------------------------------------
     # Zoom and pan act on the drawn items only: the model is not projected again.
-    # ------------------------------------------------------------------
     def fit(self) -> None:
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if width < 50 or height < 50:  # not laid out yet: fitted again on <Configure>
@@ -397,17 +402,26 @@ class ModelWindow(tk.Toplevel):
         self._declutter()
 
     def _declutter(self) -> None:
-        """Hide the labels that would cover one drawn before them (the selected one always
-        shows). Labels keep their size when zooming, so this runs after every move."""
+        """Hide the labels that would cover one shown before them: the selected layer's first,
+        then the others by number of pieces. Labels keep their size when zooming, so this runs
+        after every move, and fits each label's plate to its text."""
+        c = self.canvas
+        labels = list(c.find_withtag("label"))
+        selected = c.find_withtag(f"label:{self.selected}") if self.selected else ()
+        labels = [*selected, *(item for item in labels if item not in selected)]
         kept: list[tuple[int, int, int, int]] = []
-        for item in self.canvas.find_withtag("label"):
-            self.canvas.itemconfig(item, state="normal")
-            box = self.canvas.bbox(item)
-            selected = f"label:{self.selected}" in self.canvas.gettags(item)
-            if box and not selected and any(_overlap(box, other) for other in kept):
-                self.canvas.itemconfig(item, state="hidden")
-            elif box:
+        for item in labels:
+            layer = next(t for t in c.gettags(item) if t.startswith("label:"))[len("label:") :]
+            c.itemconfig(item, state="normal")
+            box = c.bbox(item)
+            hidden = not box or any(_overlap(box, other) for other in kept)
+            c.itemconfig(item, state="hidden" if hidden else "normal")
+            plate = f"plate:{layer}"
+            c.itemconfig(plate, state="hidden" if hidden else "normal")
+            if not hidden:
                 kept.append(box)
+                x0, y0, x1, y1 = box
+                c.coords(plate, x0 - 4, y0 - 2, x1 + 4, y1 + 2)
 
     def _on_press(self, event: tk.Event) -> None:
         self._press, self._dragged = (event.x, event.y), False
@@ -435,9 +449,7 @@ class ModelWindow(tk.Toplevel):
                 return self.plan.model.solids[self._faces[self._items[item]].solid].layer
         return None
 
-    # ------------------------------------------------------------------
     # Panel
-    # ------------------------------------------------------------------
     def select_layer(self, layer: str | None) -> None:
         self.selected = layer
         self.recolour()
@@ -495,7 +507,8 @@ class ModelWindow(tk.Toplevel):
             self.layer_info.config(text="Click an element or a layer to trace its quantities.")
             drawn = {s.layer for s in self.plan.model.solids}
             self.from_plan.config(
-                text=f"{len(drawn)} layer(s) drawn\n{len(self.plan.layers)} layer(s) read"
+                text=f"{count(len(drawn), 'layer')} drawn\n"
+                f"{count(len(self.plan.layers), 'layer')} read"
             )
             names = sorted({n for s in self.plan.model.solids for n in s.assumed})
             self._list_items(self.plan.items, base.items)
@@ -556,12 +569,19 @@ class ModelWindow(tk.Toplevel):
             )
             return
         colours = {"trying": AMBER_DARK, "changed": INK, "default": DIM}
+        symbols = presenters.symbol_names(self.library, {i.assembly for i in self.plan.items})
         for row, name in enumerate(names):
-            label, value = presenters.assumption_entry(name, self.trying)
+            label, value = presenters.assumption_entry(name, self.trying, symbols)
             state = self.assumption_state(name)
-            tk.Label(self.assumed, text=label, bg=PAPER, fg=INK, font=SMALL).grid(
-                row=row, column=0, sticky="w"
-            )
+            tk.Label(
+                self.assumed,
+                text=label,
+                bg=PAPER,
+                fg=INK,
+                font=SMALL,
+                wraplength=WRAP - 170,
+                justify="left",
+            ).grid(row=row, column=0, sticky="w")
             tk.Label(self.assumed, text=value, bg=PAPER, fg=INK, font=DATA).grid(
                 row=row, column=1, sticky="e"
             )
@@ -615,9 +635,7 @@ class ModelWindow(tk.Toplevel):
             else:
                 tile.grid_remove()
 
-    # ------------------------------------------------------------------
     # What if: other values, computed again
-    # ------------------------------------------------------------------
     def _fill_what_if(self) -> None:
         for child in self.what_if.winfo_children():
             child.destroy()

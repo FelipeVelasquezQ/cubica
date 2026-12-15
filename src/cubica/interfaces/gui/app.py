@@ -8,7 +8,6 @@ header with the main actions, a rail with the steps and the plans, and one view 
 
 from __future__ import annotations
 
-import datetime
 import os
 import queue
 import subprocess
@@ -23,12 +22,20 @@ from tkinter import filedialog, messagebox, ttk
 
 from cubica import APP_NAME, APP_TAGLINE, __version__
 from cubica.domain.engine import Assembly
-from cubica.domain.models import ConsolidatedLine, Decision, Drawing, LineItem, PlanAnalysis
+from cubica.domain.models import (
+    ConsolidatedLine,
+    Decision,
+    Drawing,
+    InventoryResult,
+    LineItem,
+    PlanAnalysis,
+    QuickTakeoff,
+)
 from cubica.domain.tables import ASSUMPTIONS
-from cubica.domain.takeoff import build_line_items, consolidate, required_assumptions
+from cubica.domain.takeoff import build_line_items, required_assumptions
+from cubica.domain.wording import count
 from cubica.infrastructure import dwg_converter
 from cubica.infrastructure.dxf.extraction import read_drawing
-from cubica.infrastructure.excel.workbooks import write_project_workbook
 from cubica.infrastructure.json_files import load_learned_layers, save_learned_layers
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.paths import library_path
@@ -53,12 +60,11 @@ from cubica.interfaces.gui.views.layers import LayersView
 from cubica.interfaces.gui.views.plans import PlansView
 from cubica.interfaces.gui.views.quantities import QuantitiesView
 from cubica.interfaces.gui.views.values import ValuesView
-from cubica.interfaces.gui.widgets import StepButton, caption, strong
-from cubica.services import inventory
+from cubica.interfaces.gui.widgets import StepButton, caption, elide, strong
+from cubica.services import inventory, quick_takeoff
 from cubica.services.classification import CONFIDENT_SCORE
 from cubica.services.model3d import build_model
 from cubica.services.plan_analysis import analyse_plan
-from cubica.services.quantities import takeoff_from_line_items
 
 UI_POLL_MS = 50
 WORKER_THREAD_NAME = "cubica-worker"
@@ -66,7 +72,7 @@ RAIL_WIDTH = 236
 STEPS = (
     ("plans", "Plans"),
     ("layers", "Layers"),
-    ("values", "Values not on the plan"),
+    ("values", "Assumed values"),
     ("quantities", "Quantities"),
 )
 
@@ -91,6 +97,7 @@ class CubicaApp(tk.Tk):
 
         self.plans: list[str] = []
         self.states: dict[str, PlanAnalysis] = {}  # path -> analysis (classification, decisions)
+        self.inventory: InventoryResult | None = None  # what the open plans let you quantify
         self.assumptions: dict[str, float] = {}  # values the user confirmed or changed
         self.library: dict[str, Assembly] = {}
         self.busy = False
@@ -110,9 +117,7 @@ class CubicaApp(tk.Tk):
         self._check_environment()
         self.show_view("plans")
 
-    # ------------------------------------------------------------------
     # Layout
-    # ------------------------------------------------------------------
     def _build(self) -> None:
         self._build_header()
         footer = ttk.Frame(self, style="Footer.TFrame", height=30)
@@ -202,9 +207,7 @@ class CubicaApp(tk.Tk):
             side="bottom", pady=(0, 12)
         )
 
-    # ------------------------------------------------------------------
     # Navigation and refresh
-    # ------------------------------------------------------------------
     def show_view(self, key: str) -> None:
         self.current = key
         self.views[key].refresh()
@@ -278,7 +281,8 @@ class CubicaApp(tk.Tk):
             )
             box.configure(padx=10, pady=8)
             box.pack(fill="x", pady=(0, 6))
-            strong(box, Path(path).name, wraplength=RAIL_WIDTH - 50).pack(anchor="w")
+            name = elide(Path(path).name, RAIL_WIDTH - 50, root=self)
+            strong(box, name).pack(anchor="w")
             state = self.states.get(path)
             if state is None:
                 tk.Label(box, text="Reading…", bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
@@ -297,9 +301,7 @@ class CubicaApp(tk.Tk):
     def library_note(self) -> str:
         return f"library {len(self.library)} assemblies"
 
-    # ------------------------------------------------------------------
     # Log, status and workers
-    # ------------------------------------------------------------------
     def _log(self, text: str, tag: str | None = None) -> None:
         self.text.insert("end", text, tag or ())
         self.text.see("end")
@@ -420,9 +422,7 @@ class CubicaApp(tk.Tk):
             self._log(f"\n  {reason}: compute the quantities again before exporting.\n", "warn")
             self._set_status(f"{reason} - compute again")
 
-    # ------------------------------------------------------------------
     # State read by the views
-    # ------------------------------------------------------------------
     def analysed(self) -> list[PlanAnalysis]:
         """The analysed plans, in the order they were opened."""
         return [self.states[p] for p in self.plans if p in self.states]
@@ -446,9 +446,7 @@ class CubicaApp(tk.Tk):
             i for s in self.analysed() for i in build_line_items(s.layers, self.library, values)[0]
         ]
 
-    # ------------------------------------------------------------------
     # Plans
-    # ------------------------------------------------------------------
     def open_plans(self) -> None:
         chosen = filedialog.askopenfilenames(
             title="Select the plans",
@@ -478,7 +476,7 @@ class CubicaApp(tk.Tk):
         self.plans += added
         if added:
             self._invalidate_takeoff("Plans added")
-            self._log(f"{len(added)} plan(s) added:\n", "ok")
+            self._log(f"{count(len(added), 'plan')} added:\n", "ok")
             for path in added:
                 self._log(f"    {Path(path).name}\n", "faint")
             self.analyse(added)
@@ -487,6 +485,7 @@ class CubicaApp(tk.Tk):
     def clear(self) -> None:
         self.plans.clear()
         self.states.clear()
+        self.inventory = None
         self._drawings.clear()
         self.assumptions.clear()
         self.views["layers"].answers.clear()
@@ -502,21 +501,22 @@ class CubicaApp(tk.Tk):
         plans = list(self.plans)
         new_plans = any(p not in self.states for p in paths)
 
-        def work() -> tuple[dict[str, PlanAnalysis], str]:
+        def work() -> tuple[dict[str, PlanAnalysis], InventoryResult | None]:
             learned = self._learned()
             states = {p: analyse_plan(p, self._read(p), learned, answers[p]) for p in paths}
-            report = ""
+            package = None
             if new_plans:  # what the whole package lets you quantify, once per new plan
                 summaries = [inventory.summarize_plan(self._read(p)) for p in plans]
-                report = text_reports.inventory_report(inventory.build_inventory(summaries))
-            return states, report
+                package = inventory.build_inventory(summaries)
+            return states, package
 
-        def done(result: tuple[dict[str, PlanAnalysis], str]) -> None:
-            states, report = result
+        def done(result: tuple[dict[str, PlanAnalysis], InventoryResult | None]) -> None:
+            states, package = result
             self.states.update({p: s for p, s in states.items() if p in self.plans})
-            if report:
-                self._log("\n" + report + "\n\n")
-            self._set_status(f"{len(states)} plan(s) analysed")
+            if package is not None and plans == self.plans:
+                self.inventory = package
+                self._log("\n" + text_reports.inventory_report(package) + "\n\n")
+            self._set_status(f"{count(len(states), 'plan')} analysed")
             self.refresh()
             if then:
                 then()
@@ -539,7 +539,7 @@ class CubicaApp(tk.Tk):
             messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
             return
         self._invalidate_takeoff("Layer memory updated")
-        self._log(f"\n  {len(decisions)} layer answer(s) saved ({total} in memory).\n", "ok")
+        self._log(f"\n  {count(len(decisions), 'layer answer')} saved ({total} in memory).\n", "ok")
         self.analyse()
 
     def _require_plans(self) -> bool:
@@ -566,9 +566,7 @@ class CubicaApp(tk.Tk):
         Path(target).write_text(self.text.get("1.0", "end"), encoding="utf-8")
         self._set_status(f"Saved to {Path(target).name}")
 
-    # ------------------------------------------------------------------
     # Quantities
-    # ------------------------------------------------------------------
     def compute(self) -> None:
         """Build the quantity table; first ask for the values the plans need and do not give."""
         if not self._require_plans():
@@ -602,22 +600,9 @@ class CubicaApp(tk.Tk):
         except (OSError, ValueError, KeyError, TypeError) as exc:
             messagebox.showerror(APP_NAME, f"The library could not be loaded:\n{exc}")
             return
-        items: list[LineItem] = []
-        warnings: list[str] = []
-        late: list[str] = []
-        for state in self.analysed():
-            plan_items, plan_warnings = build_line_items(
-                state.layers, self.library, self.assumptions
-            )
-            items += [replace(item, plan=state.name) for item in plan_items]
-            # what changes every quantity comes first: an inferred scale, then open decisions
-            open_decisions = replace(state.diagnosis, decisions=state.open_decisions)
-            first = state.drawing.warnings + text_reports.open_decision_warnings(open_decisions)
-            warnings += [f"{state.name}: {w}" for w in first]
-            # what the user's own answers changed comes last: it was a conscious choice
-            late += [f"{state.name}: {w}" for w in plan_warnings + state.notes]
-        self._items = items
-        self._show_quantities(consolidate(items), warnings + late)
+        takeoff = quick_takeoff.compute(self.analysed(), self.library, self.assumptions)
+        self._items = takeoff.items
+        self._show_quantities(takeoff.consolidated, takeoff.warnings)
 
     def _show_quantities(self, consolidated: list[ConsolidatedLine], warnings: list[str]) -> None:
         self._quantities = consolidated
@@ -625,8 +610,8 @@ class CubicaApp(tk.Tk):
         self.views["quantities"].show(consolidated, self._items, warnings)
         for button in (self.btn_export, self.btn_model):
             button.config(state="normal")
-        self._log(f"\n  {len(consolidated)} line item(s) computed", "ok")
-        self._log(f", {len(warnings)} point(s) to review.\n" if warnings else ".\n")
+        self._log(f"\n  {count(len(consolidated), 'line item')} computed", "ok")
+        self._log(f", {count(len(warnings), 'point')} to review.\n" if warnings else ".\n")
         self._set_status(f"{len(consolidated)} line items computed")
         self.show_view("quantities")
 
@@ -649,6 +634,7 @@ class CubicaApp(tk.Tk):
                 trial=self.trial_models,
                 run=self._run_in_background,
                 apply=self.apply_trial,
+                library=self.library,
             )
 
         self._run_in_background(lambda: self.trial_models(values), done, "Building the 3D model…")
@@ -687,11 +673,11 @@ class CubicaApp(tk.Tk):
         if not target:
             return
         try:
-            count = self.write_workbook(target)
+            items = self.write_workbook(target)
         except OSError as exc:
             messagebox.showerror(APP_NAME, f"The workbook could not be written:\n\n{exc}")
             return
-        self._log(f"\n  Table exported: {count} consolidated items\n", "ok")
+        self._log(f"\n  Table exported: {count(items, 'consolidated item')}\n", "ok")
         self._log(f"    {target}\n\n", "faint")
         self._set_status("Table exported")
         if messagebox.askyesno(APP_NAME, "Table exported.\n\nOpen it now?"):
@@ -702,14 +688,10 @@ class CubicaApp(tk.Tk):
 
     def write_workbook(self, target: str | Path) -> int:
         """Write the computed take-off to ``target``; return the consolidated item count."""
-        project = {
-            "name": "Quantities taken from the plans",
-            "plans": ", ".join(Path(p).name for p in self.plans),
-            "date": datetime.date.today().isoformat(),
-        }
-        takeoff = takeoff_from_line_items(self._items, self.library, project)
-        _detail, count = write_project_workbook(takeoff, target, self.values(), self._warnings)
-        return count
+        takeoff = QuickTakeoff(self._items, self._quantities, self._warnings)
+        return quick_takeoff.write_workbook(
+            takeoff, self.library, self.plans, self.values(), target
+        )
 
 
 def main() -> None:

@@ -8,7 +8,7 @@ import math
 import pytest
 
 from cubica.domain import engine
-from cubica.domain.formulas import FormulaError, evaluate, parse, validate
+from cubica.domain.formulas import FormulaError, evaluate, gives_whole_number, parse, validate
 
 FUNCTIONS = {"max": max, "min": min, "sum": sum, "sqrt": math.sqrt, "float": float}
 
@@ -92,9 +92,7 @@ def test_parse_is_cached():
     assert parse("a + 1") is parse("a + 1")
 
 
-# --------------------------------------------------------------------------
 # Equivalence with Python's own evaluation over the whole assembly library
-# --------------------------------------------------------------------------
 
 
 def _python_oracle(formula, names, functions=None):
@@ -127,3 +125,19 @@ def test_engine_matches_python_semantics(library, example_project, monkeypatch):
     monkeypatch.setattr(engine, "evaluate", _python_oracle)
     reference = [_compute_all(v, library) for v in variants]
     assert safe == reference
+
+
+@pytest.mark.parametrize(
+    ("formula", "whole"),
+    [
+        ("ceil(A / 0.08)", True),
+        ("floor(L / s) + 1", False),  # a sum: not checked, so not trusted
+        ("ceil(A) if c == 'yes' else 0", True),
+        ("ceil(A) if c == 'yes' else 0.0", False),
+        ("A / 0.08", False),
+        ("round(A, 2)", False),  # rounded to decimals
+        ("3", True),
+    ],
+)
+def test_whole_number_formulas(formula, whole):
+    assert gives_whole_number(formula) is whole

@@ -76,7 +76,7 @@
   ],
   [
    "VIGAS",
-   "4.1",
+   "03.05.00",
    "Grade beam reinforcing steel",
    4220.94,
    "kg",
@@ -134,7 +134,7 @@
    "MUROS",
    "05.01.02",
    "Clay or concrete block",
-   955.5,
+   956,
    "ea",
    8
   ],
@@ -196,7 +196,7 @@
   ],
   [
    "ZAPATAS",
-   "4.1",
+   "03.05.00",
    "Cut and bent reinforcing steel",
    217.28,
    "kg",
@@ -285,7 +285,7 @@
    "m2"
   ],
   [
-   955.5,
+   956.0,
    "ea"
   ],
   [

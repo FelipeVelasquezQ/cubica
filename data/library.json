@@ -277,7 +277,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         },
         {
@@ -537,7 +537,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         },
         {
@@ -716,7 +716,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         }
       ]
@@ -898,7 +898,7 @@
           "code": "VOID_FORMERS",
           "name": "Void former",
           "unit": "ea",
-          "formula": "(SLAB_AREA / (former_length * former_width)) if MC_VOID_FORMER == 'yes' else 0.0",
+          "formula": "ceil(SLAB_AREA / (former_length * former_width)) if MC_VOID_FORMER == 'yes' else 0",
           "cost_code": "03.06.03",
           "billable": true
         },
@@ -921,7 +921,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         }
       ]
@@ -1000,7 +1000,7 @@
           "name": "Slab on grade",
           "unit": "m2",
           "formula": "area - (voids if MC_DEDUCT_VOIDS == 'yes' else 0)",
-          "cost_code": "3.4",
+          "cost_code": "03.07.01",
           "billable": true
         },
         {
@@ -1008,16 +1008,16 @@
           "name": "Slab on grade concrete",
           "unit": "m3",
           "formula": "SOG_AREA * e",
-          "cost_code": "3.4.1",
+          "cost_code": "03.07.02",
           "billable": false,
-          "note": "Informative: item 3.4 is paid per m2"
+          "note": "Informative: item 03.07.01 is paid per m2"
         },
         {
           "code": "SUBBASE",
           "name": "Compacted granular subbase",
           "unit": "m3",
           "formula": "SOG_AREA * subbase_thk",
-          "cost_code": "2.5",
+          "cost_code": "02.08.01",
           "billable": true
         },
         {
@@ -1025,12 +1025,12 @@
           "name": "Slab on grade reinforcing mesh",
           "unit": "kg",
           "formula": "SOG_AREA * mesh_kg_m2",
-          "cost_code": "4.2",
+          "cost_code": "03.05.06",
           "billable": true,
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         }
       ]
@@ -1115,7 +1115,7 @@
           "name": "Shear wall concrete",
           "unit": "m3",
           "formula": "max(L*H - _openings_area, 0) * e",
-          "cost_code": "3.7",
+          "cost_code": "03.04.01",
           "billable": true
         },
         {
@@ -1137,7 +1137,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         }
       ]
@@ -1270,7 +1270,7 @@
           "name": "Suspended beam concrete",
           "unit": "m3",
           "formula": "L * b * _h",
-          "cost_code": "3.8",
+          "cost_code": "03.08.01",
           "billable": true
         },
         {
@@ -1292,7 +1292,7 @@
           "alt_cost_code": [
             "MC_REBAR_GROUPED",
             "global",
-            "4.1"
+            "03.05.00"
           ]
         }
       ]
@@ -1484,7 +1484,7 @@
           "code": "BLOCKS",
           "name": "Clay or concrete block",
           "unit": "ea",
-          "formula": "MASONRY / ((block_length + joint) * (block_height + joint)) * (1 + waste)",
+          "formula": "ceil(MASONRY / ((block_length + joint) * (block_height + joint)) * (1 + waste))",
           "cost_code": "05.01.02",
           "billable": true
         },

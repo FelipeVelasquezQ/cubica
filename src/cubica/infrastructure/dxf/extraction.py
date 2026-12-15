@@ -9,6 +9,7 @@ from pathlib import Path
 
 from cubica.domain.models import BBox, BlockInsert, Drawing, Point, Shape, TextNote
 from cubica.domain.units import resolve_units
+from cubica.domain.wording import count
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.reader import open_document
 
@@ -31,9 +32,8 @@ UNMEASURED_GEOMETRY = (
 )
 _SIZE_DECIMALS = 3
 _EXTENT_TRIM = 2  # percent of points ignored at each end when measuring the content
-# shortcut: a block larger than this (metres) is a pasted plan, not a symbol, and is measured by
-# its contents; footings (up to 4 m), doors and fixtures stay countable. Make it a setting if
-# real plans need another limit.
+# A block larger than this (metres) is a pasted plan, not a symbol, and is measured by its
+# contents. Footings (up to 4 m), doors and fixtures stay countable.
 EXPAND_MIN_SIDE_M = 6.0
 _MAX_BLOCK_DEPTH = 8  # nested blocks deeper than this are left as inserts (guards bad files)
 
@@ -230,8 +230,8 @@ def read_drawing(path: str | Path) -> Drawing:
     if out["expanded"]:
         names = ", ".join(sorted(out["expanded"])[:5])
         warnings.append(
-            f"{len(out['expanded'])} large block(s) measured by its contents, as part of the "
-            f"plan: {names}. Check that they are not repeated details."
+            f"{count(len(out['expanded']), 'large block')} measured by their contents, as part "
+            f"of the plan: {names}. Check that they are not repeated details."
         )
 
     return Drawing(

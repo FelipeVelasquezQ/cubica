@@ -50,6 +50,7 @@ def app(window, monkeypatch):
     yield window
     _wait_until_idle(window)
     window.clear()
+    gc.collect()  # release the Tk objects of this test here, not later on a worker thread
 
 
 def _wait_until_idle(app) -> None:
@@ -83,9 +84,7 @@ def _lines(view) -> list[str]:
     return [row for row in view.table.get_children() if row.startswith("line:")]
 
 
-# --------------------------------------------------------------------------
 # Plans and analysis
-# --------------------------------------------------------------------------
 
 
 def test_startup_reports_the_library(window):
@@ -96,7 +95,13 @@ def test_opening_a_plan_analyses_it(app, synthetic_plan):
     _opened(app, synthetic_plan)
     state = app.states[str(synthetic_plan)]
     assert {x.layer for x in state.layers} >= {"ZAPATAS", "MUROS", "VIGAS"}
-    assert "DISCIPLINE DETECTED" in _log(app)  # what the package lets you quantify
+    assert "DISCIPLINE DETECTED" in _log(app)  # the full report stays in the log
+    package = [
+        w.cget("text")
+        for w in _descendants(app.views["plans"].package)
+        if w.winfo_class() == "Label"
+    ]
+    assert any(t.startswith("Measurable on the plans ·") for t in package)
     app.show_view("layers")
     rows = app.views["layers"]._rows
     assert {layer for _state, layer in rows.values()} == {x.layer for x in state.layers}
@@ -160,9 +165,7 @@ def test_a_damaged_layer_memory_is_shown_not_fatal(app, monkeypatch, tmp_path):
         time.sleep(0.02)
 
 
-# --------------------------------------------------------------------------
 # Layers and decisions
-# --------------------------------------------------------------------------
 
 
 def test_a_layer_is_confirmed_in_place_and_remembered(app, synthetic_plan):
@@ -196,18 +199,16 @@ def test_discarding_a_drawing_leftover_changes_the_take_off(app, synthetic_plan)
     decision = next(d for d in app.states[path].diagnosis.decisions if d.layer == "VIGAS")
     app.answer_decision(path, decision, "discard")
     _wait_until_idle(app)
-    assert not app._quantities  # the take-off was computed with the leftover
+    assert not app._quantities  # the take-off included the leftover line
     vigas = next(x for x in app.states[path].layers if x.layer == "VIGAS")
-    assert vigas.length == pytest.approx(40.7, abs=0.1)  # 440.7 m before
+    assert vigas.length == pytest.approx(40.7, abs=0.1)  # 440.7 m with the leftover
     app.compute()
     _wait_until_idle(app)
     assert not any("included in the quantities" in w and "VIGAS" in w for w in app._warnings)
     assert any("discarded as drawing leftovers (your answer)" in w for w in app._warnings)
 
 
-# --------------------------------------------------------------------------
 # Values not on the plan
-# --------------------------------------------------------------------------
 
 
 def test_compute_asks_for_the_values_first(app, synthetic_plan):
@@ -280,14 +281,12 @@ def test_plan_reading_warnings_reach_the_user(app, tmp_path):
     app.assumptions = {key: a.value for key, a in ASSUMPTIONS.items()}
     app.compute()
     _wait_until_idle(app)
-    # the inferred scale was only shown by the CLI 'measure' command
+    # the inferred scale reaches the review points and the plan card
     assert any("wrong_header.dxf: The drawing declares" in w for w in app._warnings)
     assert "inferred" in app.views["plans"].cards.winfo_children()[0].winfo_children()[1]["text"]
 
 
-# --------------------------------------------------------------------------
 # Quantities
-# --------------------------------------------------------------------------
 
 
 def test_quantities_are_grouped_filtered_and_traced(app, synthetic_plan, tmp_path):
@@ -296,6 +295,7 @@ def test_quantities_are_grouped_filtered_and_traced(app, synthetic_plan, tmp_pat
     view.query.set("")
     view.filter("all")
     assert len(_lines(view)) == len(app._quantities)
+    assert view.table.yview()[0] == 0  # the first chapter heading is in view
     chapters = [r for r in view.table.get_children() if not r.startswith("line:")]
     assert chapters and "Foundations" in view.table.item(chapters[0], "values")[1]
 
@@ -321,6 +321,28 @@ def test_quantities_are_grouped_filtered_and_traced(app, synthetic_plan, tmp_pat
     sheets = openpyxl.load_workbook(out).sheetnames
     assert sheets[:4] == ["Project", "Quantities", "Measurement criteria", "Detail per element"]
     assert "Assumptions" in sheets
+
+
+def test_long_names_are_read_whole_or_shortened_in_the_middle(app, synthetic_plan):
+    from tkinter import font as tkfont
+
+    from cubica.interfaces.gui.theme import LABEL, SMALL
+    from cubica.interfaces.gui.widgets import elide
+
+    _opened(app, synthetic_plan)
+    tree = app.views["layers"].table
+    measure = tkfont.Font(root=app, font=SMALL).measure
+    longest = max(
+        (tree.item(r, "text") for p in tree.get_children() for r in tree.get_children(p)),
+        key=measure,
+    )
+    assert tree.column("#0", "width") >= measure(longest)
+
+    name = "Warehouse_ground_floor_revision_12.dxf"
+    short = elide(name, 150, root=app)
+    assert short.endswith(".dxf") and "…" in short
+    assert tkfont.Font(root=app, font=LABEL).measure(short) <= 150
+    assert elide("plan.dxf", 150, root=app) == "plan.dxf"
 
 
 def _descendants(widget):
@@ -351,9 +373,7 @@ def test_steps_and_actions_stay_visible(window, synthetic_plan, size):
         window.withdraw()
 
 
-# --------------------------------------------------------------------------
 # 3D model
-# --------------------------------------------------------------------------
 
 
 def test_the_3d_model_shows_the_take_off_and_its_line_items(app, synthetic_plan):
@@ -386,6 +406,24 @@ def test_the_3d_model_shows_the_take_off_and_its_line_items(app, synthetic_plan)
         assert listed == expected and listed
         assert view.layer_list.selection() == ("ZAPATAS",)
         assert view.assumption_state("excavation_depth") == "default"
+
+        # the selected layer's label always shows, on its plate, and no shown labels overlap
+        def shown(tag):
+            return [
+                i
+                for i in view.canvas.find_withtag(tag)
+                if view.canvas.itemcget(i, "state") != "hidden"
+            ]
+
+        assert shown("label:ZAPATAS") and shown("plate:ZAPATAS")
+        boxes = [view.canvas.bbox(i) for i in shown("label")]
+        for n, a in enumerate(boxes):
+            assert not any(
+                a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] for b in boxes[n + 1 :]
+            )
+        view.rotate(90)  # turned: drawn again, labels placed again over their solids
+        assert shown("label:ZAPATAS")
+        faces = view.canvas.find_withtag("face")
 
         # the other layers fade; the colour mode recolours without projecting again
         wall = next(

@@ -7,7 +7,7 @@ import re
 import pytest
 
 from cubica.domain.disciplines import DISCIPLINES
-from cubica.domain.vocabulary import CONCEPT_PATTERNS
+from cubica.domain.vocabulary import CONCEPT_PATTERNS, matching_concepts
 
 
 def _concepts(name: str) -> set[str]:
@@ -17,7 +17,7 @@ def _concepts(name: str) -> set[str]:
 @pytest.mark.parametrize(
     ("name", "concept"),
     [
-        ("ZAPATAS", "footing"),  # plural layer names were not recognised
+        ("ZAPATAS", "footing"),  # plural layer name
         ("MUROS", "wall"),
         ("PUERTAS", "door"),
         ("LOSAS", "slab"),
@@ -51,3 +51,25 @@ def test_disciplines_reuse_the_concept_patterns():
         for element, pattern in discipline["patterns"].items():
             if element in CONCEPT_PATTERNS:
                 assert pattern == CONCEPT_PATTERNS[element], element
+
+
+@pytest.mark.parametrize(
+    ("text", "behaviour", "concept", "other"),
+    [
+        ("V-1", "linear_variable", "beam", "window"),  # a mark on lines: a beam
+        ("V-1 0.30x0.45", "linear_regular", "beam", "window"),
+        ("V-1", "point", "window", "beam"),  # the same mark on blocks: a window
+        ("V12", "area", "window", "beam"),
+    ],
+)
+def test_the_shared_mark_follows_the_geometry(text, behaviour, concept, other):
+    found = matching_concepts(text, behaviour)
+    assert concept in found
+    assert other not in found
+
+
+def test_a_word_is_not_overruled_by_the_geometry():
+    # "VENTANA" and "VIGA" name the concept themselves: only the bare mark depends on geometry
+    assert "window" in matching_concepts("VENTANA V-1", "linear_variable")
+    assert "beam" in matching_concepts("VIGA V-1", "point")
+    assert matching_concepts("MURO", "point") == ["wall"]

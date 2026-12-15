@@ -13,6 +13,7 @@ from cubica.domain.model3d import AREA_CONCEPTS, QuantityModel, Solid, model_che
 from cubica.domain.models import BlockInsert, Drawing, LayerClassification, Point, Shape
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import is_suspended_beam
+from cubica.domain.wording import count
 from cubica.infrastructure.dxf.geometry import (
     bbox_centre,
     bbox_of,
@@ -23,8 +24,7 @@ from cubica.infrastructure.dxf.geometry import (
     strip_rings,
 )
 
-# shortcut: the canvas slows down past a few thousand solids; the rest are left out with a note.
-# Draw by level or by zone if real plans need more.
+# The canvas slows down past a few thousand solids; the rest are left out with a note.
 MAX_SOLIDS = 6000
 
 
@@ -125,6 +125,6 @@ def build_model(
         left_out += max(0, len(new) - room)
         solids += new[: max(0, room)]
     if left_out:
-        notes.append(f"{left_out} solid(s) left out: the model draws at most {MAX_SOLIDS}")
+        notes.append(f"{count(left_out, 'solid')} left out: the model draws at most {MAX_SOLIDS}")
     concepts = {s.concept for s in solids}
     return QuantityModel(tuple(solids), tuple(notes), tuple(model_checks(values, concepts)))
