@@ -9,22 +9,24 @@ signals are universal because they depend on how things are drawn, not on how th
     3. BLOCK NAMES           devices are inserted as blocks
     4. LAYER NAME            only confirms, never decides
     5. LEARNED DECISIONS     what the user confirmed in previous projects
+
+A label votes only for the layers whose entities are the nearest to it (see :func:`label_owners`):
+the footing label inside a footing does not also name the grade beam that touches the footing.
 """
 
 from __future__ import annotations
 
 import collections
-import re
 import statistics
 
-from cubica.domain.models import BlockInsert, Drawing, Evidence, LayerClassification
+from cubica.domain.models import BBox, BlockInsert, Drawing, Evidence, LayerClassification
 from cubica.domain.vocabulary import (
     ANNOTATION_LAYER,
     CONCEPT_DISCIPLINE,
-    CONCEPT_PATTERNS,
     IGNORE_CONCEPT,
+    matching_concepts,
 )
-from cubica.infrastructure.dxf.geometry import nested_outlines
+from cubica.infrastructure.dxf.geometry import BoxIndex, box_distance, nested_outlines
 
 # Weight of each signal in the vote.
 WEIGHT_LEARNED = 6
@@ -38,6 +40,9 @@ WEIGHT_LAYER_NAME = 1
 # these limits in metres: a text 4 m away (4 cm on paper at 1:100) labels something else.
 LABEL_MARGIN_MIN_M = 1.0
 LABEL_MARGIN_MAX_M = 4.0
+# Layers whose nearest entity is this much farther from a label than the closest one do not share
+# it (a label is written about 0.1-0.2 m from what it names).
+LABEL_OWNER_TOLERANCE_M = 0.25
 
 # Minimum score for a classification to be considered confident.
 CONFIDENT_SCORE = 3
@@ -129,65 +134,110 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
     return layers
 
 
+def label_owners(
+    texts: list[tuple[str, float, float]], boxes: dict[str, list[BBox]], margins: dict[str, float]
+) -> list[set[str]]:
+    """Layers each text labels: the ones whose nearest entity is the closest to the text.
+
+    A label names the element it sits on or next to, not every element within reach: a footing
+    label inside the footing does not also name the pedestal 0.6 m away or the wall drawn across
+    the footing. Layers whose nearest entity lies within ``LABEL_OWNER_TOLERANCE_M`` of the
+    closest one share the label. A large outline that contains the text (a slab, a room) keeps
+    it without taking it from the element it sits next to.
+    """
+    index = BoxIndex(
+        [(name, box) for name, items in boxes.items() for box in items], LABEL_MARGIN_MAX_M
+    )
+    owners = []
+    for _text, tx, ty in texts:
+        closest: dict[str, float] = {}
+        holders: set[str] = set()
+        for name, box, distance in index.near((tx, ty), LABEL_MARGIN_MAX_M):
+            if distance > margins[name]:
+                continue
+            if distance == 0 and min(box[2] - box[0], box[3] - box[1]) > LABEL_MARGIN_MAX_M:
+                holders.add(name)
+            else:
+                closest[name] = min(distance, closest.get(name, distance))
+        best = min(closest.values(), default=0.0)
+        owners.append(
+            holders | {n for n, d in closest.items() if d <= best + LABEL_OWNER_TOLERANCE_M}
+        )
+    return owners
+
+
 def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[LayerClassification]:
     """Classify every relevant layer of ``drawing``.
 
     ``learned`` maps layer names to concepts confirmed by the user in earlier projects.
     """
-    layers = layer_statistics(drawing)
-    texts = [(t.text, t.position[0], t.position[1]) for t in drawing.texts if t.position]
-    learned = learned or {}
-    result: list[LayerClassification] = []
-
-    for name, stats in sorted(layers.items(), key=lambda item: -sum(item[1]["lengths"])):
+    learned = {k.strip().upper(): v for k, v in (learned or {}).items()}
+    candidates: dict[str, tuple[dict, str]] = {}
+    for name, stats in sorted(
+        layer_statistics(drawing).items(), key=lambda item: -sum(item[1]["lengths"])
+    ):
         # a layer with a single element (one slab, one panelboard) is still quantified
         kind = behaviour(stats)
         if kind in ("empty", "detail") and stats["inserts"] == 0:
             continue
-        if ANNOTATION_LAYER.search(name):
+        if ANNOTATION_LAYER.search(name) or learned.get(name.strip().upper()) == IGNORE_CONCEPT:
             continue
+        candidates[name] = (stats, kind)
 
+    # A label is next to an entity within a margin that grows with the usual size of the layer's
+    # entities (one "typical" label for a row of purlins).
+    margins = {
+        name: min(
+            LABEL_MARGIN_MAX_M,
+            max(LABEL_MARGIN_MIN_M, statistics.median(stats["lengths"] or [0.0]) * 0.6),
+        )
+        for name, (stats, _kind) in candidates.items()
+    }
+    texts = [(t.text, t.position[0], t.position[1]) for t in drawing.texts if t.position]
+    owners = label_owners(
+        texts, {n: stats["boxes"] for n, (stats, _kind) in candidates.items()}, margins
+    )
+
+    result: list[LayerClassification] = []
+    for name, (stats, kind) in candidates.items():
         evidence: list[Evidence] = []
         votes: collections.Counter = collections.Counter()
 
         # Signal: labels on or next to each entity
         # Proximity is checked per entity. Using the extent of the whole layer would make every
         # text "near", and all layers would get the same votes.
-        if stats["boxes"] and texts:
+        own = [text for text, layers in zip(texts, owners, strict=True) if name in layers]
+        if stats["boxes"] and own:
             sample = stats["boxes"][:: max(1, len(stats["boxes"]) // 40)][:40]
-            usual = statistics.median(stats["lengths"] or [0.0]) * 0.6
-            m = min(LABEL_MARGIN_MAX_M, max(LABEL_MARGIN_MIN_M, usual))
+            m = margins[name]
             near: collections.Counter = collections.Counter()
-            for x0, y0, x1, y1 in sample:
-                for text, tx, ty in texts:
-                    if x0 - m <= tx <= x1 + m and y0 - m <= ty <= y1 + m:
+            for box in sample:
+                for text, tx, ty in own:
+                    if box_distance((tx, ty), box) <= m:
                         near[text] += 1
-            for concept, pattern in CONCEPT_PATTERNS.items():
-                hits = [t for t in near if re.search(pattern, t, re.IGNORECASE)]
-                if hits:
-                    # the vote grows with how many entities share the label
-                    shared = sum(near[h] for h in hits) >= len(sample) * 0.3
-                    votes[concept] += WEIGHT_LABEL_STRONG if shared else WEIGHT_LABEL
-                    evidence.append(Evidence("label", concept, hits[0][:34]))
+            hits_by_concept: dict[str, list[str]] = collections.defaultdict(list)
+            for text in near:
+                for concept in matching_concepts(text, kind):
+                    hits_by_concept[concept].append(text)
+            for concept, hits in hits_by_concept.items():
+                # the vote grows with how many entities share the label
+                shared = sum(near[h] for h in hits) >= len(sample) * 0.3
+                votes[concept] += WEIGHT_LABEL_STRONG if shared else WEIGHT_LABEL
+                evidence.append(Evidence("label", concept, hits[0][:34]))
 
         # Signal: block names
         for block in stats["blocks"]:
-            for concept, pattern in CONCEPT_PATTERNS.items():
-                if re.search(pattern, block, re.IGNORECASE):
-                    votes[concept] += WEIGHT_BLOCK
-                    evidence.append(Evidence("block", concept, block[:26]))
+            for concept in matching_concepts(block, kind):
+                votes[concept] += WEIGHT_BLOCK
+                evidence.append(Evidence("block", concept, block[:26]))
 
         # Signal: layer name (the weakest)
-        for concept, pattern in CONCEPT_PATTERNS.items():
-            if re.search(pattern, name, re.IGNORECASE):
-                votes[concept] += WEIGHT_LAYER_NAME
-                evidence.append(Evidence("layer", concept, name[:26]))
+        for concept in matching_concepts(name, kind):
+            votes[concept] += WEIGHT_LAYER_NAME
+            evidence.append(Evidence("layer", concept, name[:26]))
 
         # Signal: memory of earlier projects
-        key = name.strip().upper()
-        remembered = next((v for k, v in learned.items() if k.strip().upper() == key), None)
-        if remembered == IGNORE_CONCEPT:
-            continue
+        remembered = learned.get(name.strip().upper())
         if remembered:
             votes[remembered] += WEIGHT_LEARNED  # the user's decision outweighs everything
             evidence.append(Evidence("learned", remembered, "previous decision"))

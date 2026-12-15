@@ -105,6 +105,35 @@ CONCEPT_DISCIPLINE: dict[str, str] = {
     "exhaust_fan": "hvac",
 }
 
+# "V-1" marks a beam (viga) on a structural plan and a window (ventana) on an architectural one.
+# A match that rests only on this mark counts for the concept the geometry fits: a beam is drawn
+# as lines, a window as a block or an outline.
+SHARED_MARK = re.compile(r"\bV-?\d+\b", re.IGNORECASE)
+LINEAR_BEHAVIOURS = ("linear_regular", "linear_variable")
+SHARED_MARK_CONCEPTS = {"beam": True, "window": False}  # concept -> drawn as lines
+
+
+def matching_concepts(text: str, behaviour: str) -> list[str]:
+    """Concepts whose pattern matches ``text`` on a layer whose geometry behaves as ``behaviour``.
+
+    A match that disappears without the shared mark ("V-1") counts only for the concept the
+    geometry fits.
+    """
+    unmarked = None
+    found = []
+    for concept, pattern in CONCEPT_PATTERNS.items():
+        if not re.search(pattern, text, re.IGNORECASE):
+            continue
+        linear = SHARED_MARK_CONCEPTS.get(concept)
+        if linear is not None and linear != (behaviour in LINEAR_BEHAVIOURS):
+            if unmarked is None:
+                unmarked = SHARED_MARK.sub(" ", text)
+            if not re.search(pattern, unmarked, re.IGNORECASE):
+                continue
+        found.append(concept)
+    return found
+
+
 # Layers that only carry annotation: never construction work.
 ANNOTATION_LAYER = re.compile(
     r"^(EJES?|COTAS?|TEXTOS?|DIMS?|LEjes|G-ANNO|Defpoints|VARIOS|MACHETA|0)$|ANNO|_ANOT|HATCH",

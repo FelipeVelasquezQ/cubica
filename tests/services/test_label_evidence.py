@@ -54,3 +54,90 @@ def test_block_attributes_are_labels(make_plan):
 
     (layer,) = [x for x in classify(read_drawing(make_plan(draw)), {}) if x.layer == "CAPA-7"]
     assert layer.concept == "footing"  # read from the block attribute
+
+
+def test_a_label_belongs_to_the_element_it_sits_on(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # footings with a pedestal on each; the footing label inside the footing
+        for i in range(4):
+            x = i * 6
+            footing = [(x - 1, -1), (x + 1, -1), (x + 1, 1), (x - 1, 1)]
+            pedestal = [(x - 0.2, -0.2), (x + 0.2, -0.2), (x + 0.2, 0.2), (x - 0.2, 0.2)]
+            msp.add_lwpolyline(footing, close=True, dxfattribs={"layer": "E-ZAPATAS"})
+            msp.add_lwpolyline(pedestal, close=True, dxfattribs={"layer": "E-PEDESTALES"})
+            msp.add_text("ZAPATA Z-2", dxfattribs={"insert": (x + 0.3, -0.8), "height": 0.15})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    # the label is inside the footing, 0.6 m from the pedestal: it names the footing only
+    assert layers["E-ZAPATAS"].concept == "footing"
+    assert layers["E-PEDESTALES"].concept == "pedestal"
+    assert not any(e.signal == "label" for e in layers["E-PEDESTALES"].evidence)
+
+
+def test_a_wall_through_labelled_footings_is_still_a_wall(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # a wall line crossing four footings, each labelled inside
+        msp.add_line((0, -2), (0, 20), dxfattribs={"layer": "MUROS EN MAMPOSTERIA"})
+        for i in range(4):
+            y = i * 6
+            footing = [(-1, y - 1), (1, y - 1), (1, y + 1), (-1, y + 1)]
+            msp.add_lwpolyline(footing, close=True, dxfattribs={"layer": "E-ZAPATAS"})
+            msp.add_text("ZAPATA Z-1", dxfattribs={"insert": (0.4, y + 0.5), "height": 0.15})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["MUROS EN MAMPOSTERIA"].concept == "wall"
+    assert layers["E-ZAPATAS"].concept == "footing"
+
+
+def test_grade_beams_do_not_take_the_label_of_the_footing_they_touch(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # labelled footings on an unnamed layer, unlabelled beams between them
+        for i in range(4):
+            x = i * 6
+            footing = [(x - 0.75, -0.75), (x + 0.75, -0.75), (x + 0.75, 0.75), (x - 0.75, 0.75)]
+            msp.add_lwpolyline(footing, close=True, dxfattribs={"layer": "CAPA-1"})
+            msp.add_text("ZAPATA Z-1", dxfattribs={"insert": (x - 0.3, 0.1), "height": 0.15})
+            if i < 3:
+                beam = {"layer": "VIGAS DE CIMENTACION"}
+                msp.add_line((x + 0.75, 0), (x + 5.25, 0), dxfattribs=beam)
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["CAPA-1"].concept == "footing"
+    assert layers["VIGAS DE CIMENTACION"].concept == "beam"  # was "footing": label 0.45 m away
+
+
+def test_a_label_inside_a_slab_still_names_the_beam_it_sits_on(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # a large slab outline holds the beam labels; it does not take them
+        slab = [(-2, -2), (30, -2), (30, 12), (-2, 12)]
+        msp.add_lwpolyline(slab, close=True, dxfattribs={"layer": "CAPA-LOSA"})
+        for i in range(4):
+            msp.add_line((0, i * 3), (24, i * 3), dxfattribs={"layer": "CAPA-2"})
+            msp.add_text("VIGA VA-2", dxfattribs={"insert": (6, i * 3 + 0.15), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["CAPA-2"].concept == "beam"
+
+
+def test_a_shared_mark_follows_the_geometry(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # "V-1" is a window block on one layer and a beam mark on another
+        doc.blocks.new("V-1").add_lwpolyline([(0, 0), (1.5, 0), (1.5, 0.15), (0, 0.15)], close=True)
+        for i in range(5):
+            msp.add_blockref("V-1", (i * 4, 0), dxfattribs={"layer": "A-ABERTURAS"})
+            msp.add_line((i * 6, 20), (i * 6 + 6, 20), dxfattribs={"layer": "E-NIVEL 2"})
+            msp.add_text("V-1 0.30x0.45", dxfattribs={"insert": (i * 6 + 3, 20.2), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["A-ABERTURAS"].concept == "window"
+    assert layers["E-NIVEL 2"].concept == "beam"
