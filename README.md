@@ -115,12 +115,16 @@ Start from `examples/templates/`, or try the complete example:
 
 ## Executable
 
+Each [release](https://github.com/FelipeVelasquezQ/cubica/releases) carries
+`Cubica-<version>-windows.zip`, built by the continuous integration: unzip it and run
+`Cubica.exe`. To build it yourself:
+
 ```bat
 packaging\build.bat
 ```
 
 builds `dist\Cubica.exe` (single file, no console) and copies `library.json`,
-`learned_layers.json` and `templates\` next to it. The data files stay editable without
+`learned_layers.json`, `templates\` and the license next to it. The data files stay editable without
 rebuilding.
 
 ## Engineering notes
