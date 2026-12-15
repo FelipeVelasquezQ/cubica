@@ -111,6 +111,23 @@ def validate(formula: str, functions: Mapping[str, Callable] | None = None) -> N
             raise FormulaError(f"unknown function '{node.func.id}' in: {formula}")
 
 
+WHOLE_NUMBER_FUNCTIONS = ("ceil", "floor", "round")
+
+
+def gives_whole_number(formula: str) -> bool:
+    """Whether every result of ``formula`` is a whole number: a call to ``ceil``, ``floor`` or
+    ``round``, an integer, or a choice (``a if c else b``) between such results."""
+
+    def whole(node: ast.AST) -> bool:
+        if isinstance(node, ast.IfExp):
+            return whole(node.body) and whole(node.orelse)
+        if isinstance(node, ast.Call):
+            return node.func.id in WHOLE_NUMBER_FUNCTIONS and len(node.args) == 1
+        return isinstance(node, ast.Constant) and type(node.value) is int
+
+    return whole(parse(formula).body)
+
+
 def referenced_names(formula: str) -> set[str]:
     """Variables a formula reads, excluding called functions and generator variables."""
     tree = parse(formula)
