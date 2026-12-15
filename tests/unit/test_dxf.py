@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import ezdxf
 import pytest
 
@@ -91,3 +93,46 @@ def test_repair_joins_continuation_lines(tmp_path):
 def test_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         open_document(tmp_path / "missing.dxf")
+
+
+# --- drawn paths and block boxes, used by the quantity model --------------------------------
+
+
+def test_bulge_path_follows_the_arc():
+    # (30,10) -> (40,10) with bulge 1: half circle of radius 5 about (35,10), turning
+    # counter-clockwise, so it passes below the chord through (35,5)
+    s = _only_shape(_doc_with(lambda m: m.add_lwpolyline([(30, 10, 1), (40, 10, 0)], format="xyb")))
+    assert s.path[0] == (30, 10) and s.path[-1] == pytest.approx((40, 10))
+    assert min(y for _x, y in s.path) == pytest.approx(5.0)
+    assert all(math.dist(p, (35, 10)) == pytest.approx(5.0) for p in s.path)
+    assert len(s.path) == 180 // geometry.ARC_STEP_DEG + 1  # 12 chords of 15 degrees
+
+
+def test_straight_and_closed_paths_keep_their_vertices():
+    line = _only_shape(_doc_with(lambda m: m.add_line((0, 0), (3, 4))))
+    ring = _only_shape(
+        _doc_with(lambda m: m.add_lwpolyline([(0, 0), (2, 0), (2, 1), (0, 1)], close=True))
+    )
+    assert line.path == ((0, 0), (3, 4))
+    assert ring.path == ((0, 0), (2, 0), (2, 1), (0, 1))  # closed: first point not repeated
+
+
+def test_arc_path_and_scaling():
+    arc = _only_shape(_doc_with(lambda m: m.add_arc((0, 0), 2.0, 0, 90)))
+    assert arc.path[0] == pytest.approx((2, 0)) and arc.path[-1] == pytest.approx((0, 2))
+    assert geometry.scaled(arc, 0.001).path[-1] == pytest.approx((0, 0.002))
+
+
+def test_block_insert_box_lies_where_the_block_is_drawn(tmp_path):
+    # a 1.0 x 0.5 m block whose content starts at (0.2, 0.1) from its base point, inserted
+    # at (10, 20) turned 90 degrees: x' = 10 - y, y' = 20 + x
+    doc = ezdxf.new("R2010")
+    doc.header["$INSUNITS"] = 6
+    block = doc.blocks.new("PLATE")
+    block.add_lwpolyline([(0.2, 0.1), (1.2, 0.1), (1.2, 0.6), (0.2, 0.6)], close=True)
+    doc.modelspace().add_blockref("PLATE", (10, 20), dxfattribs={"rotation": 90})
+    path = tmp_path / "plate.dxf"
+    doc.saveas(path)
+    insert = read_drawing(path).entities[0]
+    assert insert.bbox == pytest.approx((9.4, 20.2, 9.9, 21.2))
+    assert insert.size == pytest.approx((0.5, 1.0))

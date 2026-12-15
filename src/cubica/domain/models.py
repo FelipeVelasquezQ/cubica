@@ -7,6 +7,7 @@ Services return these objects; interfaces render them; infrastructure serialises
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import PurePath
 from typing import Any
 
 from cubica.domain.engine import Criterion
@@ -32,6 +33,9 @@ class Shape:
     vertices: int
     bbox: BBox | None
     anchor: Point | None  # first vertex or centre; used to find nearby labels
+    # the drawn path, arcs sampled as short chords (a closed path does not repeat its first
+    # point); used to draw the quantity model, never to measure
+    path: tuple[Point, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -40,6 +44,7 @@ class BlockInsert:
     block: str
     position: Point | None
     size: tuple[float, float] | None  # footprint (width, height) including the insert scale
+    bbox: BBox | None = None  # where the footprint lies on the plan (insert point, scale, turn)
 
     @property
     def footprint(self) -> float:
@@ -250,3 +255,30 @@ class ProjectTakeoff:
     criteria: list[tuple[Criterion, str]]  # (criterion, value applied)
     detail: list[DetailLine] = field(default_factory=list)
     items: list[ConsolidatedItem] = field(default_factory=list)
+
+
+# --------------------------------------------------------------------------
+# Quick take-off of one plan
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PlanAnalysis:
+    """One plan ready for the quick take-off: diagnosed as drawn, classified as measured."""
+
+    path: str
+    drawing: Drawing  # as read: what the diagnosis looks at
+    measured: Drawing  # without the lines discarded by the user's answers: measured and drawn
+    layers: list[LayerClassification]
+    diagnosis: DiagnosisResult
+    answers: dict[tuple[str, str], str] = field(default_factory=dict)  # (rule, layer) -> option
+    notes: list[str] = field(default_factory=list)  # what the answers changed, never silent
+
+    @property
+    def name(self) -> str:
+        return PurePath(self.path).name
+
+    @property
+    def open_decisions(self) -> list[Decision]:
+        """The decisions the user has not answered yet."""
+        return [d for d in self.diagnosis.decisions if (d.rule, d.layer) not in self.answers]

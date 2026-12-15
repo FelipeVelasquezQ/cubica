@@ -7,7 +7,7 @@ import collections
 import re
 from pathlib import Path
 
-from cubica.domain.models import BlockInsert, Drawing, Point, Shape, TextNote
+from cubica.domain.models import BBox, BlockInsert, Drawing, Point, Shape, TextNote
 from cubica.domain.units import resolve_units
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.reader import open_document
@@ -59,9 +59,9 @@ def _insert_point(entity) -> Point | None:
     return (point.x, point.y)
 
 
-def _block_size(doc, name: str) -> tuple[float, float] | None:
-    """Width and height of the line/polyline content of a block definition, nested blocks
-    included (a plan wrapped in another block must still be recognised as a plan)."""
+def _block_box(doc, name: str) -> BBox | None:
+    """Bounding box, in block coordinates, of the line/polyline content of a block definition,
+    nested blocks included (a plan wrapped in another block must still be recognised as a plan)."""
     block = doc.blocks.get(name)
     if block is None:
         return None
@@ -80,7 +80,23 @@ def _block_size(doc, name: str) -> tuple[float, float] | None:
     collect(block, 0)
     if not xs:
         return None
-    return max(xs) - min(xs), max(ys) - min(ys)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _box_size(box: BBox) -> tuple[float, float]:
+    return box[2] - box[0], box[3] - box[1]
+
+
+def _insert_box(insert, box: BBox, k: float) -> BBox | None:
+    """Where a block definition's box lands on the plan, in metres: the insert's transform
+    (insert point, base point, scale and rotation) applied to the box corners."""
+    try:
+        matrix = insert.matrix44()
+    except (AttributeError, ValueError):  # a degenerate transform (zero scale)
+        return None
+    corners = [(box[0], box[1]), (box[2], box[1]), (box[2], box[3]), (box[0], box[3])]
+    placed = [matrix.transform((x, y, 0)) for x, y in corners]
+    return geometry.bbox_of([(p.x * k, p.y * k) for p in placed])
 
 
 def content_extent(points: list[Point]) -> float:
@@ -103,11 +119,12 @@ def _place_insert(doc, insert, k: float, definitions: dict, out: dict, depth: in
     large enough to be a pasted plan (see :data:`EXPAND_MIN_SIDE_M`)."""
     name = insert.dxf.name
     if name not in definitions:
-        definitions[name] = _block_size(doc, name)
-    size = None
+        definitions[name] = _block_box(doc, name)
+    size = box = None
     if definitions[name]:
+        box = _insert_box(insert, definitions[name], k)
         w, h = geometry.insert_size(
-            definitions[name],
+            _box_size(definitions[name]),
             insert.dxf.get("xscale", 1.0),
             insert.dxf.get("yscale", 1.0),
             insert.dxf.get("rotation", 0.0),
@@ -131,7 +148,11 @@ def _place_insert(doc, insert, k: float, definitions: dict, out: dict, depth: in
     position = _insert_point(insert)
     out["entities"].append(
         BlockInsert(
-            insert.dxf.layer, name, (position[0] * k, position[1] * k) if position else None, size
+            insert.dxf.layer,
+            name,
+            (position[0] * k, position[1] * k) if position else None,
+            size,
+            box,
         )
     )
 
@@ -141,7 +162,7 @@ def read_drawing(path: str | Path) -> Drawing:
     doc, warnings = open_document(path)
     raw: list = []  # shapes in drawing units and block inserts, in model-space order
     texts: list[TextNote] = []
-    definitions: dict[str, tuple[float, float] | None] = {}
+    definitions: dict[str, BBox | None] = {}
     points: list[Point] = []
     unmeasured: collections.Counter = collections.Counter()  # (layer, DXF type) -> count
 
@@ -164,10 +185,10 @@ def read_drawing(path: str | Path) -> Drawing:
                 # still reveal the real scale of the drawing
                 name = entity.dxf.name
                 if name not in definitions:
-                    definitions[name] = _block_size(doc, name)
+                    definitions[name] = _block_box(doc, name)
                 if definitions[name]:
                     w, h = geometry.insert_size(
-                        definitions[name],
+                        _box_size(definitions[name]),
                         entity.dxf.get("xscale", 1.0),
                         entity.dxf.get("yscale", 1.0),
                         entity.dxf.get("rotation", 0.0),
