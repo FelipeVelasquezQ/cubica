@@ -7,6 +7,7 @@ objects and reports every structural problem it can detect before a project is c
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from cubica.domain.engine import (
@@ -18,8 +19,11 @@ from cubica.domain.engine import (
     Parameter,
     Quantity,
 )
-from cubica.domain.formulas import FormulaError, referenced_names, validate
+from cubica.domain.formulas import FormulaError, gives_whole_number, referenced_names, validate
 from cubica.infrastructure.paths import library_path
+
+# Cost code of the CUBICA chapters: chapter, sub-chapter, item ("03.05.01").
+COST_CODE = re.compile(r"\d\d\.\d\d\.\d\d")
 
 
 def _assembly(d: dict) -> Assembly:
@@ -82,6 +86,8 @@ def validate_library(path: Path | str | None = None) -> list[str]:
     seen: set[str] = set()
     # cost code -> {units it is measured in: (unit, "[assembly] quantity")}
     units_by_cost_code: dict[str, dict[str, str]] = {}
+    # chapter -> {numbering style: "[assembly] code"}
+    numbering: dict[str, dict[bool, str]] = {}
     for d in data.get("assemblies", []):
         aid = d.get("id", "(no id)")
         if aid in seen:
@@ -125,6 +131,14 @@ def validate_library(path: Path | str | None = None) -> list[str]:
                     problems.append(
                         f"[{aid}] '{q.code}' points to criterion '{code}', which is not declared"
                     )
+            if q.unit == "ea" and not q.code.startswith("_") and not gives_whole_number(q.formula):
+                problems.append(
+                    f"[{aid}] '{q.code}' counts units (ea): round its formula with ceil(...)"
+                )
+            for cost_code in filter(None, [q.cost_code, q.alt_cost_code and q.alt_cost_code[2]]):
+                numbering.setdefault(assembly.chapter, {}).setdefault(
+                    bool(COST_CODE.fullmatch(cost_code)), f"[{aid}] {cost_code}"
+                )
             if q.unit_from and q.unit_from not in criteria:
                 problems.append(
                     f"[{aid}] '{q.code}' takes its unit from criterion '{q.unit_from}', "
@@ -157,6 +171,14 @@ def validate_library(path: Path | str | None = None) -> list[str]:
                     f"[{aid}] criterion '{c.code}' has default '{c.default}', "
                     f"which is not among its options {c.options}"
                 )
+
+    # one numbering per chapter: "03.05.01" and "3.4" in one chapter sort and group apart
+    for chapter, styles in sorted(numbering.items()):
+        if len(styles) > 1:
+            problems.append(
+                f"chapter '{chapter}' mixes cost codes like {styles[True]} and {styles[False]}: "
+                f"number the whole chapter one way"
+            )
 
     # quantities under one cost code are added together, so they must share a unit
     for cost_code, units in sorted(units_by_cost_code.items()):

@@ -7,7 +7,9 @@ quantity. Keeping them apart from the widgets lets them be tested without a scre
 from __future__ import annotations
 
 import math
+import re
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from cubica.domain.diagnostics import RULES
@@ -17,6 +19,7 @@ from cubica.domain.models import (
     ConsolidatedLine,
     Decision,
     Drawing,
+    InventoryResult,
     LayerClassification,
     LineItem,
     PlanAnalysis,
@@ -31,9 +34,7 @@ OTHER_DISCIPLINE = "Other"
 ANSWERABLE_RULES = {"OUTLIER_ENTITY"}
 
 
-# --------------------------------------------------------------------------
 # Values that are not on the plan
-# --------------------------------------------------------------------------
 
 
 def assumption_label(key: str) -> str:
@@ -59,14 +60,67 @@ def usual_value(key: str) -> str:
     return f"{format_value(default.value, default.unit)} · {default.source}"
 
 
-def assumption_entry(key: str, values: dict[str, float]) -> tuple[str, str]:
+# Symbols the direct rules read from the plan (domain.takeoff)
+PLAN_SYMBOLS = {
+    "count": ("Pieces on the plan", "ea"),
+    "length": ("Length on the plan", "m"),
+    "area": ("Area on the plan", "m2"),
+    "weight": ("Linear weight of the profile", "kg/m"),
+}
+
+
+def symbol_names(
+    library: dict[str, Assembly], assembly_ids: Iterable[str | None]
+) -> dict[str, tuple[str, str]]:
+    """Symbol -> (name, unit) in the assemblies ``assembly_ids``: their parameters, the
+    intermediate quantities their formulas chain on and the contract criteria they read."""
+    names: dict[str, tuple[str, str]] = {}
+    for aid in assembly_ids:
+        assembly = library.get(aid) if aid else None
+        if assembly is None:
+            continue
+        for parameter in assembly.parameters:
+            names.setdefault(parameter.code, (parameter.name, parameter.unit))
+        for quantity in assembly.quantities:
+            names.setdefault(quantity.code, (quantity.name, quantity.unit))
+        for criterion in assembly.criteria:
+            names.setdefault(criterion.code, (criterion.question, ""))
+    return names
+
+
+def assumption_entry(
+    key: str, values: dict[str, float], names: dict[str, tuple[str, str]] | None = None
+) -> tuple[str, str]:
     """An assumption a line item used, as (name, value): one of :data:`ASSUMPTIONS`, or a
-    library parameter left at its default (recorded as ``name=value``)."""
+    library parameter left at its default (recorded as ``name=value``), named as the library
+    names it when ``names`` (from :func:`symbol_names`) has it."""
     if key in ASSUMPTIONS:
         default = ASSUMPTIONS[key]
         return assumption_label(key), format_value(values.get(key, default.value), default.unit)
-    name, _equals, value = key.partition("=")
-    return f"{assumption_label(name.strip('_'))} (library)", value
+    code, _equals, value = key.partition("=")
+    name, unit = (names or {}).get(code, (assumption_label(code.strip("_")), ""))
+    if unit and re.fullmatch(r"-?\d+(\.\d+)?", value):  # not a list, such as openings
+        value = format_value(float(value), unit)
+    return f"{name} · library", value
+
+
+def formula_legend(
+    formulas: Iterable[str], names: dict[str, tuple[str, str]]
+) -> list[tuple[str, str]]:
+    """(symbol, name) for every symbol of ``formulas`` that has a name, in order of
+    appearance: library symbols, the values of :data:`ASSUMPTIONS` and what the plan gives."""
+    legend: dict[str, str] = {}
+    for formula in formulas:
+        for symbol in re.findall(r"[A-Za-z_]\w*", formula):
+            if symbol in legend:
+                continue
+            if symbol in names:
+                legend[symbol] = names[symbol][0]
+            elif symbol in ASSUMPTIONS:
+                legend[symbol] = assumption_label(symbol)
+            elif symbol in PLAN_SYMBOLS:
+                legend[symbol] = PLAN_SYMBOLS[symbol][0]
+    return list(legend.items())
 
 
 def usage(items: list[LineItem]) -> Counter[str]:
@@ -92,9 +146,62 @@ def discipline_name(key: str | None) -> str:
     return DISCIPLINES[key]["name"] if key in DISCIPLINES else OTHER_DISCIPLINE
 
 
-# --------------------------------------------------------------------------
 # Plans and layers
-# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PackageColumn:
+    """One column of the package summary on the Plans view."""
+
+    title: str
+    tone: str  # "ok", "warn" or "bad"
+    entries: list[str]
+
+
+def package_columns(inventory: InventoryResult) -> list[PackageColumn]:
+    """What the open plans let you quantify: measured on them, deduced from what is drawn, and
+    what this package cannot determine."""
+    return [
+        PackageColumn(
+            "Measurable on the plans", "ok", [concept_label(k) for k in inventory.detected]
+        ),
+        PackageColumn(
+            "Deduced from what is drawn",
+            "warn",
+            [concept_label(d.element) for d in inventory.deduced],
+        ),
+        PackageColumn(
+            "Not determinable with these plans",
+            "bad",
+            [concept_label(m.data) for m in inventory.undeterminable],
+        ),
+    ]
+
+
+def preview_extent(
+    boxes: list[tuple[float, float, float, float]],
+) -> tuple[float, float, float, float]:
+    """The part of the plan the preview frames: every box whose centre is not far outside the
+    rest (beyond three interquartile ranges), so one leftover line far away does not shrink the
+    building to a dot. The leftover is still drawn, cut by the edge of the preview."""
+
+    def fences(values: list[float]) -> tuple[float, float]:
+        values = sorted(values)
+        q1, q3 = values[len(values) // 4], values[(3 * len(values)) // 4]
+        spread = max(q3 - q1, 1e-6)
+        return q1 - 3 * spread, q3 + 3 * spread
+
+    (xlo, xhi) = fences([(b[0] + b[2]) / 2 for b in boxes])
+    (ylo, yhi) = fences([(b[1] + b[3]) / 2 for b in boxes])
+    kept = [
+        b for b in boxes if xlo <= (b[0] + b[2]) / 2 <= xhi and ylo <= (b[1] + b[3]) / 2 <= yhi
+    ] or boxes
+    return (
+        min(b[0] for b in kept),
+        min(b[1] for b in kept),
+        max(b[2] for b in kept),
+        max(b[3] for b in kept),
+    )
 
 
 def units_text(drawing: Drawing) -> str:
@@ -143,6 +250,25 @@ def answerable(decision: Decision) -> bool:
     return decision.rule in ANSWERABLE_RULES and bool(RULES[decision.rule].options)
 
 
+# What to do about a decision without answer buttons: the take-off measures the plan as drawn
+REVIEW_HINTS = {
+    "OUTLINE_DRAWN": "Measured as drawn. Check the measuring rule on the plan; if the layer is "
+    "not what the table says, correct it there.",
+    "EMPTY_LAYER": "Nothing is measured on this layer. If the element is drawn on another "
+    "layer, check that layer in the table.",
+    "AMBIGUOUS_BLOCK": "Counted as drawn. Check on the plan what the block is, and correct the "
+    "layer in the table if needed.",
+    "MULTI_VIEW_SUM": "Every view is added up. If two views show the same element, keep it on "
+    "one view only.",
+}
+DEFAULT_REVIEW_HINT = "Measured as drawn. Check it on the plan."
+
+
+def review_hint(decision: Decision) -> str:
+    """What the user can do about ``decision`` when it has no answer buttons."""
+    return REVIEW_HINTS.get(decision.rule, DEFAULT_REVIEW_HINT)
+
+
 def decision_title(decision: Decision) -> str:
     return f"{decision.layer} · {RULES[decision.rule].title.lower()}"
 
@@ -158,9 +284,7 @@ def option_label(option: str, suggested: str | None) -> str:
     return f"{text} · suggested" if option == suggested else text
 
 
-# --------------------------------------------------------------------------
 # Quantities
-# --------------------------------------------------------------------------
 
 
 def origin_label(line: ConsolidatedLine) -> str:
@@ -257,9 +381,7 @@ def value_rule(unit: str) -> str:
     return "zero or more" if unit == "-" else "greater than zero"
 
 
-# --------------------------------------------------------------------------
 # 3D model
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)

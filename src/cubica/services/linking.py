@@ -18,6 +18,7 @@ Link file::
 from __future__ import annotations
 
 from cubica.domain.engine import Assembly
+from cubica.domain.wording import count
 
 
 def build_package(
@@ -91,7 +92,8 @@ def build_package(
         if pending:
             element["pending"] = pending
             warnings.append(
-                f"'{element['mark']}' needs {len(pending)} value(s) the plan does not provide"
+                f"'{element['mark']}' needs {count(len(pending), 'value')} "
+                "the plan does not provide"
             )
         package["elements"].append(element)
 

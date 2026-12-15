@@ -11,15 +11,14 @@ from __future__ import annotations
 
 import math
 
-# --------------------------------------------------------------------------
 # Palette
-# --------------------------------------------------------------------------
 INK = "#12203A"  # very dark blue: side panel and cube faces
 INK_2 = "#1B2E4F"  # one step lighter: relief inside the panel
 LINE = "#2C4770"  # construction-line blue
 FACE = "#5B84C4"  # top face of the cube, the one receiving light
 DIM = "#7C8BA1"  # dimension grey: secondary text on light background
 DIM_DARK = "#8FA2BF"  # dimension grey on the dark panel
+DISABLED_TEXT = "#56657C"  # text of a disabled button: 4.8:1 on GRID, still readable
 GRID = "#E4E8EF"  # grid grey: borders and separators
 GRID_DARK = "#2A3C5C"  # grid on dark background
 PAPER = "#FFFFFF"  # work area background
@@ -36,10 +35,8 @@ GREEN_SOFT = "#E8F5EE"
 RED_DARK = "#B23A2E"  # red text: errors, possible double counts
 RED_SOFT = "#FBEDEB"
 
-# --------------------------------------------------------------------------
 # Typography: Segoe UI for the interface (system font, nothing to install) and Consolas for
 # tabular data, because quantities must line up.
-# --------------------------------------------------------------------------
 DISPLAY = ("Segoe UI Semibold", 24)
 TITLE = ("Segoe UI Semibold", 13)
 BODY = ("Segoe UI", 11)

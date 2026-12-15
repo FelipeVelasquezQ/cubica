@@ -164,7 +164,7 @@ def test_solid_cap_leaves_a_note(make_plan, monkeypatch):
     monkeypatch.setattr(model3d, "MAX_SOLIDS", 5)
     model = _model(make_plan(_walls))
     assert len(model.solids) == 5
-    assert "29 solid(s) left out: the model draws at most 5" in model.notes
+    assert "29 solids left out: the model draws at most 5" in model.notes
 
 
 def test_strip_rings_are_counter_clockwise_and_cut():

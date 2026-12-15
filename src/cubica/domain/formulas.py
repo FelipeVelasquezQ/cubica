@@ -111,6 +111,23 @@ def validate(formula: str, functions: Mapping[str, Callable] | None = None) -> N
             raise FormulaError(f"unknown function '{node.func.id}' in: {formula}")
 
 
+WHOLE_NUMBER_FUNCTIONS = ("ceil", "floor", "round")
+
+
+def gives_whole_number(formula: str) -> bool:
+    """Whether every result of ``formula`` is a whole number: a call to ``ceil``, ``floor`` or
+    ``round``, an integer, or a choice (``a if c else b``) between such results."""
+
+    def whole(node: ast.AST) -> bool:
+        if isinstance(node, ast.IfExp):
+            return whole(node.body) and whole(node.orelse)
+        if isinstance(node, ast.Call):
+            return node.func.id in WHOLE_NUMBER_FUNCTIONS and len(node.args) == 1
+        return isinstance(node, ast.Constant) and type(node.value) is int
+
+    return whole(parse(formula).body)
+
+
 def referenced_names(formula: str) -> set[str]:
     """Variables a formula reads, excluding called functions and generator variables."""
     tree = parse(formula)
@@ -153,7 +170,7 @@ class _Interpreter:
             raise FormulaError(f"'{type(node).__name__}' is not allowed in formulas")
         return method(node)
 
-    # --- leaves -----------------------------------------------------------
+    # Leaves
     def _Constant(self, node: ast.Constant) -> Any:
         return node.value
 
@@ -163,7 +180,7 @@ class _Interpreter:
                 return scope[node.id]
         raise FormulaError(f"unknown name '{node.id}'")
 
-    # --- operators --------------------------------------------------------
+    # Operators
     def _BinOp(self, node: ast.BinOp) -> Any:
         left, right = self.visit(node.left), self.visit(node.right)
         if (
@@ -199,7 +216,7 @@ class _Interpreter:
     def _IfExp(self, node: ast.IfExp) -> Any:
         return self.visit(node.body) if self.visit(node.test) else self.visit(node.orelse)
 
-    # --- containers -------------------------------------------------------
+    # Containers
     def _Subscript(self, node: ast.Subscript) -> Any:
         return self.visit(node.value)[self.visit(node.slice)]
 
@@ -209,7 +226,7 @@ class _Interpreter:
     def _List(self, node: ast.List) -> list:
         return [self.visit(e) for e in node.elts]
 
-    # --- calls and generators ---------------------------------------------
+    # Calls and generators
     def _Call(self, node: ast.Call) -> Any:
         name = node.func.id
         function = self.functions.get(name)

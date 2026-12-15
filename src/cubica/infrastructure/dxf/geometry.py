@@ -237,8 +237,7 @@ def nested_outlines(boxes: list[BBox]) -> set[int]:
     outer: list[BBox] = []
     nested: set[int] = set()
     # largest first: an outline can only lie inside a larger (or equal) one.
-    # shortcut: compares each outline with every outer one, O(n^2) per layer; about 0.5 s for
-    # 3000 separate outlines on one layer. Use a spatial index if layers grow far beyond that.
+    # Pairwise check, O(n^2) per layer: about 0.5 s for 3000 outlines on one layer.
     order = sorted(
         range(len(boxes)), key=lambda i: -(boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])
     )
@@ -250,9 +249,56 @@ def nested_outlines(boxes: list[BBox]) -> set[int]:
     return nested
 
 
-# --------------------------------------------------------------------------
+def box_distance(point: Point, box: BBox) -> float:
+    """Distance from ``point`` to ``box``: 0 on or inside it."""
+    px, py = point
+    x0, y0, x1, y1 = box
+    return math.hypot(max(x0 - px, 0.0, px - x1), max(y0 - py, 0.0, py - y1))
+
+
+class BoxIndex:
+    """Boxes on a uniform grid, to find the boxes near a point without checking them all.
+
+    A box is registered in every grid cell it covers; one that covers more than
+    ``WIDE_CELLS`` cells (a site outline, a long diagonal line) is checked for every point.
+    """
+
+    WIDE_CELLS = 400
+
+    def __init__(self, boxes: list[tuple[object, BBox]], cell: float) -> None:
+        self.cell = cell
+        self.boxes = boxes
+        self.cells: dict[tuple[int, int], list[int]] = {}
+        self.wide: list[int] = []
+        for n, (_key, box) in enumerate(boxes):
+            i0, j0 = self._cell(box[0], box[1])
+            i1, j1 = self._cell(box[2], box[3])
+            if (i1 - i0 + 1) * (j1 - j0 + 1) > self.WIDE_CELLS:
+                self.wide.append(n)
+                continue
+            for cell_key in itertools.product(range(i0, i1 + 1), range(j0, j1 + 1)):
+                self.cells.setdefault(cell_key, []).append(n)
+
+    def _cell(self, x: float, y: float) -> tuple[int, int]:
+        return math.floor(x / self.cell), math.floor(y / self.cell)
+
+    def near(self, point: Point, reach: float) -> list[tuple[object, BBox, float]]:
+        """``(key, box, distance)`` of every box within ``reach`` of ``point``."""
+        i, j = self._cell(*point)
+        steps = math.ceil(reach / self.cell)
+        cells = itertools.product(range(i - steps, i + steps + 1), range(j - steps, j + steps + 1))
+        # a box spans several cells: each one is checked once
+        candidates = set(self.wide).union(*(self.cells.get(cell_key, ()) for cell_key in cells))
+        found = []
+        for n in sorted(candidates):
+            key, box = self.boxes[n]
+            distance = box_distance(point, box)
+            if distance <= reach:
+                found.append((key, box, distance))
+        return found
+
+
 # Footprints of the quantity model (a picture of the take-off, never a measurement)
-# --------------------------------------------------------------------------
 
 # Long strips are cut into pieces of this length so that the drawing order stays right where a
 # long wall passes a small element (the model is drawn back to front, piece by piece).

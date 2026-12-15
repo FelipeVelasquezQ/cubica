@@ -30,13 +30,12 @@ from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
 from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level
+from cubica.domain.wording import count
 
 MEASURED = "measured"
 MEASURED_AND_ASSUMED = "measured + assumed"
 
-# --------------------------------------------------------------------------
 # Route 1: concepts computed with an assembly of the library
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -163,9 +162,7 @@ GROSS_MEASUREMENT = frozenset({"wall"})
 # the length is doubled. The diagnosis detects outlines; the user decides.
 DRAWN_BY_FACES = frozenset({"beam", "wall"})
 
-# --------------------------------------------------------------------------
 # Route 2: direct rules
-# --------------------------------------------------------------------------
 
 # concept -> [(description, unit, formula over count, length, area, weight and assumptions)].
 # Every number that is not on the plan is a named assumption of tables.ASSUMPTIONS, never a
@@ -415,12 +412,12 @@ def build_line_items(
     if unclassified:  # one warning, longest first, so it does not bury the important ones
         unclassified.sort(key=lambda layer: -layer.length)
         listed = "; ".join(
-            f"{layer.layer} ({layer.entities} entities, {layer.length:,.1f} m)"
+            f"{layer.layer} ({count(layer.entities, 'entity', 'entities')}, {layer.length:,.1f} m)"
             for layer in unclassified
         )
         warnings.append(
-            f"Unclassified layers, not quantified ({len(unclassified)} layer(s), longest first): "
-            f"{listed}"
+            f"Unclassified layers, not quantified ({count(len(unclassified), 'layer')}, "
+            f"longest first): {listed}"
         )
     for layer in classification:
         concept = layer.concept
@@ -446,8 +443,8 @@ def build_line_items(
             )
         if layer.nested:
             new_warnings.append(
-                f"{layer.layer}: {layer.nested} closed outline(s) drawn inside other outlines "
-                f"(pedestals, openings or duplicates) were not counted as pieces or area"
+                f"{layer.layer}: {count(layer.nested, 'closed outline')} drawn inside other "
+                f"outlines (pedestals, openings or duplicates) not counted as pieces or area"
             )
         if concept in DRAWN_BY_FACES and new_items:
             new_warnings.append(

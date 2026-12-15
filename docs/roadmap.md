@@ -24,13 +24,13 @@ service detects them yet:
   block scaled differently in X and Y become ellipses and are not measured yet.
 - Unit inference picks the first plausible scale (metres, millimetres, centimetres). Very small or
   very large buildings may need the scale confirmed by the user.
-- Labels are matched to the nearest entities by extent; assigning each label to the single
-  entity it sits on or points to (leaders, text inside closed outlines) would stop a footing label
-  from voting for the grade beam that touches the footing.
+- Each label is given to the layer whose entities are nearest to it; following leader lines
+  would link a label written away from its element.
 - Read paper space viewports and bound external references.
 - Measure splines and ellipses (today they are listed in a warning).
 
 ## Product
 
-- Answer diagnosis decisions in the GUI (today they are answered in the JSON file for the CLI).
+- Apply every diagnosis decision from the GUI. Atypical lines can be discarded or kept; the other
+  decisions are listed for review but not applied.
 - Export the review list (warnings) with links back to the layer that produced each one.

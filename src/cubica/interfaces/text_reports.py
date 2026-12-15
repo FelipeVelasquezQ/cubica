@@ -11,6 +11,7 @@ from cubica.domain.models import (
     LayerClassification,
     MeasurementResult,
 )
+from cubica.domain.wording import count
 
 VIEW_ORDER = ("foundation", "floor_framing", "roof", "elevation", "bar_schedule", "detail")
 
@@ -50,7 +51,9 @@ def uncertain_layers_report(
     doubtful = [layer for layer in layers if layer.confidence < confident_score]
     lines = []
     if doubtful:
-        lines.append(f"  {len(doubtful)} layer(s) without enough evidence. Confirm what they are:")
+        lines.append(
+            f"  {count(len(doubtful), 'layer')} without enough evidence. Confirm each one:"
+        )
         for layer in doubtful[:10]:
             hint = layer.evidence[0] if layer.evidence else None
             lines.append(
@@ -62,17 +65,6 @@ def uncertain_layers_report(
     lines.append(f"  To save a decision, add to {memory_file}:")
     lines.append('      { "LAYER-NAME": "concept" }')
     return "\n".join(lines)
-
-
-def open_decision_warnings(result: DiagnosisResult) -> list[str]:
-    """One point to review per open decision that changes a quantity: until it is decided, the
-    take-off measures the plan as drawn (a 400 m drawing leftover included)."""
-    return [
-        f"{d.layer}: {RULES[d.rule].title.lower()} ({d.detail}) is included in the quantities "
-        f"as drawn, {d.impact_m:,.1f} m. Check it on the plan."
-        for d in result.decisions
-        if d.impact_m
-    ]
 
 
 def diagnosis_report(result: DiagnosisResult, show_questions: bool = True) -> str:
@@ -164,7 +156,7 @@ def measurement_report(result: MeasurementResult) -> str:
     for warning in result.warnings:
         lines.append(f"  warning: {warning}")
     if flagged:
-        lines += ["", f"  DIAGNOSIS - {len(flagged)} layer(s) need review:"]
+        lines += ["", f"  DIAGNOSIS - {count(len(flagged), 'layer')} to review:"]
         for name, info in list(flagged.items())[:8]:
             lines.append(f"    {name}")
             lines += [f"       - {w}" for w in info.warnings]
@@ -184,7 +176,7 @@ def measurement_report(result: MeasurementResult) -> str:
     if empty:
         lines += [
             "",
-            f"  ATTENTION: {empty} mapped layer(s) have no geometry.",
+            f"  ATTENTION: {count(empty, 'mapped layer')} without geometry.",
             "  Check the layer inventory in the output file.",
         ]
     return "\n".join(lines)
@@ -232,15 +224,18 @@ def quick_takeoff_report(consolidated: list[ConsolidatedLine], warnings: list[st
     ]
     lines.append("  " + "-" * 96)
     for item in consolidated:
+        # the values themselves are listed on the Assumptions sheet of the workbook
         origin = (
             "measured on the plan"
             if not item.assumptions
-            else "uses " + ", ".join(item.assumptions)
+            else f"measured + {count(len(item.assumptions), 'assumed value')}"
         )
         lines.append(
             f"  {item.cost_code or '-':10s}{item.description[:37]:38s}{item.unit:6s}"
             f"{item.quantity:14,.2f}   {origin}"
         )
     if warnings:
-        lines += ["", f"  {len(warnings)} point(s) to review:"] + [f"    {w}" for w in warnings]
+        lines += ["", f"  {count(len(warnings), 'point')} to review:"] + [
+            f"    {w}" for w in warnings
+        ]
     return "\n".join(lines)

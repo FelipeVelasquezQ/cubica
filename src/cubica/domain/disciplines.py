@@ -485,13 +485,9 @@ def detect_discipline(layers, labels, views) -> dict[str, int]:
     return dict(sorted(scores.items(), key=lambda item: -item[1]))
 
 
-# ==========================================================================
 # Structural package inventory (fixed relationships of any structure)
-# --------------------------------------------------------------------------
 # They do not depend on the project: if there are pedestals there are columns, if there are
 # footings there is excavation. This is what reveals what is missing when only one plan arrives.
-# ==========================================================================
-
 PLAN_DEDUCTIONS: list[Deduction] = [
     Deduction("pedestal", "column", "every pedestal receives a column", "pedestal count"),
     Deduction(

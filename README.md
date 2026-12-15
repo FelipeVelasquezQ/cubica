@@ -3,8 +3,8 @@
 **Construction quantity take-off from AutoCAD plans, with every number traceable.**
 
 CUBICA reads DWG/DXF plans, works out what each drawing layer represents, measures it and turns
-it into a priced-ready quantity table in Excel. Every line item says whether it was **measured on
-the plan** or **assumed**, which assumption it used and where that value comes from, so a
+it into a quantity table in Excel, ready for pricing. Every line item says whether it was
+**measured on the plan** or **assumed**, which assumption it used and where that value comes from, so a
 take-off can be defended in a bid review instead of trusted blindly.
 
 ![Quantities, grouped by chapter, with the origin of each line](docs/img/app-4-quantities.png)
@@ -33,13 +33,29 @@ take-off can be defended in a bid review instead of trusted blindly.
 - **Pre-bid analysis:** what a plan package lets you quantify, what can only be deduced, and which
   decisions a person must take before measuring, for every discipline in the package.
 
-## Quick start (Windows, Python 3.12)
+## Quick start
+
+Python 3.12 or later. On Windows:
 
 ```bat
-py -V:3.12 -m venv .venv
+py -m venv .venv
 .venv\Scripts\python -m pip install -e .[dev]
+.venv\Scripts\python -m cubica demo
 .venv\Scripts\python -m cubica gui
 ```
+
+On Linux or macOS (Tkinter must be installed, for example `python3-tk` on Debian or Ubuntu):
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[dev]"
+.venv/bin/python -m cubica demo
+.venv/bin/python -m cubica gui
+```
+
+`cubica demo` writes two demonstration plans of a small warehouse to `cubica-demo/`, takes them
+off and writes `cubica-demo/Quantities.xlsx`. Open the same plans in the desktop application to
+follow every step.
 
 DWG files are converted automatically when the free
 [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) is installed
@@ -53,11 +69,11 @@ The window follows the work in four steps, listed on the left with what each one
    at once: units (declared or inferred from the drawing), layers recognised, decisions to answer.
 2. **Layers** — every layer with what it was recognised as, the evidence (labels, block and layer
    names) and what the plan gives. Select a layer to correct it in place; answers are remembered
-   for the next plans. Decisions such as a 400 m drawing leftover among 5 m beams are answered
+   for the next plans. Decisions such as a 310 m drawing leftover among 6 m beams are answered
    with a button (**Discard** takes it out of the measurement, with a note in the review list).
-3. **Values not on the plan** — only the values this take-off uses, grouped by discipline, with
-   the usual value, its source and how many line items each one feeds. A wrong value is marked
-   on its own field and nothing is saved.
+3. **Assumed values** — the values the plan does not give, only those this take-off uses,
+   grouped by discipline, with the usual value, its source and how many line items each one
+   feeds. A wrong value is marked on its own field and nothing is saved.
 4. **Quantities** — line items grouped by chapter, with their origin (*Measured* or *Assumed · n*),
    filters and search; the selected line shows what was measured, which values were assumed and
    the formula. Points to review come most important first; a pedestal that may also be counted
@@ -69,12 +85,14 @@ pits with pedestals, grade beams in their trenches, walls, slabs and steel. Clic
 layer to see what was measured and what was assumed; try another wall height or founding depth
 and every quantity is computed again, with the change against the take-off, until **Use these
 values**. It is a check of the take-off, not a building model. See
-[docs/ui-proposal.md](docs/ui-proposal.md) for every screen.
+[docs/user-guide.md](docs/user-guide.md) for every screen.
 
 ### Command line
 
 | Command | Question it answers |
 |---|---|
+| `cubica takeoff plan.dwg [more …] -o Quantities.xlsx` | Quick take-off of whole plans, with the points to review. |
+| `cubica demo [folder]` | The quick take-off of two demonstration plans written to `folder`. |
 | `cubica inventory plan.dxf [more.dxf …]` | Is the information enough to bid? |
 | `cubica classify plan.dxf` | What does each layer represent? |
 | `cubica diagnose plan.dxf -o decisions.json` | Which decisions must be made before measuring? |

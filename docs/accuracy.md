@@ -54,7 +54,8 @@ Each limit says what happens and how you will notice it.
 | Limit | What happens | How you notice / what to do |
 |---|---|---|
 | One concept per layer | A layer holding walls and slabs (layer `0`, for example) is quantified as one thing. | Check the classification report; move the geometry to separate layers. |
-| Labels are searched 1 to 4 m around each entity | A label of another element can be the nearest one: grade beams touching labelled footings, with no label of their own, are recognised as footings. | The beam layer then warns that nothing was computed. Use *Confirm layers*; the answer is remembered. |
+| A label names the element nearest to it | Each text votes only for the layers whose entities are the closest to it (within 0.25 m of the closest one, and 1 to 4 m at most). A label written far from its element, or pointing to it with a leader line, names whatever lies nearest. | The layer gets the wrong concept or none. Check the classification report, or use *Confirm layers*; the answer is remembered. |
+| The mark `V-1` | It means a beam on lines and a window on blocks or outlines. A window drawn as plain lines is read as a beam unless its labels or layer say `VENTANA`. | Check the classification report, or confirm the layer. |
 | A single outline with no label of its own | A label of a neighbouring element can outweigh the layer name. | Check layers with low confidence in the classification report, or confirm them. |
 | Beam level | Beams are grade beams (with excavation, blinding and backfill) unless their name or labels say they are suspended (`AEREA`, `ENTREPISO`, `NIVEL`, `N+3.20`, `VA-1`). | A warning always says which level was used, and for suspended beams the text that decided it. Rename the layer if the choice is wrong. |
 

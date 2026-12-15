@@ -9,6 +9,7 @@ from tkinter import ttk
 from cubica.domain.diagnostics import RULES
 from cubica.domain.models import BlockInsert, Decision, PlanAnalysis, Shape
 from cubica.domain.vocabulary import CONCEPT_PATTERNS, IGNORE_CONCEPT
+from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
 from cubica.interfaces.gui.theme import (
     AMBER_SOFT,
@@ -22,7 +23,7 @@ from cubica.interfaces.gui.theme import (
     SMALL,
 )
 from cubica.interfaces.gui.views.base import View
-from cubica.interfaces.gui.widgets import ScrolledFrame, caption, card, strong, table
+from cubica.interfaces.gui.widgets import ScrolledFrame, caption, card, fit_column, strong, table
 from cubica.services.classification import CONFIDENT_SCORE
 
 CONCEPT_COLOURS = ["#E09B2D", "#3FA96B", "#5B84C4", "#9C6ADE", "#C98A64", "#2C9CA8", "#D9584A"]
@@ -107,7 +108,6 @@ class LayersView(View):
             justify="left",
         ).pack(side="left", fill="x")
 
-    # ------------------------------------------------------------------
     def subtitle(self) -> str:
         layers = self._all_layers()
         weak = sum(not presenters.is_confident(x, CONFIDENT_SCORE) for x in layers if x.concept)
@@ -141,7 +141,6 @@ class LayersView(View):
         if not busy:
             self._update_save()
 
-    # ------------------------------------------------------------------
     def _fill_table(self) -> None:
         self.editor.place_forget()
         tree = self.table
@@ -170,6 +169,9 @@ class LayersView(View):
                     tags=self._tags(layer),
                 )
                 self._rows[row] = (state, layer.layer)
+        names = [state.name for state in self.app.analysed()]
+        names += [layer for _state, layer in self._rows.values()]
+        fit_column(tree, "#0", names, minimum=130, maximum=320)
 
     def _values(self, layer) -> tuple[str, str, str, str]:
         answer = self.answers.get(layer.layer)
@@ -235,10 +237,10 @@ class LayersView(View):
         self._update_save()
 
     def _update_save(self) -> None:
-        count = len(self.answers)
+        answers = len(self.answers)
         self.btn_save.config(
-            text=f"Save {count} answer(s)" if count else "Save answers",
-            state="normal" if count and not self.app.busy else "disabled",
+            text=f"Save {count(answers, 'answer')}" if answers else "Save answers",
+            state="normal" if answers and not self.app.busy else "disabled",
         )
 
     def save(self) -> None:
@@ -246,7 +248,6 @@ class LayersView(View):
             self.app.save_layer_answers(dict(self.answers))
             self.answers = {}
 
-    # ------------------------------------------------------------------
     def _fill_decisions(self) -> None:
         for child in self.decisions.winfo_children():
             child.destroy()
@@ -284,7 +285,7 @@ class LayersView(View):
         if not presenters.answerable(decision):
             tk.Label(
                 box,
-                text="Check it on the plan: the application cannot apply this answer yet.",
+                text=presenters.review_hint(decision),
                 bg=PAPER,
                 fg=DIM,
                 font=SMALL,
@@ -307,7 +308,6 @@ class LayersView(View):
                 button.config(state="disabled")
             self._decision_buttons.append(button)
 
-    # ------------------------------------------------------------------
     def _draw_preview(self, state: PlanAnalysis | None = None, selected: str | None = None) -> None:
         """The plan as measured, each recognised concept in its colour; the selected layer in
         ink, the rest faded."""
@@ -337,8 +337,7 @@ class LayersView(View):
                 12, 12, anchor="nw", text="Nothing drawn in model space", fill=DIM, font=SMALL
             )
             return
-        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
-        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        x0, y0, x1, y1 = presenters.preview_extent(boxes)
         width = max(c.winfo_width(), 200) - 2 * PREVIEW_MARGIN
         height = PREVIEW_HEIGHT - 2 * PREVIEW_MARGIN
         scale = min(width / max(x1 - x0, 1e-6), height / max(y1 - y0, 1e-6))

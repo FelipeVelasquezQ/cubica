@@ -12,6 +12,7 @@ import collections
 from cubica.domain.engine import Assembly, Criterion
 from cubica.domain.models import ConsolidatedItem, DetailLine, LineItem, ProjectTakeoff
 from cubica.domain.takeoff import consolidation_key
+from cubica.domain.wording import count
 
 
 def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeoff:
@@ -29,7 +30,7 @@ def compute_project(package: dict, library: dict[str, Assembly]) -> ProjectTakeo
     pending = [e["mark"] for e in package["elements"] if e.get("pending")]
     if pending:
         raise ValueError(
-            f"{len(pending)} element(s) still have pending values: {', '.join(pending[:10])}. "
+            f"Pending values in {count(len(pending), 'element')}: {', '.join(pending[:10])}. "
             f"Complete them before computing quantities."
         )
     for element in package["elements"]:
