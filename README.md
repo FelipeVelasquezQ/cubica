@@ -1,5 +1,9 @@
 # CUBICA
 
+[![CI](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml)
+![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 **Construction quantity take-off from AutoCAD plans, with every number traceable.**
 
 CUBICA reads DWG/DXF plans, works out what each drawing layer represents, measures it and turns
@@ -131,6 +135,36 @@ rebuilding.
 - **Responsive GUI** — long work runs on worker threads that hand results back through a queue;
   the UI thread is the only one that touches Tk.
 
+## How this project was built
+
+CUBICA was developed with an AI coding agent (Claude Code) as a development partner. I defined
+the product, the business rules and the scope; the agent audited the code, proposed plans,
+implemented the approved changes and ran the checks. No change reached `main` without my review:
+I reviewed every pull request before merging it, as change control and quality gate.
+
+The agent works from files that are part of this repository on purpose:
+
+- [`CLAUDE.md`](CLAUDE.md): what CUBICA is, its business invariants (never invent a quantity
+  silently, the metre as internal unit, contract criteria over drawing content), the
+  architecture rules, conventions and the definition of done.
+- [`.claude/skills/`](.claude/skills/): repeatable procedures. `cubica-verify` (lint, tests,
+  library validation, golden files, GUI smoke), `cubica-architecture` (where each module goes and
+  which imports are allowed), `cubica-library` (how to change assemblies, weights and vocabulary
+  safely) and `cubica-package` (building the executable).
+
+Workflow for each change:
+
+1. **Audit**: a read-only review of correctness, architecture, tests and documentation, with
+   every finding tied to a file and a concrete case.
+2. **Plan**: findings grouped into phases; I approve what gets done.
+3. **Implement** on the `dev` branch, one commit per logical change.
+4. **Verify** with `cubica-verify` before every commit; any change in quantities updates the
+   golden files and is explained in the commit message.
+5. **Review**: a pull request from `dev` to `main`. I review every pull request before any merge,
+   for change control and quality, and merge it myself; the continuous integration must pass.
+
+Commits co-authored by the agent are kept as they are, so the history shows how the work was done.
+
 ## Development
 
 ```bat
@@ -157,3 +191,7 @@ Measurement criteria, the concept-to-assembly map and default assumptions are li
 [docs/measurement-criteria.md](docs/measurement-criteria.md). What is verified, what is assumed
 and the known limits are in [docs/accuracy.md](docs/accuracy.md); next steps in
 [docs/roadmap.md](docs/roadmap.md).
+
+## License
+
+[MIT](LICENSE) © 2026 Felipe Velasquez Quintana ([@FelipeVelasquezQ](https://github.com/FelipeVelasquezQ)).

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,6 +8,9 @@ description = "Construction quantity take-off from AutoCAD plans (DWG/DXF) with 
 readme = "README.md"
 requires-python = ">=3.12"
 dynamic = ["version"]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Felipe Velasquez Quintana" }]
 keywords = ["quantity take-off", "construction", "autocad", "dxf", "dwg", "excel", "estimating"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -26,6 +29,11 @@ dependencies = [
     "ezdxf==1.4.5",
     "openpyxl==3.1.5",
 ]
+
+[project.urls]
+Homepage = "https://github.com/FelipeVelasquezQ/cubica"
+Issues = "https://github.com/FelipeVelasquezQ/cubica/issues"
+Changelog = "https://github.com/FelipeVelasquezQ/cubica/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
