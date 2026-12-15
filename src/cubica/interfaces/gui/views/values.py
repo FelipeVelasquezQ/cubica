@@ -29,7 +29,7 @@ COLUMN_WIDTHS = (260, 130, 30, 360, 120)
 
 
 class ValuesView(View):
-    title = "Values not on the plan"
+    title = "Assumed values"
 
     def __init__(self, parent: tk.Misc, app) -> None:
         super().__init__(parent, app)

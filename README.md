@@ -71,9 +71,9 @@ The window follows the work in four steps, listed on the left with what each one
    names) and what the plan gives. Select a layer to correct it in place; answers are remembered
    for the next plans. Decisions such as a 400 m drawing leftover among 5 m beams are answered
    with a button (**Discard** takes it out of the measurement, with a note in the review list).
-3. **Values not on the plan** — only the values this take-off uses, grouped by discipline, with
-   the usual value, its source and how many line items each one feeds. A wrong value is marked
-   on its own field and nothing is saved.
+3. **Assumed values** — the values the plan does not give, only those this take-off uses,
+   grouped by discipline, with the usual value, its source and how many line items each one
+   feeds. A wrong value is marked on its own field and nothing is saved.
 4. **Quantities** — line items grouped by chapter, with their origin (*Measured* or *Assumed · n*),
    filters and search; the selected line shows what was measured, which values were assumed and
    the formula. Points to review come most important first; a pedestal that may also be counted

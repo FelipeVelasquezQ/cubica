@@ -34,7 +34,7 @@ without Tk, and tested without a screen.
   application cannot apply yet say so and are checked on the plan.
 - The preview draws the plan as measured, each concept in its colour; the selected layer in ink.
 
-## 3 · Values not on the plan
+## 3 · Assumed values
 
 ![Values](img/app-3-values.png)
 
