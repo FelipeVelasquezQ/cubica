@@ -11,9 +11,7 @@ from __future__ import annotations
 
 import math
 
-# --------------------------------------------------------------------------
 # Palette
-# --------------------------------------------------------------------------
 INK = "#12203A"  # very dark blue: side panel and cube faces
 INK_2 = "#1B2E4F"  # one step lighter: relief inside the panel
 LINE = "#2C4770"  # construction-line blue
@@ -36,10 +34,8 @@ GREEN_SOFT = "#E8F5EE"
 RED_DARK = "#B23A2E"  # red text: errors, possible double counts
 RED_SOFT = "#FBEDEB"
 
-# --------------------------------------------------------------------------
 # Typography: Segoe UI for the interface (system font, nothing to install) and Consolas for
 # tabular data, because quantities must line up.
-# --------------------------------------------------------------------------
 DISPLAY = ("Segoe UI Semibold", 24)
 TITLE = ("Segoe UI Semibold", 13)
 BODY = ("Segoe UI", 11)

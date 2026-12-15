@@ -38,5 +38,5 @@ def test_converted_file_is_returned(folder, monkeypatch):
 
 def test_failed_conversion_never_returns_another_plan(folder, monkeypatch):
     _fake_oda(monkeypatch, produce=False)  # B.dwg is damaged: ODA writes nothing
-    with pytest.raises(dwg_converter.ConversionError):  # was: returned A.dxf as if it were B
+    with pytest.raises(dwg_converter.ConversionError):  # never returns another file's output
         dwg_converter.convert(folder / "B.dwg", oda=str(folder / "oda.exe"))

@@ -16,9 +16,7 @@ from cubica.domain.units import DrawingUnits
 Point = tuple[float, float]
 BBox = tuple[float, float, float, float]  # x_min, y_min, x_max, y_max
 
-# --------------------------------------------------------------------------
 # Drawing content (produced by infrastructure/dxf, already converted to metres)
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -78,9 +76,7 @@ class Drawing:
         return sizes
 
 
-# --------------------------------------------------------------------------
 # Classification and quick take-off
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -132,9 +128,7 @@ class ConsolidatedLine:
     assumptions: tuple[str, ...]
 
 
-# --------------------------------------------------------------------------
 # Diagnosis and inventory
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -180,9 +174,7 @@ class InventoryResult:
     labels: dict[str, int]
 
 
-# --------------------------------------------------------------------------
 # Measurement by mapping
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -221,9 +213,7 @@ class MeasurementResult:
     warnings: list[str]
 
 
-# --------------------------------------------------------------------------
 # Project take-off (parametric engine)
-# --------------------------------------------------------------------------
 
 
 @dataclass
@@ -257,9 +247,7 @@ class ProjectTakeoff:
     items: list[ConsolidatedItem] = field(default_factory=list)
 
 
-# --------------------------------------------------------------------------
 # Quick take-off of one plan
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)

@@ -150,7 +150,7 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
         evidence: list[Evidence] = []
         votes: collections.Counter = collections.Counter()
 
-        # --- signal: labels on or next to each entity ------------------
+        # Signal: labels on or next to each entity
         # Proximity is checked per entity. Using the extent of the whole layer would make every
         # text "near", and all layers would get the same votes.
         if stats["boxes"] and texts:
@@ -170,20 +170,20 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
                     votes[concept] += WEIGHT_LABEL_STRONG if shared else WEIGHT_LABEL
                     evidence.append(Evidence("label", concept, hits[0][:34]))
 
-        # --- signal: block names ----------------------------------------
+        # Signal: block names
         for block in stats["blocks"]:
             for concept, pattern in CONCEPT_PATTERNS.items():
                 if re.search(pattern, block, re.IGNORECASE):
                     votes[concept] += WEIGHT_BLOCK
                     evidence.append(Evidence("block", concept, block[:26]))
 
-        # --- signal: layer name (the weakest) ---------------------------
+        # Signal: layer name (the weakest)
         for concept, pattern in CONCEPT_PATTERNS.items():
             if re.search(pattern, name, re.IGNORECASE):
                 votes[concept] += WEIGHT_LAYER_NAME
                 evidence.append(Evidence("layer", concept, name[:26]))
 
-        # --- signal: memory of earlier projects -------------------------
+        # Signal: memory of earlier projects
         key = name.strip().upper()
         remembered = next((v for k, v in learned.items() if k.strip().upper() == key), None)
         if remembered == IGNORE_CONCEPT:

@@ -153,7 +153,7 @@ class _Interpreter:
             raise FormulaError(f"'{type(node).__name__}' is not allowed in formulas")
         return method(node)
 
-    # --- leaves -----------------------------------------------------------
+    # Leaves
     def _Constant(self, node: ast.Constant) -> Any:
         return node.value
 
@@ -163,7 +163,7 @@ class _Interpreter:
                 return scope[node.id]
         raise FormulaError(f"unknown name '{node.id}'")
 
-    # --- operators --------------------------------------------------------
+    # Operators
     def _BinOp(self, node: ast.BinOp) -> Any:
         left, right = self.visit(node.left), self.visit(node.right)
         if (
@@ -199,7 +199,7 @@ class _Interpreter:
     def _IfExp(self, node: ast.IfExp) -> Any:
         return self.visit(node.body) if self.visit(node.test) else self.visit(node.orelse)
 
-    # --- containers -------------------------------------------------------
+    # Containers
     def _Subscript(self, node: ast.Subscript) -> Any:
         return self.visit(node.value)[self.visit(node.slice)]
 
@@ -209,7 +209,7 @@ class _Interpreter:
     def _List(self, node: ast.List) -> list:
         return [self.visit(e) for e in node.elts]
 
-    # --- calls and generators ---------------------------------------------
+    # Calls and generators
     def _Call(self, node: ast.Call) -> Any:
         name = node.func.id
         function = self.functions.get(name)

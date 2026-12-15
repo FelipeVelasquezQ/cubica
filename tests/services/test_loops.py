@@ -63,4 +63,4 @@ def test_missing_measurements_are_listed_once(library):
     }
     package, _ = build_package({"measurements": []}, link, library)
     pending = package["elements"][0]["pending"]
-    assert sum(p.startswith("n_purlins") for p in pending) == 1  # was listed twice
+    assert sum(p.startswith("n_purlins") for p in pending) == 1  # listed once

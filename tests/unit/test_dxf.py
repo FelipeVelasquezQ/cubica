@@ -95,9 +95,7 @@ def test_missing_file_raises(tmp_path):
         open_document(tmp_path / "missing.dxf")
 
 
-# --- drawn paths and block boxes, used by the quantity model --------------------------------
-
-
+# Drawn paths and block boxes, used by the quantity model
 def test_bulge_path_follows_the_arc():
     # (30,10) -> (40,10) with bulge 1: half circle of radius 5 about (35,10), turning
     # counter-clockwise, so it passes below the chord through (35,5)

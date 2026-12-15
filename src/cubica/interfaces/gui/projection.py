@@ -142,9 +142,7 @@ def _steps(start: float, end: float, pitch: float) -> list[float]:
     return [first + i * pitch for i in range(int((end - first) // pitch) + 1)]
 
 
-# --------------------------------------------------------------------------
 # Colours
-# --------------------------------------------------------------------------
 
 
 def _rgb(colour: str) -> tuple[int, int, int]:

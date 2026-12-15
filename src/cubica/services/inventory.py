@@ -131,13 +131,13 @@ def build_inventory(plans: list[dict]) -> InventoryResult:
             labels[label] += count
     view_classes = classify_views(views)
 
-    # --- 0. discipline -------------------------------------------------
+    # 0. discipline
     scores = detect_discipline(list(layers), list(labels), views)
     discipline_key = (
         max(scores, key=scores.get) if scores and max(scores.values()) > 0 else DEFAULT_DISCIPLINE
     )
 
-    # --- 1. detected ---------------------------------------------------
+    # 1. detected
     detected: dict = {}
     footings, pedestals = [], []
     for name, count in blocks.items():
@@ -184,14 +184,14 @@ def build_inventory(plans: list[dict]) -> InventoryResult:
     if "roof" in view_classes:
         detected["roof_beam"] = {"note": "roof plan present"}
 
-    # --- 2. deduced ----------------------------------------------------
+    # 2. deduced
     deduced = [
         DeducedElement(d.then_exists, d.reason, d.computed_from, d.if_present)
         for d in PLAN_DEDUCTIONS
         if d.if_present in detected and d.then_exists not in detected
     ]
 
-    # --- 3. not determinable -------------------------------------------
+    # 3. not determinable
     missing = []
 
     def require(key: str, condition: bool) -> None:
@@ -213,7 +213,7 @@ def build_inventory(plans: list[dict]) -> InventoryResult:
     if "purlin" in detected and not any(re.search(r"\(?\d[.,]\d\s*mm", label) for label in labels):
         require("purlin_thickness", True)
 
-    # --- every discipline of the package, the main one first -------------
+    # Every discipline of the package, the main one first
     # The structural analysis above stands for the structure; the catalog covers the others.
     included = [k for k, v in scores.items() if v >= MIN_DISCIPLINE_SCORE or k == discipline_key]
     if DEFAULT_DISCIPLINE not in included:

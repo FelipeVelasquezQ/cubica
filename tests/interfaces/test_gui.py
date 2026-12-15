@@ -83,9 +83,7 @@ def _lines(view) -> list[str]:
     return [row for row in view.table.get_children() if row.startswith("line:")]
 
 
-# --------------------------------------------------------------------------
 # Plans and analysis
-# --------------------------------------------------------------------------
 
 
 def test_startup_reports_the_library(window):
@@ -160,9 +158,7 @@ def test_a_damaged_layer_memory_is_shown_not_fatal(app, monkeypatch, tmp_path):
         time.sleep(0.02)
 
 
-# --------------------------------------------------------------------------
 # Layers and decisions
-# --------------------------------------------------------------------------
 
 
 def test_a_layer_is_confirmed_in_place_and_remembered(app, synthetic_plan):
@@ -196,18 +192,16 @@ def test_discarding_a_drawing_leftover_changes_the_take_off(app, synthetic_plan)
     decision = next(d for d in app.states[path].diagnosis.decisions if d.layer == "VIGAS")
     app.answer_decision(path, decision, "discard")
     _wait_until_idle(app)
-    assert not app._quantities  # the take-off was computed with the leftover
+    assert not app._quantities  # the take-off included the leftover line
     vigas = next(x for x in app.states[path].layers if x.layer == "VIGAS")
-    assert vigas.length == pytest.approx(40.7, abs=0.1)  # 440.7 m before
+    assert vigas.length == pytest.approx(40.7, abs=0.1)  # 440.7 m with the leftover
     app.compute()
     _wait_until_idle(app)
     assert not any("included in the quantities" in w and "VIGAS" in w for w in app._warnings)
     assert any("discarded as drawing leftovers (your answer)" in w for w in app._warnings)
 
 
-# --------------------------------------------------------------------------
 # Values not on the plan
-# --------------------------------------------------------------------------
 
 
 def test_compute_asks_for_the_values_first(app, synthetic_plan):
@@ -280,14 +274,12 @@ def test_plan_reading_warnings_reach_the_user(app, tmp_path):
     app.assumptions = {key: a.value for key, a in ASSUMPTIONS.items()}
     app.compute()
     _wait_until_idle(app)
-    # the inferred scale was only shown by the CLI 'measure' command
+    # the inferred scale reaches the review points and the plan card
     assert any("wrong_header.dxf: The drawing declares" in w for w in app._warnings)
     assert "inferred" in app.views["plans"].cards.winfo_children()[0].winfo_children()[1]["text"]
 
 
-# --------------------------------------------------------------------------
 # Quantities
-# --------------------------------------------------------------------------
 
 
 def test_quantities_are_grouped_filtered_and_traced(app, synthetic_plan, tmp_path):
@@ -351,9 +343,7 @@ def test_steps_and_actions_stay_visible(window, synthetic_plan, size):
         window.withdraw()
 
 
-# --------------------------------------------------------------------------
 # 3D model
-# --------------------------------------------------------------------------
 
 
 def test_the_3d_model_shows_the_take_off_and_its_line_items(app, synthetic_plan):

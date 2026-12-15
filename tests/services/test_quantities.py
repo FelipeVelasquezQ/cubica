@@ -42,7 +42,7 @@ def test_blinding_by_area_has_one_unit(library):
 
 def test_blinding_by_volume_never_adds_square_metres(library):
     # footing 5.12 m2 x 0.05 = 0.256 m3; beam 4.00 m2 x 0.05 = 0.200 m3 -> 0.456 m3.
-    # Was 4.256 "m2/m3": the beam blinding stayed in m2 and was added to the m3.
+    # The beam blinding is converted to m3 before it is added.
     assert _blinding(compute_project(_package("m3"), library)) == [("m3", 0.46)]
     details = compute_project(_package("m3"), library).detail
     assert {d.unit for d in details if d.cost_code == "02.02.01"} == {"m3"}

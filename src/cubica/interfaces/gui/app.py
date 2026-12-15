@@ -110,9 +110,7 @@ class CubicaApp(tk.Tk):
         self._check_environment()
         self.show_view("plans")
 
-    # ------------------------------------------------------------------
     # Layout
-    # ------------------------------------------------------------------
     def _build(self) -> None:
         self._build_header()
         footer = ttk.Frame(self, style="Footer.TFrame", height=30)
@@ -202,9 +200,7 @@ class CubicaApp(tk.Tk):
             side="bottom", pady=(0, 12)
         )
 
-    # ------------------------------------------------------------------
     # Navigation and refresh
-    # ------------------------------------------------------------------
     def show_view(self, key: str) -> None:
         self.current = key
         self.views[key].refresh()
@@ -297,9 +293,7 @@ class CubicaApp(tk.Tk):
     def library_note(self) -> str:
         return f"library {len(self.library)} assemblies"
 
-    # ------------------------------------------------------------------
     # Log, status and workers
-    # ------------------------------------------------------------------
     def _log(self, text: str, tag: str | None = None) -> None:
         self.text.insert("end", text, tag or ())
         self.text.see("end")
@@ -420,9 +414,7 @@ class CubicaApp(tk.Tk):
             self._log(f"\n  {reason}: compute the quantities again before exporting.\n", "warn")
             self._set_status(f"{reason} - compute again")
 
-    # ------------------------------------------------------------------
     # State read by the views
-    # ------------------------------------------------------------------
     def analysed(self) -> list[PlanAnalysis]:
         """The analysed plans, in the order they were opened."""
         return [self.states[p] for p in self.plans if p in self.states]
@@ -446,9 +438,7 @@ class CubicaApp(tk.Tk):
             i for s in self.analysed() for i in build_line_items(s.layers, self.library, values)[0]
         ]
 
-    # ------------------------------------------------------------------
     # Plans
-    # ------------------------------------------------------------------
     def open_plans(self) -> None:
         chosen = filedialog.askopenfilenames(
             title="Select the plans",
@@ -566,9 +556,7 @@ class CubicaApp(tk.Tk):
         Path(target).write_text(self.text.get("1.0", "end"), encoding="utf-8")
         self._set_status(f"Saved to {Path(target).name}")
 
-    # ------------------------------------------------------------------
     # Quantities
-    # ------------------------------------------------------------------
     def compute(self) -> None:
         """Build the quantity table; first ask for the values the plans need and do not give."""
         if not self._require_plans():

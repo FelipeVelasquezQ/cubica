@@ -89,7 +89,9 @@ def test_quantities_reports_a_workbook_open_in_excel(tmp_path, capsys, monkeypat
 
     monkeypatch.setattr(workbooks, "write_project_workbook", locked)
     out = str(tmp_path / "q.xlsx")
-    assert main(["quantities", f"{ROOT_EXAMPLES}/example_project.json", out]) == 1  # was a crash
+    assert (
+        main(["quantities", f"{ROOT_EXAMPLES}/example_project.json", out]) == 1
+    )  # an error code, not a crash
     assert "could not be written" in capsys.readouterr().out
 
 

@@ -3,8 +3,8 @@
 **Construction quantity take-off from AutoCAD plans, with every number traceable.**
 
 CUBICA reads DWG/DXF plans, works out what each drawing layer represents, measures it and turns
-it into a priced-ready quantity table in Excel. Every line item says whether it was **measured on
-the plan** or **assumed**, which assumption it used and where that value comes from, so a
+it into a quantity table in Excel, ready for pricing. Every line item says whether it was
+**measured on the plan** or **assumed**, which assumption it used and where that value comes from, so a
 take-off can be defended in a bid review instead of trusted blindly.
 
 ![Quantities, grouped by chapter, with the origin of each line](docs/img/app-4-quantities.png)
@@ -69,7 +69,7 @@ pits with pedestals, grade beams in their trenches, walls, slabs and steel. Clic
 layer to see what was measured and what was assumed; try another wall height or founding depth
 and every quantity is computed again, with the change against the take-off, until **Use these
 values**. It is a check of the take-off, not a building model. See
-[docs/ui-proposal.md](docs/ui-proposal.md) for every screen.
+[docs/user-guide.md](docs/user-guide.md) for every screen.
 
 ### Command line
 

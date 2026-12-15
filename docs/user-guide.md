@@ -1,4 +1,4 @@
-# Desktop interface
+# User guide
 
 Screens of the desktop application. Every image uses the synthetic plans of the test suite
 (`tests/fixtures/synthetic.py` and the reference plan of `tests/regression/test_accuracy.py`),
@@ -13,11 +13,11 @@ without Tk, and tested without a screen.
 
 ![Plans](img/app-1-plans.png)
 
-- Opening plans analyses them at once on a worker: no separate "analyse" buttons.
+- Opening plans analyses them at once, in the background.
 - One card per plan: units **declared** (green) or **inferred from the drawing** (amber), layers
   recognised, decisions to answer, reading notes.
 - The activity log keeps the inventory report (what the package lets you quantify) and any error,
-  with both scroll bars: long report lines are no longer cut at the window's edge.
+  with both scroll bars, so long report lines can be read in full.
 
 ## 2 · What is on the plan
 
@@ -82,22 +82,3 @@ without Tk, and tested without a screen.
 - Limits: the view is isometric and drawn back to front by levels (pits, below ground, slabs, the
   rest), so unusual overlaps can be drawn in the wrong order; at most 6000 solids are drawn;
   openings in slabs are not cut; walls drawn by both faces appear twice.
-
-## Design reference
-
-The screens follow the proposal made before they were built:
-
-| Quantities | Layers | Values |
-|---|---|---|
-| ![Proposed quantities](img/proposed-quantities.png) | ![Proposed layers](img/proposed-layers.png) | ![Proposed values](img/proposed-values.png) |
-
-Differences, on purpose:
-
-- Tk tables colour whole rows, not cells: the origin is written (*Measured*, *Assumed · n*)
-  instead of drawn as a coloured chip, and only rows that need attention are tinted.
-- Only the decisions the application can apply have answer buttons (an atypical line today).
-- Not changed here, because they are data or quantity rules, not interface: cost codes in the
-  library still mix formats (`02.03.01`, `3.4`), and counts in `ea` can be fractional where a
-  formula divides (blocks per square metre).
-
-The interface keeps Tkinter and adds no dependency.

@@ -92,9 +92,7 @@ def test_parse_is_cached():
     assert parse("a + 1") is parse("a + 1")
 
 
-# --------------------------------------------------------------------------
 # Equivalence with Python's own evaluation over the whole assembly library
-# --------------------------------------------------------------------------
 
 
 def _python_oracle(formula, names, functions=None):

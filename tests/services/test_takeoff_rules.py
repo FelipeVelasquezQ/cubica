@@ -1,0 +1,263 @@
+"""From classified layers to line items: library rules, named assumptions and warnings."""
+
+from __future__ import annotations
+
+import pytest
+
+from cubica.domain.models import LayerClassification
+from cubica.domain.takeoff import build_line_items
+from cubica.infrastructure.dxf.extraction import read_drawing
+from cubica.services.classification import classify
+
+
+def _layer(name, concept, count=0, length=0.0, behaviour="point"):
+    return LayerClassification(
+        name, behaviour, "ea", count, length, 0.0, count, 1.0, concept, None, 3, ()
+    )
+
+
+def _item(items, description):
+    return next(i for i in items if i.description == description)
+
+
+def _square(msp, x, y, side, layer):
+    msp.add_lwpolyline(
+        [(x, y), (x + side, y), (x + side, y + side), (x, y + side)],
+        close=True,
+        dxfattribs={"layer": layer},
+    )
+
+
+def _footing_layer(path):
+    layers = classify(read_drawing(path), {"ZAPATAS": "footing"})
+    return next(layer for layer in layers if layer.layer == "ZAPATAS")
+
+
+@pytest.mark.parametrize(
+    ("layer", "description", "assumption", "quantity"),
+    [
+        (_layer("RED", "data_point", 10), "UTP cable", "utp_per_data_point", 400),  # 10 x 40 m
+        (_layer("RED", "data_point", 10), "Patch cord", "patch_cords_per_point", 20),  # 10 x 2
+        (_layer("CAM", "camera", 4), "Camera UTP cable", "utp_per_camera", 180),  # 4 x 45 m
+        (_layer("AA", "hvac_unit", 3), "Refrigerant piping", "refrigerant_per_unit", 45),  # 3 x 15
+        (_layer("COL", "column", 6), "Anchor bolts", "anchor_bolts_per_column", 48),  # 6 x 8
+        # 50 m of duct x 1.20 m of perimeter = 60 m2
+        (
+            _layer("DUC", "duct", 10, 50.0, "linear_regular"),
+            "Sheet-metal duct",
+            "duct_perimeter",
+            60,
+        ),
+        # 50 m of conduit x 0.15 = 7.5
+        (
+            _layer("EMT", "conduit", 10, 50.0, "linear_regular"),
+            "Conduit fittings",
+            "conduit_fittings",
+            7.5,
+        ),
+        # 100 m of #4 bar x 0.99 kg/m = 99 kg
+        (
+            _layer("VAR", "rebar", 10, 100.0, "linear_regular"),
+            "Reinforcing steel",
+            "rebar_kg_per_m",
+            99,
+        ),
+    ],
+)
+def test_constants_of_direct_rules_are_named_assumptions(
+    library, layer, description, assumption, quantity
+):
+    items, _ = build_line_items([layer], library)
+    item = _item(items, description)
+    assert item.quantity == pytest.approx(quantity)
+    # the rate (e.g. 40 m of cable per data point) is not on the plan: it is a named assumption
+    assert item.origin == "measured + assumed" and assumption in item.assumptions
+
+
+def test_a_changed_assumption_changes_the_quantity(library):
+    items, _ = build_line_items(
+        [_layer("RED", "data_point", 10)], library, {"utp_per_data_point": 25}
+    )
+    assert _item(items, "UTP cable").quantity == pytest.approx(250)  # 10 x 25 m
+
+
+def test_library_defaults_are_listed_where_they_are_used(library):
+    beams = _layer("VIGAS", "beam", 10, 100.0, "linear_regular")
+    items, _ = build_line_items([beams], library)
+    steel = _item(items, "Grade beam reinforcing steel")
+    # 4 bars #5 and #3 stirrups every 0.20 m are library defaults, not plan data
+    assert {"n_long=4", "bar_long=5", "bar_stirrup=3", "stirrup_spacing=0.2"} <= set(
+        steel.assumptions
+    )
+    concrete = _item(items, "Grade beam concrete")  # L x b x h: no reinforcement default in it
+    assert not any(a.startswith(("n_long", "bar_", "stirrup")) for a in concrete.assumptions)
+
+
+def test_unclassified_layers_are_one_warning_longest_first():
+    layers = [
+        _layer("A-SHORT", None, 2, length=5.0, behaviour="linear"),
+        _layer("B-LONG", None, 2, length=500.0, behaviour="linear"),
+        _layer("C-MID", None, 2, length=50.0, behaviour="linear"),
+    ]
+    _, warnings = build_line_items(layers, {})
+    (warning,) = [w for w in warnings if w.startswith("Unclassified")]  # one grouped warning
+    assert warning.index("B-LONG") < warning.index("C-MID") < warning.index("A-SHORT")
+    assert "3 layer" in warning
+
+
+def test_elements_with_pending_values_are_not_computed(library):
+    from cubica.services.quantities import compute_project
+
+    package = {
+        "measurement_criteria": {},
+        "elements": [
+            {"mark": "Z-1", "assembly": "STR-FTG-ISO", "parameters": {}, "pending": ["L"]},
+        ],
+    }
+    with pytest.raises(ValueError, match="Z-1"):  # never computed with missing parameters
+        compute_project(package, library)
+
+
+def test_pedestals_counted_twice_are_flagged(library):
+    footings = LayerClassification(
+        "ZAPATAS", "area", "m2", 4, 24.0, 9.0, 4, 1.0, "footing", None, 4, ()
+    )
+    pedestals = _layer("PEDESTALES", "pedestal", 4)
+    items, warnings = build_line_items([footings, pedestals], library)
+    # footing assembly: 4 x 0.45 x 0.45 x 0.85 = 0.69 m3; pedestal layer: the same 0.69 m3 again
+    assert sum(i.quantity for i in items if i.description == "Pedestal concrete") == (
+        pytest.approx(2 * 0.69, abs=0.01)
+    )
+    assert any(w.startswith("PEDESTALES: pedestal concrete is also computed") for w in warnings)
+
+
+def test_discarded_outliers_leave_the_take_off(make_plan):
+    """Answering 'discard' to an atypical-length decision removes those lines, with a note."""
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+    from cubica.services.diagnosis import analyze, discard_outliers
+
+    def draw(doc, msp):
+        for i in range(5):  # five 4 m beams and one 400 m leftover
+            msp.add_line((0, i * 2.0), (4, i * 2.0), dxfattribs={"layer": "VIGAS"})
+        msp.add_line((0, 40), (400, 40), dxfattribs={"layer": "VIGAS"})
+        msp.add_line((0, 50), (0, 50), dxfattribs={"layer": "VIGAS"})  # zero length: ignored
+
+    drawing = read_drawing(make_plan(draw))
+    (decision,) = [d for d in analyze(drawing).decisions if d.rule == "OUTLIER_ENTITY"]
+    kept, notes = discard_outliers(drawing, {decision.layer})
+    (beams,) = [x for x in classify(kept) if x.layer == "VIGAS"]
+    assert beams.length == pytest.approx(20.0)  # 5 x 4 m; the 400 m line is gone
+    assert notes == ["VIGAS: 1 line(s) discarded as drawing leftovers (your answer)"]
+    assert discard_outliers(drawing, set()) == (drawing, [])
+
+
+def test_footing_concrete_uses_the_real_area(make_plan, library):
+    def draw(doc, msp):
+        for i in range(4):
+            _square(msp, i * 5, 0, 1.5, "ZAPATAS")
+
+    items, _ = build_line_items([_footing_layer(make_plan(draw))], library)
+    concrete = _item(items, "Footing concrete")
+    assert concrete.quantity == pytest.approx(4 * 1.5 * 1.5 * 0.35)
+    assert concrete.assembly == "STR-FTG-ISO" and concrete.cost_code
+    assert "footing_depth" in concrete.assumptions
+
+
+def test_footings_drawn_as_blocks_are_quantified(make_plan, library):
+    def draw(doc, msp):
+        block = doc.blocks.new("ZAP-1")
+        block.add_lwpolyline([(0, 0), (1, 0), (1, 1), (0, 1)], close=True)
+        for i in range(3):  # inserted at scale 1.2: a 1.2 x 1.2 m footing
+            msp.add_blockref(
+                "ZAP-1", (i * 4, 0), dxfattribs={"layer": "ZAPATAS", "xscale": 1.2, "yscale": 1.2}
+            )
+
+    layer = _footing_layer(make_plan(draw))
+    assert layer.behaviour == "point"
+    assert layer.area == pytest.approx(3 * 1.44)  # three footings drawn as blocks
+    items, warnings = build_line_items([layer], library)
+    assert _item(items, "Footing concrete").quantity == pytest.approx(3 * 1.44 * 0.35, abs=0.01)
+    assert not any("nothing was computed" in w for w in warnings)
+
+
+def test_area_concept_without_outlines_warns(make_plan, library):
+    def draw(doc, msp):
+        for i in range(4):
+            msp.add_line((0, i), (8, i), dxfattribs={"layer": "LOSA"})
+
+    layers = classify(read_drawing(make_plan(draw)), {"LOSA": "slab"})
+    items, warnings = build_line_items(layers, library)
+    assert items == []
+    assert any("LOSA" in w and "nothing was computed" in w for w in warnings)
+
+
+def test_counts_need_blocks_not_loose_lines(make_plan, library):
+    def draw(doc, msp):
+        for i in range(12):
+            msp.add_line((0, i), (1.5, i), dxfattribs={"layer": "VENTANAS"})
+
+    layers = classify(read_drawing(make_plan(draw)), {"VENTANAS": "window"})
+    items, warnings = build_line_items(layers, library)
+    assert items == []
+    assert any("loose lines" in w for w in warnings)
+
+
+def test_concepts_without_rule_are_reported(library):
+    from cubica.domain.models import LayerClassification
+
+    layer = LayerClassification("MALLA", "area", "m2", 3, 30.0, 12.0, 3, 10.0, "mesh", None, 3, ())
+    items, warnings = build_line_items([layer], library)
+    assert items == []
+    assert any("no take-off rule" in w for w in warnings)
+
+
+def test_assembly_range_errors_are_warnings(make_plan, library):
+    def draw(doc, msp):  # 10 cm "footings" are below the assembly minimum (0.4 m)
+        for i in range(3):
+            _square(msp, i, 0, 0.1, "ZAPATAS")
+
+    items, warnings = build_line_items([_footing_layer(make_plan(draw))], library)
+    assert items == []
+    assert any("could not be computed" in w and "minimum" in w for w in warnings)
+
+
+def test_layer_with_a_single_outline_is_quantified(make_plan, library):
+    def draw(doc, msp):  # one 20 x 10 m slab, alone on its layer
+        msp.add_lwpolyline(
+            [(0, 0), (20, 0), (20, 10), (0, 10)], close=True, dxfattribs={"layer": "LOSA"}
+        )
+
+    layers = classify(read_drawing(make_plan(draw)), {})
+    slab = next(layer for layer in layers if layer.layer == "LOSA")  # a single outline is enough
+    assert (slab.concept, slab.pieces, slab.area) == ("slab", 1, pytest.approx(200.0))
+    items, _ = build_line_items(layers, library)
+    assert any(i.layer == "LOSA" and i.assembly == "STR-SLAB-SOG" for i in items)
+
+
+def test_every_unrecognised_layer_is_reported(make_plan, library):
+    def draw(doc, msp):  # a single 5 m line on a layer no signal recognises
+        msp.add_line((0, 0), (5, 0), dxfattribs={"layer": "XYZ"})
+        msp.add_line((0, 0), (30, 0), dxfattribs={"layer": "EJES"})
+
+    _, warnings = build_line_items(classify(read_drawing(make_plan(draw)), {}), library)
+    # reported even with very few entities
+    assert any(w.startswith("Unclassified layers") and "XYZ (" in w for w in warnings)
+
+
+def test_pedestal_drawn_inside_the_footing_is_not_another_footing(make_plan, library):
+    def draw(doc, msp):  # 4 footings 1.50 x 1.50 m, each with its 0.45 m pedestal inside
+        for i in range(4):
+            _square(msp, i * 5, 0, 1.5, "ZAPATAS")
+            _square(msp, i * 5 + 0.525, 0.525, 0.45, "ZAPATAS")
+
+    layer = _footing_layer(make_plan(draw))
+    assert layer.pieces == 4  # the pedestals inside the footings are not footings
+    assert layer.area == pytest.approx(4 * 1.5**2)  # 9.00 m2
+    assert layer.nested == 4
+    items, warnings = build_line_items([layer], library)
+    # 4 x 1.50 x 1.50 x 0.35 = 3.15 m3
+    assert _item(items, "Footing concrete").quantity == pytest.approx(3.15)
+    # 4 x 0.45 x 0.45 x 0.85 = 0.6885 m3
+    assert _item(items, "Pedestal concrete").quantity == pytest.approx(0.69)
+    assert any("ZAPATAS" in w and "inside other outlines" in w for w in warnings)

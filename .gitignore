@@ -1,57 +1,48 @@
-# --- Python -------------------------------------------------------------
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 .eggs/
 
-# --- Virtual environments -----------------------------------------------
+# Virtual environments
 .venv/
 venv/
 env/
 
-# --- Tooling caches -----------------------------------------------------
+# Tooling caches
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
 .coverage
 htmlcov/
 
-# --- PyInstaller build output -------------------------------------------
+# PyInstaller build output
 build/
 dist/
 
-# --- Drawings: never versioned (third-party or client content) ----------
+# Drawings are never versioned (third-party or client content)
 *.dwg
 *.dxf
-!tests/fixtures/synthetic/*.dxf
 _dxf/
-*.repaired
-*.reparado
 
-# --- Run outputs written by the CLI / GUI -------------------------------
+# Run outputs written by the CLI and the GUI
 *.xlsx
 !examples/**/*.xlsx
 measurement.json
 package.json
 inventory.json
 decisions.json
-medicion.json
-paquete.json
-inventario.json
-decisiones.json
 
-# --- Private local fixtures (real plans for manual regression) ----------
+# Private local fixtures (real plans for manual regression) and their golden files
 tests/fixtures/private/
+tests/regression/golden/*_samples.json
 
-# --- OS / editor --------------------------------------------------------
+# OS and editors
 Thumbs.db
 Desktop.ini
 .DS_Store
 .vscode/
 .idea/
 
-# --- Claude Code local settings (shared skills ARE versioned) -----------
+# Claude Code local settings (the shared skills are versioned)
 .claude/settings.local.json
-
-# golden files of the local sample plans (the plans themselves are never committed)
-tests/regression/golden/*_samples.json
