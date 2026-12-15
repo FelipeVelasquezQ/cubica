@@ -16,6 +16,22 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 
 - The quick take-off runs in `services/quick_takeoff.py`, shared by the GUI and the CLI.
 - Python 3.13 is supported.
+- The Plans view summarises what the package lets you quantify (measurable, deduced, not
+  determinable); the full report stays in the activity log.
+- Library parameters and formula symbols are shown with the names the library gives them, and
+  the command-line report says how many values each line assumed instead of listing codes.
+- Decisions without answer buttons say what to do about them.
+
+### Fixed
+
+- Counts read as plain English ("1 plan", "3 plans") instead of "plan(s)".
+- The quantity table opens at its first chapter heading.
+- Layer names are no longer cut in the layer tree and the quantity table; long plan names are
+  shortened in the middle instead of broken inside a word.
+- One leftover line far from the building no longer shrinks the plan preview to a dot.
+- The third step is named "Assumed values", so it fits the side rail.
+- Disabled buttons, the titles of the points to review and the 3D labels on light faces are
+  readable; the selected layer's 3D label always shows and labels never overlap.
 
 ## [0.2.0] - 2026-12-15
 

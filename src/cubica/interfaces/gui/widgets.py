@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 import tkinter as tk
 from collections.abc import Callable, Sequence
+from tkinter import font as tkfont
 from tkinter import ttk
 
 from cubica.interfaces.gui.theme import (
@@ -119,6 +120,17 @@ class StepButton(tk.Frame):
             fill, outline, text = INK, INK, "white"
         c.create_oval(1, 1, size - 1, size - 1, fill=fill, outline=outline)
         c.create_text(size / 2, size / 2, text=str(self.number), fill=text, font=CAPTION)
+
+
+def fit_column(
+    tree: ttk.Treeview, column: str, texts: Sequence[str], minimum: int, maximum: int
+) -> None:
+    """Widen ``column`` to its longest text, between ``minimum`` and ``maximum`` pixels, so
+    layer names are read whole. Measured in the table font (``SMALL``)."""
+    measure = tkfont.Font(root=tree, font=SMALL).measure
+    indent = 36 if column == "#0" else 16  # the tree column also holds the open/close sign
+    width = max([minimum, *(measure(text) + indent for text in texts)])
+    tree.column(column, width=min(width, maximum))
 
 
 def table(
@@ -268,6 +280,20 @@ class ChipRow(tk.Frame):
 def caption(parent: tk.Misc, text: str, background: str = PAPER) -> tk.Label:
     """An upper-case section caption."""
     return tk.Label(parent, text=text.upper(), bg=background, fg=DIM, font=CAPTION, anchor="w")
+
+
+def elide(text: str, width: int, font: tuple = LABEL, root: tk.Misc | None = None) -> str:
+    """``text`` shortened in the middle to fit ``width`` pixels, keeping its end (a file name
+    keeps its extension) instead of breaking it inside a word."""
+    measure = tkfont.Font(root=root, font=font).measure
+    if measure(text) <= width:
+        return text
+    for keep in range(len(text) - 1, 1, -1):
+        tail = (keep + 1) // 2
+        candidate = text[: keep - tail] + "…" + text[-tail:]
+        if measure(candidate) <= width:
+            return candidate
+    return "…"
 
 
 def strong(parent: tk.Misc, text: str = "", background: str = PAPER, **options) -> tk.Label:

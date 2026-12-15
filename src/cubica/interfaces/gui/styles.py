@@ -16,6 +16,7 @@ from cubica.interfaces.gui.theme import (
     CAPTION,
     DIM,
     DIM_DARK,
+    DISABLED_TEXT,
     GRID,
     INK,
     INK_2,
@@ -83,7 +84,7 @@ def _buttons(style: ttk.Style) -> None:
     style.map(
         "Action.TButton",
         background=[("disabled", GRID), ("active", "#F0AC3E")],
-        foreground=[("disabled", DIM)],
+        foreground=[("disabled", DISABLED_TEXT)],
     )
     # secondary action on light surfaces
     style.configure(
@@ -101,14 +102,18 @@ def _buttons(style: ttk.Style) -> None:
     style.map(
         "Light.TButton",
         background=[("disabled", PAPER), ("active", PAPER_2)],
-        foreground=[("disabled", DIM_DARK)],
+        foreground=[("disabled", DISABLED_TEXT)],
     )
     style.configure("TButton", font=BODY, padding=(12, 6))
     # the chosen option of a group (filters, decisions): solid ink
     style.configure(
         "Chosen.TButton", font=BODY, padding=(12, 6), background=INK, foreground="white", **flat
     )
-    style.map("Chosen.TButton", background=[("disabled", DIM), ("active", INK_2)])
+    style.map(
+        "Chosen.TButton",
+        background=[("disabled", GRID), ("active", INK_2)],
+        foreground=[("disabled", DISABLED_TEXT)],
+    )
     # secondary action on the ink header
     style.configure(
         "Ghost.TButton",

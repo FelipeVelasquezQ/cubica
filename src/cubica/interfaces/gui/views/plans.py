@@ -1,4 +1,5 @@
-"""Step 1: the plans that were opened, how they were read, and the activity log."""
+"""Step 1: the plans that were opened, how they were read, what the package lets you quantify
+and the activity log."""
 
 from __future__ import annotations
 
@@ -6,8 +7,19 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
+from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
-from cubica.interfaces.gui.theme import AMBER_DARK, CANVAS, DIM, GREEN_DARK, INK, PAPER, SMALL
+from cubica.interfaces.gui.theme import (
+    AMBER_DARK,
+    CANVAS,
+    DIM,
+    GREEN_DARK,
+    INK,
+    LABEL,
+    PAPER,
+    RED_DARK,
+    SMALL,
+)
 from cubica.interfaces.gui.views.base import View
 from cubica.interfaces.gui.widgets import caption, card, report_text, strong
 
@@ -30,20 +42,24 @@ class PlansView(View):
         ).pack(side="right", padx=(0, 8))
         self.cards = tk.Frame(self, bg=CANVAS)
         self.cards.pack(fill="x", padx=28, pady=(14, 0))
+        self.package = tk.Frame(self, bg=CANVAS)
+        self.package.pack(fill="x", padx=28)
         ttk.Label(self, text="ACTIVITY", style="Caption.TLabel").pack(
             anchor="w", padx=28, pady=(18, 6)
         )
         log = tk.Frame(self, bg=CANVAS)
         log.pack(fill="both", expand=True, padx=28, pady=(0, 20))
         self.text = report_text(log)
+        self.text.configure(height=8)
 
     def subtitle(self) -> str:
-        count = len(self.app.plans)
-        if not count:
+        plans = len(self.app.plans)
+        if not plans:
             return "Open one or more DWG or DXF plans to start"
-        return f"{count} plan(s) · {self.app.library_note()}"
+        return f"{count(plans, 'plan')} · {self.app.library_note()}"
 
     def refresh(self) -> None:
+        self._fill_package()
         for child in self.cards.winfo_children():
             child.destroy()
         if not self.app.plans:
@@ -76,6 +92,39 @@ class PlansView(View):
         for column in range(CARDS_PER_ROW):
             self.cards.columnconfigure(column, weight=1, uniform="plans")
 
+    def _fill_package(self) -> None:
+        """What the open plans let you quantify, in three columns; the full report is in the
+        activity log."""
+        for child in self.package.winfo_children():
+            child.destroy()
+        if self.app.inventory is None or not self.app.plans:
+            return
+        box = card(self.package, padding=14)
+        box.pack(fill="x", pady=(2, 0))
+        caption(box, f"The package · {self.app.inventory.discipline}").pack(anchor="w")
+        columns = tk.Frame(box, bg=PAPER)
+        columns.pack(fill="x", pady=(8, 0))
+        tones = {"ok": GREEN_DARK, "warn": AMBER_DARK, "bad": RED_DARK}
+        for n, column in enumerate(presenters.package_columns(self.app.inventory)):
+            frame = tk.Frame(columns, bg=PAPER)
+            frame.grid(row=0, column=n, sticky="nw", padx=(0 if n == 0 else 16, 0))
+            columns.columnconfigure(n, weight=1, uniform="package")
+            title = f"{column.title} · {len(column.entries)}"
+            tk.Label(frame, text=title, bg=PAPER, fg=tones[column.tone], font=LABEL).pack(
+                anchor="w"
+            )
+            text = ", ".join(column.entries) if column.entries else "None"
+            tk.Label(
+                frame,
+                text=text,
+                bg=PAPER,
+                fg=INK,
+                font=SMALL,
+                justify="left",
+                anchor="w",
+                wraplength=300,
+            ).pack(anchor="w", pady=(2, 0))
+
     def _plan_card(self, path: str) -> tk.Frame:
         box = card(self.cards, padding=14)
         state = self.app.states.get(path)
@@ -99,9 +148,9 @@ class PlansView(View):
         warnings = len(state.drawing.warnings)
         notes = []
         if open_decisions:
-            notes.append(f"{open_decisions} decision(s) to answer")
+            notes.append(f"{count(open_decisions, 'decision')} to answer")
         if warnings:
-            notes.append(f"{warnings} reading note(s)")
+            notes.append(count(warnings, "reading note"))
         if notes:
             caption(box, " · ".join(notes)).pack(anchor="w", pady=(6, 0))
         return box

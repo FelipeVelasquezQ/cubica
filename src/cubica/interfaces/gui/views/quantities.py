@@ -8,6 +8,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from cubica.domain.models import ConsolidatedLine, LineItem
+from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
@@ -15,6 +16,7 @@ from cubica.interfaces.gui.theme import (
     CANVAS,
     DATA,
     DIM,
+    GRID,
     INK,
     PAPER,
     PAPER_2,
@@ -22,7 +24,15 @@ from cubica.interfaces.gui.theme import (
     SMALL,
 )
 from cubica.interfaces.gui.views.base import View
-from cubica.interfaces.gui.widgets import KpiTile, ScrolledFrame, caption, card, strong, table
+from cubica.interfaces.gui.widgets import (
+    KpiTile,
+    ScrolledFrame,
+    caption,
+    card,
+    fit_column,
+    strong,
+    table,
+)
 from cubica.services.classification import CONFIDENT_SCORE
 
 REVIEW_SHOWN = 4
@@ -108,7 +118,8 @@ class QuantitiesView(View):
         if not self.lines:
             return "Not computed yet"
         plans = len({i.plan for i in self.items})
-        return f"{len(self.lines)} line items · {plans} plan(s) · {self.app.library_note()}"
+        lines = count(len(self.lines), "line item")
+        return f"{lines} · {count(plans, 'plan')} · {self.app.library_note()}"
 
     def show(self, lines: list[ConsolidatedLine], items: list[LineItem], warnings: list[str]):
         self.lines, self.items, self.warnings = lines, items, warnings
@@ -171,9 +182,11 @@ class QuantitiesView(View):
                     tags=("flag",) if flagged else (),
                 )
                 first = first or row
+        layers = [", ".join(line.layers) for line in self.lines]
+        fit_column(tree, "layer", layers, minimum=130, maximum=280)
         if first:
             tree.selection_set(first)
-            tree.see(first)
+            tree.yview_moveto(0)  # the chapter heading above the first line stays in view
         else:
             self._trace(None)
 
@@ -206,6 +219,7 @@ class QuantitiesView(View):
         ).pack(anchor="w", pady=(0, 10))
 
         sources = presenters.contributing_items(line, self.items)
+        symbols = presenters.symbol_names(self.app.library, {i.assembly for i in sources})
         measured = card(top, padding=12)
         measured.pack(fill="x")
         strong(measured, "Measured on the plan").pack(anchor="w")
@@ -232,17 +246,23 @@ class QuantitiesView(View):
             values = self.app.values()
             assumed = card(top, padding=12)
             assumed.pack(fill="x", pady=(10, 0))
-            strong(assumed, "Values not on the plan").pack(anchor="w")
+            strong(assumed, "Assumed values").pack(anchor="w")
             grid = tk.Frame(assumed, bg=PAPER)
             grid.pack(fill="x", pady=(4, 0))
             grid.columnconfigure(0, weight=1)
             for row, key in enumerate(line.assumptions):
-                name, value = presenters.assumption_entry(key, values)
-                tk.Label(grid, text=name, bg=PAPER, fg=INK, font=SMALL).grid(
-                    row=row, column=0, sticky="w"
-                )
+                name, value = presenters.assumption_entry(key, values, symbols)
+                tk.Label(
+                    grid,
+                    text=name,
+                    bg=PAPER,
+                    fg=INK,
+                    font=SMALL,
+                    wraplength=WRAP - 110,
+                    justify="left",
+                ).grid(row=row, column=0, sticky="w", pady=(0, 2))
                 tk.Label(grid, text=value, bg=PAPER, fg=INK, font=DATA).grid(
-                    row=row, column=1, sticky="e"
+                    row=row, column=1, sticky="ne", padx=(8, 0)
                 )
             ttk.Button(
                 assumed,
@@ -251,22 +271,37 @@ class QuantitiesView(View):
                 command=lambda: self.app.show_view("values"),
             ).pack(anchor="w", pady=(6, 0))
 
-        formulas = list(dict.fromkeys(i.formula for i in sources if i.formula))
+        formulas = list(dict.fromkeys(i.formula for i in sources if i.formula))[:3]
         if formulas:
+            box = tk.Frame(
+                top, bg=PAPER_2, padx=10, pady=8, highlightthickness=1, highlightbackground=GRID
+            )
+            box.pack(fill="x", pady=(10, 0))
             tk.Label(
-                top,
-                text="\n".join(formulas[:3]),
+                box,
+                text="\n".join(formulas),
                 bg=PAPER_2,
                 fg=INK,
                 font=("Consolas", 10),
-                wraplength=WRAP,
+                wraplength=WRAP - 20,
                 justify="left",
                 anchor="w",
-                padx=10,
-                pady=8,
-                highlightthickness=1,
-                highlightbackground="#E4E8EF",
-            ).pack(fill="x", pady=(10, 0))
+            ).pack(anchor="w")
+            legend = tk.Frame(box, bg=PAPER_2)
+            legend.pack(fill="x", pady=(6, 0))
+            for row, (symbol, name) in enumerate(presenters.formula_legend(formulas, symbols)):
+                tk.Label(legend, text=symbol, bg=PAPER_2, fg=DIM, font=("Consolas", 9)).grid(
+                    row=row, column=0, sticky="nw"
+                )
+                tk.Label(
+                    legend,
+                    text=name,
+                    bg=PAPER_2,
+                    fg=DIM,
+                    font=SMALL,
+                    wraplength=WRAP - 150,
+                    justify="left",
+                ).grid(row=row, column=1, sticky="w", padx=(8, 0))
 
     def _fill_review(self) -> None:
         box = self.review_box
@@ -289,6 +324,8 @@ class QuantitiesView(View):
                     bg=background,
                     fg=AMBER_DARK,
                     font=("Segoe UI Semibold", 10),
+                    wraplength=WRAP - 20,
+                    justify="left",
                 ).pack(anchor="w")
             tk.Label(
                 point,

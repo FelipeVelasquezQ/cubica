@@ -29,7 +29,7 @@ def analyse_plan(
     }
     measured, notes = diagnosis.discard_outliers(drawing, discard)
     notes += [
-        f"{layer}: the atypical line(s) are kept and measured as drawn (your answer)"
+        f"{layer}: the atypical lines are kept and measured as drawn (your answer)"
         for (rule, layer), option in answers.items()
         if (rule, option) == (OUTLIER, "keep")
     ]

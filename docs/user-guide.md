@@ -16,8 +16,10 @@ without Tk, and tested without a screen.
 - Opening plans analyses them at once, in the background.
 - One card per plan: units **declared** (green) or **inferred from the drawing** (amber), layers
   recognised, decisions to answer, reading notes.
-- The activity log keeps the inventory report (what the package lets you quantify) and any error,
-  with both scroll bars, so long report lines can be read in full.
+- The package summary: what the plans let you measure, what can be deduced from what is drawn,
+  and what this package cannot determine.
+- The activity log keeps the full inventory report and any error, with both scroll bars, so long
+  report lines can be read in full.
 
 ## 2 · What is on the plan
 
@@ -30,16 +32,15 @@ without Tk, and tested without a screen.
   list over its cell. Answers are saved to the layer memory and the plans are analysed again.
 - **Decisions before measuring**: an atypical line (here a 400 m leftover among 4.8 m beams) is
   answered with **Discard** or **Keep**. Discard removes it from the measured drawing and from the
-  3D model, and leaves a note in the points to review; nothing is dropped silently. Decisions the
-  application cannot apply yet say so and are checked on the plan.
+  3D model, and leaves a note in the points to review; nothing is dropped silently. The other
+  decisions say what to check on the plan; the take-off measures the plan as drawn.
 - The preview draws the plan as measured, each concept in its colour; the selected layer in ink.
 
 ## 3 · Assumed values
 
 ![Values](img/app-3-values.png)
 
-- Replaces the two dialogs (missing values and assumptions). **Compute** opens this view when
-  the take-off needs values the user has not confirmed yet.
+- **Compute** opens this view when the take-off needs values the user has not confirmed yet.
 - Only the values this take-off uses are listed, grouped by discipline, with the usual value, its
   source and how many line items each one feeds; the others are folded away.
 - Validation is on the field: the wrong value is marked, the rule is written under it and in a
@@ -53,8 +54,8 @@ without Tk, and tested without a screen.
 - Lines grouped by the chapter of their library assembly, with filters (all, assumed, measured)
   and a search over code, description and layer. The origin of every line reads *Measured* or
   *Assumed · n*.
-- The selected line is traced: layers measured with their evidence, the values not on the plan
-  (with a link back to step 3) and the formula.
+- The selected line is traced: layers measured with their evidence, the assumed values (with a
+  link back to step 3) and the formula, with the name of every symbol it uses.
 - A pedestal line that may also be counted with its footing is flagged on the line itself.
 - Points to review: what changes every quantity first (an inferred scale, an open decision),
   then the take-off notes, then what the user's own answers changed.
