@@ -34,9 +34,7 @@ from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level
 MEASURED = "measured"
 MEASURED_AND_ASSUMED = "measured + assumed"
 
-# --------------------------------------------------------------------------
 # Route 1: concepts computed with an assembly of the library
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -163,9 +161,7 @@ GROSS_MEASUREMENT = frozenset({"wall"})
 # the length is doubled. The diagnosis detects outlines; the user decides.
 DRAWN_BY_FACES = frozenset({"beam", "wall"})
 
-# --------------------------------------------------------------------------
 # Route 2: direct rules
-# --------------------------------------------------------------------------
 
 # concept -> [(description, unit, formula over count, length, area, weight and assumptions)].
 # Every number that is not on the plan is a named assumption of tables.ASSUMPTIONS, never a

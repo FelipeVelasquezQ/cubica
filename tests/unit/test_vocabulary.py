@@ -17,7 +17,7 @@ def _concepts(name: str) -> set[str]:
 @pytest.mark.parametrize(
     ("name", "concept"),
     [
-        ("ZAPATAS", "footing"),  # plural layer names were not recognised
+        ("ZAPATAS", "footing"),  # plural layer name
         ("MUROS", "wall"),
         ("PUERTAS", "door"),
         ("LOSAS", "slab"),

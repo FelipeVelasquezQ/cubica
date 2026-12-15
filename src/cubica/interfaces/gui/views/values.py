@@ -71,7 +71,6 @@ class ValuesView(View):
         self.unused = tk.Frame(body, bg=CANVAS)
         self.unused.pack(fill="x")
 
-    # ------------------------------------------------------------------
     def subtitle(self) -> str:
         used = len(self.app.used_values())
         return f"{used} used by this take-off · {len(ASSUMPTIONS) - used} others available"
@@ -123,7 +122,6 @@ class ValuesView(View):
         self.btn_save.config(state=state)
         self.btn_usual.config(state=state)
 
-    # ------------------------------------------------------------------
     def _group(self, parent: tk.Frame, title: str, keys: list[str], counts) -> None:
         tk.Label(parent, text=title, bg=CANVAS, fg=DIM, font=("Segoe UI Semibold", 11)).pack(
             anchor="w", pady=(14, 6)
@@ -180,7 +178,6 @@ class ValuesView(View):
         self.banner.config(text=text, bg=background, fg=colour)
         self.banner.pack(fill="x", pady=(0, 8), before=self.groups)
 
-    # ------------------------------------------------------------------
     def read(self) -> dict[str, float] | None:
         """Every value typed, or None after marking each wrong field (nothing is kept)."""
         values: dict[str, float] = {}

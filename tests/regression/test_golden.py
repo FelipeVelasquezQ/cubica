@@ -19,9 +19,7 @@ from cubica.infrastructure.library_repository import load_library
 from cubica.services import classification, diagnosis, inventory
 from cubica.services.quantities import compute_project, takeoff_from_line_items
 
-# --------------------------------------------------------------------------
 # Parametric engine (library + example project)
-# --------------------------------------------------------------------------
 
 
 def test_engine_example_project(library, example_project, golden):
@@ -59,9 +57,7 @@ def _excel_round(value: float) -> float:
     return float(Decimal(str(value)).quantize(Decimal("0.01"), ROUND_HALF_UP))
 
 
-# --------------------------------------------------------------------------
 # Quick take-off pipeline (GUI) on the synthetic plan
-# --------------------------------------------------------------------------
 
 
 def _quick_takeoff(path, learned=None, assumptions=None):
@@ -126,9 +122,7 @@ def test_inventory_synthetic(synthetic_plan, golden):
     )
 
 
-# --------------------------------------------------------------------------
 # Sample plans (opt-in: CUBICA_SAMPLES_DIR)
-# --------------------------------------------------------------------------
 
 
 @pytest.mark.samples

@@ -104,7 +104,6 @@ class QuantitiesView(View):
         )
         self.filter("all")
 
-    # ------------------------------------------------------------------
     def subtitle(self) -> str:
         if not self.lines:
             return "Not computed yet"
@@ -138,7 +137,6 @@ class QuantitiesView(View):
             button.config(style="Chosen.TButton" if key == origin else "Light.TButton")
         self._fill_table()
 
-    # ------------------------------------------------------------------
     def _fill_table(self) -> None:
         tree = self.table
         tree.delete(*tree.get_children())
@@ -184,7 +182,6 @@ class QuantitiesView(View):
         if selected and selected[0].startswith("line:"):
             self._trace(self.lines[int(selected[0].split(":")[1])])
 
-    # ------------------------------------------------------------------
     def _trace(self, line: ConsolidatedLine | None) -> None:
         """The selected line: where its quantity comes from."""
         top = self.trace_box

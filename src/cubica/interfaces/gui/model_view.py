@@ -112,9 +112,7 @@ class ModelWindow(tk.Toplevel):
         self._build()
         self.show_plan(0)
 
-    # ------------------------------------------------------------------
     # Layout
-    # ------------------------------------------------------------------
     def _build(self) -> None:
         self._build_toolbar()
         tiles = tk.Frame(self, bg=CANVAS)
@@ -238,9 +236,7 @@ class ModelWindow(tk.Toplevel):
         self.seen = card(panel, padding=14)
         self.seen.pack(fill="x", padx=(0, 14), pady=(12, 0))
 
-    # ------------------------------------------------------------------
     # Drawing
-    # ------------------------------------------------------------------
     def show_plan(self, index: int) -> None:
         self.index = index
         self.plan = self.plans[index]
@@ -366,9 +362,7 @@ class ModelWindow(tk.Toplevel):
             text=f"{len(self.plan.model.solids)} solids{turn} · drag to move, wheel to zoom",
         )
 
-    # ------------------------------------------------------------------
     # Zoom and pan act on the drawn items only: the model is not projected again.
-    # ------------------------------------------------------------------
     def fit(self) -> None:
         width, height = self.canvas.winfo_width(), self.canvas.winfo_height()
         if width < 50 or height < 50:  # not laid out yet: fitted again on <Configure>
@@ -435,9 +429,7 @@ class ModelWindow(tk.Toplevel):
                 return self.plan.model.solids[self._faces[self._items[item]].solid].layer
         return None
 
-    # ------------------------------------------------------------------
     # Panel
-    # ------------------------------------------------------------------
     def select_layer(self, layer: str | None) -> None:
         self.selected = layer
         self.recolour()
@@ -615,9 +607,7 @@ class ModelWindow(tk.Toplevel):
             else:
                 tile.grid_remove()
 
-    # ------------------------------------------------------------------
     # What if: other values, computed again
-    # ------------------------------------------------------------------
     def _fill_what_if(self) -> None:
         for child in self.what_if.winfo_children():
             child.destroy()

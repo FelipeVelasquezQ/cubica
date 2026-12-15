@@ -32,5 +32,6 @@ service detects them yet:
 
 ## Product
 
-- Answer diagnosis decisions in the GUI (today they are answered in the JSON file for the CLI).
+- Apply every diagnosis decision from the GUI. Atypical lines can be discarded or kept; the other
+  decisions are listed for review but not applied.
 - Export the review list (warnings) with links back to the layer that produced each one.

@@ -23,8 +23,7 @@ from cubica.infrastructure.dxf.geometry import (
     strip_rings,
 )
 
-# shortcut: the canvas slows down past a few thousand solids; the rest are left out with a note.
-# Draw by level or by zone if real plans need more.
+# The canvas slows down past a few thousand solids; the rest are left out with a note.
 MAX_SOLIDS = 6000
 
 

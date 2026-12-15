@@ -237,8 +237,7 @@ def nested_outlines(boxes: list[BBox]) -> set[int]:
     outer: list[BBox] = []
     nested: set[int] = set()
     # largest first: an outline can only lie inside a larger (or equal) one.
-    # shortcut: compares each outline with every outer one, O(n^2) per layer; about 0.5 s for
-    # 3000 separate outlines on one layer. Use a spatial index if layers grow far beyond that.
+    # Pairwise check, O(n^2) per layer: about 0.5 s for 3000 outlines on one layer.
     order = sorted(
         range(len(boxes)), key=lambda i: -(boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])
     )
@@ -250,9 +249,7 @@ def nested_outlines(boxes: list[BBox]) -> set[int]:
     return nested
 
 
-# --------------------------------------------------------------------------
 # Footprints of the quantity model (a picture of the take-off, never a measurement)
-# --------------------------------------------------------------------------
 
 # Long strips are cut into pieces of this length so that the drawing order stays right where a
 # long wall passes a small element (the model is drawn back to front, piece by piece).

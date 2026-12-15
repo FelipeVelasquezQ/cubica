@@ -31,9 +31,7 @@ OTHER_DISCIPLINE = "Other"
 ANSWERABLE_RULES = {"OUTLIER_ENTITY"}
 
 
-# --------------------------------------------------------------------------
 # Values that are not on the plan
-# --------------------------------------------------------------------------
 
 
 def assumption_label(key: str) -> str:
@@ -92,9 +90,7 @@ def discipline_name(key: str | None) -> str:
     return DISCIPLINES[key]["name"] if key in DISCIPLINES else OTHER_DISCIPLINE
 
 
-# --------------------------------------------------------------------------
 # Plans and layers
-# --------------------------------------------------------------------------
 
 
 def units_text(drawing: Drawing) -> str:
@@ -158,9 +154,7 @@ def option_label(option: str, suggested: str | None) -> str:
     return f"{text} · suggested" if option == suggested else text
 
 
-# --------------------------------------------------------------------------
 # Quantities
-# --------------------------------------------------------------------------
 
 
 def origin_label(line: ConsolidatedLine) -> str:
@@ -257,9 +251,7 @@ def value_rule(unit: str) -> str:
     return "zero or more" if unit == "-" else "greater than zero"
 
 
-# --------------------------------------------------------------------------
 # 3D model
-# --------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)

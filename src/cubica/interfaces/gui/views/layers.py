@@ -107,7 +107,6 @@ class LayersView(View):
             justify="left",
         ).pack(side="left", fill="x")
 
-    # ------------------------------------------------------------------
     def subtitle(self) -> str:
         layers = self._all_layers()
         weak = sum(not presenters.is_confident(x, CONFIDENT_SCORE) for x in layers if x.concept)
@@ -141,7 +140,6 @@ class LayersView(View):
         if not busy:
             self._update_save()
 
-    # ------------------------------------------------------------------
     def _fill_table(self) -> None:
         self.editor.place_forget()
         tree = self.table
@@ -246,7 +244,6 @@ class LayersView(View):
             self.app.save_layer_answers(dict(self.answers))
             self.answers = {}
 
-    # ------------------------------------------------------------------
     def _fill_decisions(self) -> None:
         for child in self.decisions.winfo_children():
             child.destroy()
@@ -307,7 +304,6 @@ class LayersView(View):
                 button.config(state="disabled")
             self._decision_buttons.append(button)
 
-    # ------------------------------------------------------------------
     def _draw_preview(self, state: PlanAnalysis | None = None, selected: str | None = None) -> None:
         """The plan as measured, each recognised concept in its colour; the selected layer in
         ink, the rest faded."""

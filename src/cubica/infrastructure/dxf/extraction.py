@@ -31,9 +31,8 @@ UNMEASURED_GEOMETRY = (
 )
 _SIZE_DECIMALS = 3
 _EXTENT_TRIM = 2  # percent of points ignored at each end when measuring the content
-# shortcut: a block larger than this (metres) is a pasted plan, not a symbol, and is measured by
-# its contents; footings (up to 4 m), doors and fixtures stay countable. Make it a setting if
-# real plans need another limit.
+# A block larger than this (metres) is a pasted plan, not a symbol, and is measured by its
+# contents. Footings (up to 4 m), doors and fixtures stay countable.
 EXPAND_MIN_SIDE_M = 6.0
 _MAX_BLOCK_DEPTH = 8  # nested blocks deeper than this are left as inserts (guards bad files)
 

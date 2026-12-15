@@ -74,9 +74,7 @@ def library():
     return load_library(ROOT / "data" / "library.json")
 
 
-# --------------------------------------------------------------------------
 # Sample plans: real third-party DWG files, never versioned (opt-in)
-# --------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="session")
