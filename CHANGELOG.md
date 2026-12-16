@@ -13,6 +13,11 @@ Notable changes to CUBICA. Versions follow [Semantic Versioning](https://semver.
 - `cubica demo`: writes two demonstration plans and takes them off, to try CUBICA without
   drawings of your own.
 - Continuous integration on Windows and Linux with Python 3.12 and 3.13.
+- Releases carry the Windows executable, built by the continuous integration.
+- MIT license, author and project links in the package metadata, and the license next to the
+  executable.
+- README section on how the project was built: an AI coding agent under the author's direction,
+  with every pull request reviewed by the author before merging.
 
 ### Changed
 

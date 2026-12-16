@@ -30,6 +30,7 @@ if not exist dist\learned_layers.json copy data\learned_layers.json dist\ >nul
 if not exist dist\templates mkdir dist\templates
 copy /Y examples\templates\*.json dist\templates\ >nul
 copy /Y examples\example_project.json dist\templates\ >nul
+copy /Y LICENSE dist\LICENSE.txt >nul
 
 echo.
 echo  Done. dist\ contains:
@@ -37,4 +38,5 @@ echo      Cubica.exe            the application (double click)
 echo      library.json          assemblies (editable, no rebuild needed)
 echo      learned_layers.json   layer memory
 echo      templates\            example project, mapping and link files
+echo      LICENSE.txt           MIT license
 endlocal
