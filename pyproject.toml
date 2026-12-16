@@ -33,7 +33,6 @@ dependencies = [
 [project.urls]
 Homepage = "https://github.com/FelipeVelasquezQ/cubica"
 Issues = "https://github.com/FelipeVelasquezQ/cubica/issues"
-Changelog = "https://github.com/FelipeVelasquezQ/cubica/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
