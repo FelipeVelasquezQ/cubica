@@ -11,7 +11,7 @@ import pytest
 from cubica.domain.models import Shape
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.extraction import clean_text, read_drawing
-from cubica.infrastructure.dxf.reader import open_document, repair_dxf
+from cubica.infrastructure.dxf.reader import UnreadableDrawingError, open_document, repair_dxf
 
 
 def _doc_with(*add):
@@ -125,6 +125,20 @@ def test_missing_file_raises(tmp_path):
 
 
 # Drawn paths and block boxes, used by the quantity model
+def test_truncated_dxf_is_recovered_instead_of_crashing(tmp_path):
+    plan = tmp_path / "plan.dxf"
+    plan.write_bytes(b"0\nSECTION\n2\n")  # cut off: ezdxf.readfile raises StopIteration
+    doc, _warnings = open_document(plan)
+    assert len(doc.modelspace()) == 0
+
+
+def test_unreadable_dxf_raises_a_dxf_error_naming_the_file(tmp_path):
+    plan = tmp_path / "plan.dxf"
+    plan.write_bytes(b"AutoCAD Binary DXF\r\n\x1a\x00" + b"\xff" * 50)
+    with pytest.raises(UnreadableDrawingError, match=r"plan\.dxf could not be read"):
+        open_document(plan)
+
+
 def test_bulge_path_follows_the_arc():
     # (30,10) -> (40,10) with bulge 1: half circle of radius 5 about (35,10), turning
     # counter-clockwise, so it passes below the chord through (35,5)
