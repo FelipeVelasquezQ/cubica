@@ -23,7 +23,7 @@ def layer_measure(layer: LayerClassification) -> str:
         return f"{layer.area:,.2f}"
     if layer.unit == "m":
         return f"{layer.length:,.1f}"
-    return str(layer.entities)
+    return str(layer.count)
 
 
 def classification_report(
