@@ -30,7 +30,7 @@ from cubica.domain.engine import Assembly
 from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
 from cubica.domain.tables import ASSUMPTIONS, PROFILE_WEIGHTS
-from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level
+from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level, suspended_slab_mark
 from cubica.domain.wording import count
 
 MEASURED = "measured"
@@ -141,9 +141,8 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
     if layer.concept == "purlin" and profile_weight(layer.layer) is None:
         return DEFAULT_PURLIN_MAPPING, []
     if layer.concept == "slab":
-        texts = [layer.layer, *(e.text for e in layer.evidence)]
-        if beam_level(texts) == "suspended":
-            mark = next(t for t in texts if SUSPENDED_BEAM.search(t))
+        mark = suspended_slab_mark([layer.layer, *(e.text for e in layer.evidence)])
+        if mark:
             # the library has no suspended slab: the slab on grade is computed and flagged
             return mapping, [
                 f"{layer.layer}: quantified as a slab on grade, but '{mark}' says it is a "

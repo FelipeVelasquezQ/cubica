@@ -140,8 +140,16 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
     return layers
 
 
+def names_agree(text: str, layer: str, kind: str) -> bool:
+    """Whether a label and a layer name point to the same concept."""
+    return bool(set(matching_concepts(text, kind)) & set(matching_concepts(layer, kind)))
+
+
 def label_owners(
-    texts: list[tuple[str, float, float]], boxes: dict[str, list[BBox]], margins: dict[str, float]
+    texts: list[tuple[str, float, float]],
+    boxes: dict[str, list[BBox]],
+    margins: dict[str, float],
+    kinds: dict[str, str],
 ) -> list[set[str]]:
     """Layers each text labels: the ones whose nearest entity is the closest to the text.
 
@@ -149,13 +157,14 @@ def label_owners(
     label inside the footing does not also name the pedestal 0.6 m away or the wall drawn across
     the footing. Layers whose nearest entity lies within ``LABEL_OWNER_TOLERANCE_M`` of the
     closest one share the label. A large outline that contains the text (a slab, a room) also
-    keeps it, unless the text sits on or next to a smaller element (``LABEL_ON_ELEMENT_M``).
+    keeps it, unless the text sits on or next to a smaller element (``LABEL_ON_ELEMENT_M``) and
+    the outline's layer name does not say what the label says.
     """
     index = BoxIndex(
         [(name, box) for name, items in boxes.items() for box in items], LABEL_MARGIN_MAX_M
     )
     owners = []
-    for _text, tx, ty in texts:
+    for text, tx, ty in texts:
         closest: dict[str, float] = {}
         holders: set[str] = set()
         for name, box, distance in index.near((tx, ty), LABEL_MARGIN_MAX_M):
@@ -167,7 +176,7 @@ def label_owners(
                 closest[name] = min(distance, closest.get(name, distance))
         best = min(closest.values(), default=0.0)
         if closest and best <= LABEL_ON_ELEMENT_M:
-            holders = set()
+            holders = {name for name in holders if names_agree(text, name, kinds[name])}
         owners.append(
             holders | {n for n, d in closest.items() if d <= best + LABEL_OWNER_TOLERANCE_M}
         )
@@ -185,12 +194,7 @@ def prefer_named_owners(
     result = []
     for (text, _x, _y), layers in zip(texts, owners, strict=True):
         if len(layers) > 1:
-            agree = {
-                name
-                for name in layers
-                if set(matching_concepts(text, kinds[name]))
-                & set(matching_concepts(name, kinds[name]))
-            }
+            agree = {name for name in layers if names_agree(text, name, kinds[name])}
             layers = agree or layers
         result.append(layers)
     return result
@@ -224,10 +228,11 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
         for name, (stats, _kind) in candidates.items()
     }
     texts = [(t.text, t.position[0], t.position[1]) for t in drawing.texts if t.position]
+    kinds = {n: kind for n, (_stats, kind) in candidates.items()}
     owners = label_owners(
-        texts, {n: stats["boxes"] for n, (stats, _kind) in candidates.items()}, margins
+        texts, {n: stats["boxes"] for n, (stats, _kind) in candidates.items()}, margins, kinds
     )
-    owners = prefer_named_owners(texts, owners, {n: kind for n, (_s, kind) in candidates.items()})
+    owners = prefer_named_owners(texts, owners, kinds)
 
     result: list[LayerClassification] = []
     for name, (stats, kind) in candidates.items():
