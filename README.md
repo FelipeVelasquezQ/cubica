@@ -40,7 +40,7 @@ assumptions**, so a take-off can be defended in a bid review instead of trusted 
 - 📐 **Measures in real units**: the declared unit is checked against the drawing size, then every coordinate is converted to metres.
 - 🧮 **Parametric assemblies**: one footing yields excavation, concrete, rebar, backfill and haul-off, from formulas run without `eval`.
 - 📋 **Contract criteria, not drawing guesses**: overbreak, opening deductions and waste change how quantities are paid.
-- 🧭 **Nothing dropped silently**: every line is *measured* or *assumed*, and whatever cannot be measured becomes a visible warning.
+- 🚨 **Nothing dropped silently**: every line is *measured* or *assumed*, and whatever cannot be measured becomes a visible warning.
 - 🧊 **3D check**: draws the take-off in 3D; change a wall height and every quantity is computed again.
 
 <details>
@@ -52,6 +52,8 @@ assumptions**, so a take-off can be defended in a bid review instead of trusted 
   metres). Polyline arcs are measured as arcs, and a large block (a floor plan pasted as one
   block, even inside another block) is measured by its contents.
 - Assemblies live in `data/library.json`, editable without touching the code.
+- Geometry CUBICA does not measure yet (splines, hatches, ellipses) is listed as a warning, on
+  screen and in the workbook's *Review* sheet, never skipped in silence.
 - The workbook adds each quantity from its detail lines (`SUMPRODUCT`), so a correction in the
   detail reaches the total, and every detail line names the assumptions it used.
 - Pre-bid analysis: what a plan package lets you quantify, what can only be deduced, and which
