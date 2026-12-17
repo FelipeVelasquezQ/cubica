@@ -359,6 +359,7 @@ def test_a_suspended_slab_is_flagged(library):
     )
     _items, warnings = build_line_items([slab], library)
     assert any("suspended slab" in w and "ENTREPISO" in w for w in warnings)
-    on_grade = replace(slab, layer="LOSA DE CONTRAPISO")
-    _items, warnings = build_line_items([on_grade], library)
-    assert not any("suspended slab" in w for w in warnings)
+    for name in ("LOSA DE CONTRAPISO", "LOSA N+0.15", "PLACA NIVEL 1", "CONTRAPISO AREA 2"):
+        # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
+        _items, warnings = build_line_items([replace(slab, layer=name)], library)
+        assert not any("suspended slab" in w for w in warnings), name
