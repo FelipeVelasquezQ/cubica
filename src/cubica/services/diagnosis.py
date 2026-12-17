@@ -131,8 +131,9 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 )
             )
 
+    sizes = drawing.block_sizes  # one pass over the drawing, not one per block name
     for name, inserts in blocks.most_common():
-        size = drawing.block_sizes.get(name)
+        size = sizes.get(name)
         if not size or inserts < 3:
             continue
         names = {name, *block_layers[name]}
