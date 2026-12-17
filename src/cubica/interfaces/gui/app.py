@@ -306,9 +306,6 @@ class CubicaApp(tk.Tk):
         self.text.insert("end", text, tag or ())
         self.text.see("end")
 
-    def _clear_log(self) -> None:
-        self.text.delete("1.0", "end")
-
     def _set_status(self, text: str) -> None:
         self.status.config(text=text)
 
