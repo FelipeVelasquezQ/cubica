@@ -120,3 +120,10 @@ def test_demo_writes_plans_and_workbook(tmp_path, capsys):
     assert "7 points to review" in capsys.readouterr().out
     names = {p.name for p in tmp_path.iterdir()}
     assert {"Warehouse_ground_floor.dxf", "Warehouse_roof.dxf", "Quantities.xlsx"} <= names
+
+
+def test_takeoff_reports_an_unreadable_plan(tmp_path, capsys):
+    plan = tmp_path / "plan.dxf"
+    plan.write_bytes(b"AutoCAD Binary DXF\r\n\x1a\x00" + b"\xff" * 50)
+    assert main(["takeoff", str(plan), "-o", str(tmp_path / "out.xlsx")]) == 1
+    assert "plan.dxf could not be read as DXF" in capsys.readouterr().out
