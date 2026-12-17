@@ -81,7 +81,9 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
 
     A closed outline drawn inside another outline of the same layer (a pedestal inside its
     footing, an opening inside a slab, an outline drawn twice) is not another piece: it is left
-    out of ``pieces`` and ``area`` and counted in ``nested``.
+    out of ``pieces`` and ``area`` and counted in ``nested``. ``count`` is what a count rule
+    counts: blocks and the closed outlines that are not nested (loose lines, such as leaders,
+    are not elements).
     """
     layers: dict[str, dict] = collections.defaultdict(
         lambda: {
@@ -131,6 +133,7 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             stats["nested"] += 1
             stats["pieces"] -= 1
             stats["area"] -= outlines[i].area
+        stats["count"] = stats["inserts"] + stats["closed"] - stats["nested"]
     return layers
 
 
@@ -260,6 +263,7 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
                 confidence=confidence,
                 evidence=tuple(evidence[:4]),
                 nested=stats["nested"],
+                count=stats["count"],
             )
         )
     return result
