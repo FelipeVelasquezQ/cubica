@@ -5,14 +5,14 @@ from __future__ import annotations
 import pytest
 
 from cubica.domain.models import LayerClassification
-from cubica.domain.takeoff import build_line_items
+from cubica.domain.takeoff import build_line_items, profile_weight, required_assumptions
 from cubica.infrastructure.dxf.extraction import read_drawing
 from cubica.services.classification import classify
 
 
 def _layer(name, concept, count=0, length=0.0, behaviour="point"):
     return LayerClassification(
-        name, behaviour, "ea", count, length, 0.0, count, 1.0, concept, None, 3, ()
+        name, behaviour, "ea", count, length, 0.0, count, 1.0, concept, None, 3, (), count=count
     )
 
 
@@ -261,3 +261,83 @@ def test_pedestal_drawn_inside_the_footing_is_not_another_footing(make_plan, lib
     # 4 x 0.45 x 0.45 x 0.85 = 0.6885 m3
     assert _item(items, "Pedestal concrete").quantity == pytest.approx(0.69)
     assert any("ZAPATAS" in w and "inside other outlines" in w for w in warnings)
+
+
+def test_windows_drawn_as_frame_and_glass_count_once(make_plan, library):
+    def draw(doc, msp):  # 5 windows: a frame outline with the glass outline inside it
+        for i in range(5):
+            x = i * 5
+            msp.add_lwpolyline(
+                [(x, 0), (x + 1.2, 0), (x + 1.2, 0.15), (x, 0.15)],
+                close=True,
+                dxfattribs={"layer": "VENTANAS"},
+            )
+            msp.add_lwpolyline(
+                [(x + 0.05, 0.05), (x + 1.15, 0.05), (x + 1.15, 0.1), (x + 0.05, 0.1)],
+                close=True,
+                dxfattribs={"layer": "VENTANAS"},
+            )
+        msp.add_line((0, -5), (30, -5), dxfattribs={"layer": "EJES"})
+
+    layers = classify(read_drawing(make_plan(draw)), {"VENTANAS": "window"})
+    items, _ = build_line_items(layers, library)
+    assert _item(items, "Window").quantity == 5  # not the 10 outlines
+
+
+def test_leader_lines_on_a_fixture_layer_are_not_fixtures(make_plan, library):
+    def draw(doc, msp):  # 10 fixtures, 5 of them pointed at by a leader line on the same layer
+        doc.blocks.new("LUM").add_lwpolyline(
+            [(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)], close=True
+        )
+        for i in range(10):
+            msp.add_blockref("LUM", (i * 3, 0), dxfattribs={"layer": "LUMINARIAS"})
+        for i in range(5):
+            msp.add_line((i * 3, 0), (i * 3 + 2, 2), dxfattribs={"layer": "LUMINARIAS"})
+        msp.add_line((0, -5), (30, -5), dxfattribs={"layer": "EJES"})
+
+    layers = classify(read_drawing(make_plan(draw)), {})
+    fixtures = next(layer for layer in layers if layer.layer == "LUMINARIAS")
+    assert (fixtures.entities, fixtures.count) == (15, 10)
+    items, _ = build_line_items(layers, library)
+    assert _item(items, "Light fixture").quantity == 10
+
+
+@pytest.mark.parametrize(
+    ("layer", "weight"),
+    [
+        ("IPE200", 22.4),
+        ("S-VIGAS IPE 200", 22.4),
+        ("VIGA-IPE-200", 22.4),
+        ("CORREAS PHR C 203x67", 7.03),
+        ("IPE2000", None),  # another number, not IPE 200
+        ("TIPE200", None),  # inside a longer word
+        ("PHR C 100X50X2", None),  # a PHR channel of another size
+        ("CORREAS", None),
+    ],
+)
+def test_profile_weight_needs_the_whole_designation(layer, weight):
+    assert profile_weight(layer) == weight
+
+
+def test_purlin_weight_not_on_the_layer_is_an_assumption(make_plan, library):
+    def draw(doc, msp):  # 10 purlins of 20 m on a layer that names no profile
+        for i in range(10):
+            msp.add_line((0, i * 1.1), (20, i * 1.1), dxfattribs={"layer": "CORREAS"})
+
+    layers = classify(read_drawing(make_plan(draw)), {"CORREAS": "purlin"})
+    assert "purlin_weight" in required_assumptions(layers)
+    items, _ = build_line_items(layers, library)
+    purlin = _item(items, "Roof purlin")
+    assert purlin.quantity == pytest.approx(200 * 7.03)  # 200 m x 7.03 kg/m = 1406 kg
+    assert purlin.origin == "measured + assumed" and "purlin_weight" in purlin.assumptions
+    items, _ = build_line_items(layers, library, {"purlin_weight": 4.0})
+    assert _item(items, "Roof purlin").quantity == pytest.approx(800)  # 200 m x 4.0 kg/m
+
+
+def test_purlin_weight_named_on_the_layer_is_not_assumed(library):
+    purlins = _layer("CORREAS IPE 200", "purlin", 10, 200.0, "linear_regular")
+    assert "purlin_weight" not in required_assumptions([purlins])
+    items, _ = build_line_items([purlins], library)
+    purlin = _item(items, "Roof purlin")
+    assert purlin.quantity == pytest.approx(200 * 22.4)  # 4480 kg
+    assert "purlin_weight" not in purlin.assumptions

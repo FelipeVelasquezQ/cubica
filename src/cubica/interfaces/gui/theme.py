@@ -47,62 +47,42 @@ CAPTION = ("Segoe UI Semibold", 8)  # upper-case section captions
 FIGURE = ("Segoe UI Semibold", 20)  # the number of a KPI tile
 
 
-def draw_logo(
-    canvas,
-    x,
-    y,
-    side=26,
-    ink=INK,
-    line=LINE,
-    top_face=None,
-    background=None,
-    dimensions=True,
-    amber=AMBER,
-    grid=None,
-) -> None:
-    """Draw the isometric cube on a Tkinter canvas.
+# Brand mark colours: top, left and right faces, then the dimension line.
+MARK_ON_PAPER = (FACE, LINE, INK, AMBER)
+MARK_ON_INK = ("#9DBBEA", FACE, LINE, "#F0B04A")
 
-    ``(x, y)`` is the top vertex. Standard isometric projection: 30 degrees over the horizontal,
-    so the horizontal offset is ``side*cos(30)`` and the vertical one ``side/2``.
+
+def draw_logo(canvas, x, y, side=26, colours=MARK_ON_PAPER, dimension=True) -> None:
+    """Draw the brand mark on a Tkinter canvas, centred on the cube's middle vertex ``(x, y)``.
+
+    An isometric cube of edge ``side`` (30 degrees over the horizontal) whose three faces are
+    shrunk towards their own centres, leaving thin gaps, and an amber dimension line with
+    45-degree ticks at its right. Same geometry as the SVG marks in ``packaging/assets``.
     """
-    dx = side * math.cos(math.radians(30))
-    dy = side / 2
-    top_colour = top_face or FACE
+    w = side * math.cos(math.radians(30))  # half the cube's width
+    h = side / 2
+    faces = (
+        ((0, -side), (w, -h), (0, 0), (-w, -h)),  # top
+        ((-w, -h), (0, 0), (0, side), (-w, h)),  # left
+        ((0, 0), (w, -h), (w, h), (0, side)),  # right
+    )
+    inradius = side * math.sin(math.radians(60)) / 2
+    shrink = (inradius - side * 0.04) / inradius  # gap between faces: 8 % of the edge
+    for face, colour in zip(faces, colours[:3], strict=True):
+        fx = sum(px for px, _ in face) / 4
+        fy = sum(py for _, py in face) / 4
+        points = []
+        for px, py in face:
+            points += [x + fx + (px - fx) * shrink, y + fy + (py - fy) * shrink]
+        canvas.create_polygon(*points, fill=colour, outline=colour)
 
-    # background grid: the cube sits on the drawing grid
-    if grid:
-        pitch = side * 0.9
-        for i in range(-2, 3):
-            canvas.create_line(
-                x - dx * 1.9, y + dy + i * pitch, x + dx * 1.9, y + dy + i * pitch, fill=grid
-            )
-            canvas.create_line(
-                x + i * pitch, y - dy * 0.9, x + i * pitch, y + side * 2.3, fill=grid
-            )
-
-    top = (x, y)
-    left = (x - dx, y + dy)
-    right = (x + dx, y + dy)
-    centre = (x, y + side)
-    left_low = (x - dx, y + dy + side)
-    right_low = (x + dx, y + dy + side)
-    bottom = (x, y + side * 2)
-
-    canvas.create_polygon(*top, *right, *centre, *left, fill=top_colour, outline=top_colour)
-    canvas.create_polygon(*left, *centre, *bottom, *left_low, fill=line, outline=line)
-    canvas.create_polygon(*centre, *right, *right_low, *bottom, fill=ink, outline=ink)
-    edge = background or PAPER
-    for a, b in ((top, centre), (left, centre), (right, centre), (centre, bottom)):
-        canvas.create_line(*a, *b, fill=edge, width=1)
-
-    if not dimensions:
+    if not dimension:
         return
-    gap = side * 0.55
-    x1 = x + dx + gap
-    canvas.create_line(x + dx + 3, y + dy, x1 + 4, y + dy, fill=amber)
-    canvas.create_line(x + dx + 3, y + dy + side, x1 + 4, y + dy + side, fill=amber)
-    canvas.create_line(x1, y + dy + 3, x1, y + dy + side - 3, fill=amber)
-    for yy, sign in ((y + dy, 1), (y + dy + side, -1)):
-        canvas.create_polygon(
-            x1, yy, x1 - 2.5, yy + 5 * sign, x1 + 2.5, yy + 5 * sign, fill=amber, outline=amber
-        )
+    width = max(1, round(side * 0.065))
+    line_x = x + w + side * 0.275
+    low, high = y - h + side * 0.04, y + h - side * 0.04
+    tick = side * 0.105
+    stroke = {"fill": colours[3], "width": width, "capstyle": "round"}
+    canvas.create_line(line_x, low - side * 0.075, line_x, high + side * 0.075, **stroke)
+    for end in (low, high):  # 45-degree architectural ticks
+        canvas.create_line(line_x - tick, end + tick, line_x + tick, end - tick, **stroke)
