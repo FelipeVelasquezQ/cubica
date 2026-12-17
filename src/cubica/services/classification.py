@@ -93,7 +93,7 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             "closed": 0,
             "boxes": [],  # extent of each entity, to find the labels on or next to it
             "blocks": set(),
-            "outlines": [],  # (bbox, area) of closed shapes
+            "outlines": [],  # closed shapes
             "nested": 0,
         }
     )
@@ -120,17 +120,17 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
             stats["closed"] += 1
             stats["pieces"] += 1
             if entity.bbox:
-                stats["outlines"].append((entity.bbox, entity.area))
+                stats["outlines"].append(entity)
         if entity.bbox:
             stats["boxes"].append(entity.bbox)
         elif entity.anchor:
             stats["boxes"].append((*entity.anchor, *entity.anchor))
     for stats in layers.values():
         outlines = stats["outlines"]
-        for i in nested_outlines([box for box, _area in outlines]):
+        for i in nested_outlines(outlines):
             stats["nested"] += 1
             stats["pieces"] -= 1
-            stats["area"] -= outlines[i][1]
+            stats["area"] -= outlines[i].area
     return layers
 
 

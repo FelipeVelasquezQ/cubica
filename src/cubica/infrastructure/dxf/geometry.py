@@ -25,6 +25,9 @@ OUTLINE_MIN_VERTICES = 4
 OUTLINE_MAX_VERTICES = 5
 OUTLINE_MIN_ASPECT = 4
 
+# A polyline whose last vertex is this close to its first one (drawing units) is closed.
+CLOSE_TOLERANCE = 1e-6
+
 
 def vertices(entity) -> list[Point]:
     """2D vertices of a polyline (empty for any other entity)."""
@@ -154,12 +157,13 @@ def shape(entity) -> Shape | None:
         radius = entity.dxf.radius
         centre = (entity.dxf.center.x, entity.dxf.center.y)
         if kind == "ARC":
-            sweep = (entity.dxf.end_angle - entity.dxf.start_angle) % 360
+            # equal start and end angles (0 -> 360) draw the whole circle
+            sweep = (entity.dxf.end_angle - entity.dxf.start_angle) % 360 or 360
             length = math.radians(sweep) * radius
             path = arc_points(
                 centre, radius, math.radians(entity.dxf.start_angle), math.radians(sweep)
             )
-            return Shape(layer, kind, length, 0.0, False, 0, None, centre, tuple(path))
+            return Shape(layer, kind, length, 0.0, False, 0, bbox_of(path), centre, tuple(path))
         x, y = centre
         circle_box = (x - radius, y - radius, x + radius, y + radius)
         area = math.pi * radius**2
@@ -170,6 +174,9 @@ def shape(entity) -> Shape | None:
     points = vertices(entity)
     bulge = bulges(entity)
     closed = bool(entity.closed if kind == "LWPOLYLINE" else entity.is_closed)
+    if not closed and len(points) > 3 and math.dist(points[0], points[-1]) <= CLOSE_TOLERANCE:
+        # drawn back to its first vertex without the closed flag: closed all the same
+        closed, points, bulge = True, points[:-1], bulge[:-1]
     return Shape(
         layer,
         kind,
@@ -228,25 +235,57 @@ def bbox_inside(box: BBox | None, zone: BBox) -> bool:
     return x0 <= box[0] and box[2] <= x1 and y0 <= box[1] and box[3] <= y1
 
 
-def nested_outlines(boxes: list[BBox]) -> set[int]:
-    """Indexes of the outlines drawn inside another outline of the list, by bounding box.
+def nested_outlines(outlines: list[Shape]) -> set[int]:
+    """Indexes of the closed outlines drawn inside another outline of the list.
 
     A pedestal drawn inside its footing, an opening inside a slab or an outline drawn twice is
-    not another element. Of two identical outlines, the first one listed is the element.
+    not another element. Of two identical outlines, the first one listed is the element. An
+    outline is inside another when its box is, and a point just inside it lies within the other
+    outline's path (a room in the notch of an L-shaped room is inside its box only).
     """
-    outer: list[BBox] = []
+    boxes = [s.bbox for s in outlines]
+    sides = sorted(max(b[2] - b[0], b[3] - b[1]) for b in boxes)
+    # only the boxes around an outline's centre can contain it
+    index = BoxIndex(list(enumerate(boxes)), sides[len(sides) // 2] or 1.0) if boxes else None
+    done: set[int] = set()
     nested: set[int] = set()
-    # largest first: an outline can only lie inside a larger (or equal) one.
-    # Pairwise check, O(n^2) per layer: about 0.5 s for 3000 outlines on one layer.
+    # largest first: an outline can only lie inside a larger (or equal) one
     order = sorted(
         range(len(boxes)), key=lambda i: -(boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])
     )
     for i in order:
-        if any(bbox_inside(boxes[i], box) for box in outer):
+        inside = (
+            j
+            for j, box, _distance in index.near(bbox_centre(boxes[i]), 0.0)
+            if j in done and j not in nested and bbox_inside(boxes[i], box)
+        )
+        if any(_within(outlines[i].path, outlines[j].path) for j in inside):
             nested.add(i)
-        else:
-            outer.append(boxes[i])
+        done.add(i)
     return nested
+
+
+def _within(inner: tuple[Point, ...], outer: tuple[Point, ...]) -> bool:
+    """Whether a point just inside the ``inner`` ring lies inside the ``outer`` ring. Without
+    an enclosed path to test (a degenerate outline), the bounding boxes decide."""
+    n = len(inner)
+    twice_area = sum(
+        inner[i][0] * inner[(i + 1) % n][1] - inner[(i + 1) % n][0] * inner[i][1] for i in range(n)
+    )
+    if len(outer) < 3 or not twice_area:
+        return True
+    a, b = max(((inner[i], inner[(i + 1) % n]) for i in range(n)), key=lambda e: math.dist(*e))
+    edge = math.dist(a, b)
+    perimeter = sum(math.dist(inner[i], inner[(i + 1) % n]) for i in range(n))
+    # a small step to the inner side of the longest edge (the left side when counter-clockwise)
+    step = 0.01 * twice_area / perimeter / edge
+    x = (a[0] + b[0]) / 2 - (b[1] - a[1]) * step
+    y = (a[1] + b[1]) / 2 + (b[0] - a[0]) * step
+    crossings = 0
+    for (x0, y0), (x1, y1) in itertools.pairwise((*outer, outer[0])):
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            crossings += 1
+    return crossings % 2 == 1
 
 
 def box_distance(point: Point, box: BBox) -> float:
