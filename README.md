@@ -5,44 +5,76 @@
   </picture>
 </h1>
 
-[![CI](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml)
-![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+<p align="center">
+  <b>Turn AutoCAD plans into construction quantity take-offs in Excel,<br>
+  with every number showing where it came from.</b>
+</p>
 
-**Construction quantity take-off from AutoCAD plans, with every number traceable.**
+<p align="center">
+  <a href="https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml"><img src="https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/FelipeVelasquezQ/cubica/releases/latest"><img src="https://img.shields.io/github/v/release/FelipeVelasquezQ/cubica" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/python-3.12%20%7C%203.13-blue" alt="Python 3.12 | 3.13">
+  <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey" alt="Platforms: Windows, Linux">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
+</p>
 
-CUBICA reads DWG/DXF plans, works out what each drawing layer represents, measures it and turns
-it into a quantity table in Excel, ready for pricing. Every line item says whether it was
-**measured on the plan** or **assumed**, which assumption it used and where that value comes from, so a
-take-off can be defended in a bid review instead of trusted blindly.
+<p align="center">
+  <a href="https://github.com/FelipeVelasquezQ/cubica/releases/latest">Download</a> ·
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/accuracy.md">Accuracy and limits</a>
+</p>
 
 ![Quantities, grouped by chapter, with the origin of each line](docs/img/app-4-quantities.png)
 
-## What it does
+## Why it exists
 
-- **Recognises layers by evidence**, not by a fixed naming standard: layer names, text labels,
-  block names and drawing behaviour (lines, closed outlines, repeated blocks) vote for a concept
-  such as *footing*, *grade beam*, *wall* or *light fixture*, with a confidence score. Layers the
-  user confirms are remembered for the next plan.
-- **Measures in real units.** The `$INSUNITS` header is checked against the size of the drawing
-  (headers are often wrong: 9 of the 10 sample plans declare millimetres but are drawn in
-  metres) and every coordinate is converted to metres, kept to the millimetre. Polyline arcs are
-  measured as arcs, and a large block (a floor plan pasted as one block, even inside another
-  block) is measured by its contents.
-- **Computes with parametric assemblies.** Each concept maps to an assembly of
-  `data/library.json` (e.g. an isolated footing yields excavation, blinding, concrete, rebar,
-  backfill and haul-off) whose formulas are evaluated by a safe expression interpreter.
-- **Applies contract measurement criteria** (overbreak, opening deductions, waste, rebar
-  grouping…) that change how quantities are paid, never what the drawing shows.
-- **Never drops a quantity silently.** Anything that cannot be measured or computed (including
-  splines, hatches and other geometry CUBICA does not measure) becomes a warning, on screen and
-  in the *Review* sheet. In the workbook, each consolidated quantity adds its detail
-  lines (`SUMPRODUCT`), so a correction made in the detail reaches the total, and every detail line
-  names the assumptions it used.
-- **Pre-bid analysis:** what a plan package lets you quantify, what can only be deduced, and which
+Quantity take-off from plans is slow, manual work, and the result is usually a spreadsheet nobody
+can audit: a number appears, but not whether it was measured, guessed or copied from another job.
+CUBICA reads DWG/DXF plans, measures what they show and fills in what they do not with **marked
+assumptions**, so a take-off can be defended in a bid review instead of trusted blindly.
+
+## ✨ Features
+
+- 🔍 **Recognises layers by evidence**: names, text labels, blocks and geometry vote for a concept, with a confidence score.
+- 📐 **Measures in real units**: the declared unit is checked against the drawing size, then every coordinate is converted to metres.
+- 🧮 **Parametric assemblies**: one footing yields excavation, concrete, rebar, backfill and haul-off, from formulas run without `eval`.
+- 📋 **Contract criteria, not drawing guesses**: overbreak, opening deductions and waste change how quantities are paid.
+- 🚨 **Nothing dropped silently**: every line is *measured* or *assumed*, and whatever cannot be measured becomes a visible warning.
+- 🧊 **3D check**: draws the take-off in 3D; change a wall height and every quantity is computed again.
+
+<details>
+<summary>More detail on each feature</summary>
+
+- Layers the user confirms are remembered for the next plan. Concepts include *footing*,
+  *grade beam*, *wall*, *slab*, *steel profile* and *light fixture*.
+- Units: headers are often wrong (9 of the 10 sample plans declare millimetres but are drawn in
+  metres). Polyline arcs are measured as arcs, and a large block (a floor plan pasted as one
+  block, even inside another block) is measured by its contents.
+- Assemblies live in `data/library.json`, editable without touching the code.
+- Geometry CUBICA does not measure yet (splines, hatches, ellipses) is listed as a warning, on
+  screen and in the workbook's *Review* sheet, never skipped in silence.
+- The workbook adds each quantity from its detail lines (`SUMPRODUCT`), so a correction in the
+  detail reaches the total, and every detail line names the assumptions it used.
+- Pre-bid analysis: what a plan package lets you quantify, what can only be deduced, and which
   decisions a person must take before measuring, for every discipline in the package.
 
-## Quick start
+</details>
+
+## 🧭 How it works
+
+```mermaid
+flowchart LR
+    A[DWG / DXF plans] --> B[Units checked<br>and converted to metres]
+    B --> C[Layers recognised<br>by evidence]
+    C --> D[Measured on the plan]
+    C --> E[Assumed values<br>with their source]
+    D --> F[Parametric assemblies<br>and contract criteria]
+    E --> F
+    F --> G[Excel workbook<br>and points to review]
+```
+
+## 🚀 Quick start
 
 Python 3.12 or later. On Windows:
 
@@ -70,7 +102,8 @@ DWG files are converted automatically when the free
 [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) is installed
 (`ODA_CONVERTER` overrides the search). DXF files need nothing else.
 
-### Desktop application
+<details>
+<summary>🖥️ Desktop application, step by step</summary>
 
 The window follows the work in four steps, listed on the left with what each one still needs.
 
@@ -96,7 +129,10 @@ and every quantity is computed again, with the change against the take-off, unti
 values**. It is a check of the take-off, not a building model. See
 [docs/user-guide.md](docs/user-guide.md) for every screen.
 
-### Command line
+</details>
+
+<details>
+<summary>⌨️ Command line</summary>
 
 | Command | Question it answers |
 |---|---|
@@ -118,7 +154,9 @@ Start from `examples/templates/`, or try the complete example:
 .venv\Scripts\python -m cubica quantities examples\example_project.json Quantities.xlsx
 ```
 
-## Executable
+</details>
+
+## 📦 Executable
 
 Each [release](https://github.com/FelipeVelasquezQ/cubica/releases) carries
 `Cubica-<version>-windows.zip`, built by the continuous integration: unzip it and run
@@ -132,7 +170,12 @@ builds `dist\Cubica.exe` (single file, no console) and copies `library.json`,
 `learned_layers.json`, `templates\` and the license next to it. The data files stay editable without
 rebuilding.
 
-## Engineering notes
+## 🛠️ Tech stack
+
+Python 3.12 · ezdxf (DXF reading) · openpyxl (Excel) · Tkinter (desktop) · pytest · ruff ·
+PyInstaller · GitHub Actions.
+
+## 🏗️ Engineering notes
 
 - **Layered architecture** — `domain` (pure rules) ← `services` (use cases) ← `infrastructure`
   (DXF, Excel, JSON) and `interfaces` (CLI, GUI). The dependency rules are enforced by tests that
@@ -144,7 +187,7 @@ rebuilding.
 - **Responsive GUI** — long work runs on worker threads that hand results back through a queue;
   the UI thread is the only one that touches Tk.
 
-## How this project was built
+## 🤖 How this project was built
 
 CUBICA was developed with an AI coding agent (Claude Code) as a development partner. I defined
 the product, the business rules and the scope; the agent audited the code, proposed plans,
@@ -174,6 +217,13 @@ Workflow for each change:
 
 Commits co-authored by the agent are kept as they are, so the history shows how the work was done.
 
+## 📈 Project status
+
+Version 0.3.0 is released. CUBICA is an independent project, used on demonstration and sample
+plans; it quantifies what a design says to build and does not check structural, hydraulic or
+electrical design. What is verified and the known limits are in
+[docs/accuracy.md](docs/accuracy.md); next steps in [docs/roadmap.md](docs/roadmap.md).
+
 ## Development
 
 ```bat
@@ -185,7 +235,8 @@ Commits co-authored by the agent are kept as they are, so the history shows how 
 Tests marked `samples` run on real DWG plans that are never committed: set `CUBICA_SAMPLES_DIR`
 to a folder of DWG files (requires ODA File Converter).
 
-## Project layout
+<details>
+<summary>Project layout</summary>
 
 | Path | Contents |
 |---|---|
@@ -200,6 +251,8 @@ Measurement criteria, the concept-to-assembly map and default assumptions are li
 [docs/measurement-criteria.md](docs/measurement-criteria.md). What is verified, what is assumed
 and the known limits are in [docs/accuracy.md](docs/accuracy.md); next steps in
 [docs/roadmap.md](docs/roadmap.md).
+
+</details>
 
 ## License
 
