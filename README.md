@@ -1,4 +1,9 @@
-# CUBICA
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/logo-dark.svg">
+    <img src="docs/img/logo-light.svg" alt="CUBICA" width="340">
+  </picture>
+</h1>
 
 [![CI](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeVelasquezQ/cubica/actions/workflows/ci.yml)
 ![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue)
