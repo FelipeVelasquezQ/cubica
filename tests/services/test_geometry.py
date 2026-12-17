@@ -203,3 +203,98 @@ def test_outline_drawn_twice_counts_once(make_plan):
     layer = _footing_layer(make_plan(draw))
     assert (layer.pieces, layer.nested) == (3, 1)
     assert layer.area == pytest.approx(3 * 1.5**2)
+
+
+def _fixture_block(doc):
+    doc.blocks.new("LUM").add_lwpolyline(
+        [(-0.3, -0.3), (0.3, -0.3), (0.3, 0.3), (-0.3, 0.3)], close=True
+    )
+
+
+def _inserts(path, layer):
+    from cubica.domain.models import BlockInsert
+
+    entities = read_drawing(path).entities
+    return [e for e in entities if isinstance(e, BlockInsert) and e.layer == layer]
+
+
+def test_every_item_of_an_array_is_counted(make_plan):
+    def draw(doc, msp):  # an associative array: 6 fixtures inside one anonymous block
+        _fixture_block(doc)
+        array = doc.blocks.new_anonymous_block("U")
+        for i in range(3):
+            for j in range(2):
+                array.add_blockref("LUM", (i * 2, j * 3))
+        msp.add_blockref(array.name, (10, 10), dxfattribs={"layer": "LUMINARIAS"})
+        msp.add_blockref("LUM", (30, 30), dxfattribs={"layer": "LUMINARIAS"})
+        msp.add_line((0, 0), (40, 0), dxfattribs={"layer": "MUROS"})
+
+    fixtures = _inserts(make_plan(draw), "LUMINARIAS")
+    assert len(fixtures) == 7  # 6 in the array + 1 loose
+    assert {f.block for f in fixtures} == {"LUM"}
+    assert (14.0, 13.0) in {f.position for f in fixtures}  # last item: (10 + 2 x 2, 10 + 3)
+
+
+def test_every_item_of_a_minsert_is_counted(make_plan):
+    def draw(doc, msp):  # a 3 x 3 MINSERT and one loose fixture
+        _fixture_block(doc)
+        grid = msp.add_blockref("LUM", (10, 10), dxfattribs={"layer": "LUMINARIAS"})
+        grid.grid(size=(3, 3), spacing=(2, 2))
+        msp.add_blockref("LUM", (30, 30), dxfattribs={"layer": "LUMINARIAS"})
+        msp.add_line((0, 0), (40, 0), dxfattribs={"layer": "MUROS"})
+
+    fixtures = _inserts(make_plan(draw), "LUMINARIAS")
+    assert len(fixtures) == 10
+    assert {f.size for f in fixtures} == {(0.6, 0.6)}
+
+
+def test_blocks_drawn_with_old_polylines_arcs_and_circles_have_a_size(make_plan):
+    def draw(doc, msp):
+        doc.blocks.new("ZAP").add_polyline2d([(0, 0), (1.5, 0), (1.5, 1.5), (0, 1.5)], close=True)
+        doc.blocks.new("LED").add_circle((0, 0), 0.3)
+        door = doc.blocks.new("DOOR")
+        door.add_line((0, 0), (0.9, 0))
+        door.add_arc((0, 0), 0.9, 0, 90)  # the swing gives the door its depth
+        for i, name in enumerate(("ZAP", "LED", "DOOR")):
+            msp.add_blockref(name, (i * 6, 0), dxfattribs={"layer": name})
+        msp.add_line((0, -5), (20, -5), dxfattribs={"layer": "EJES"})
+
+    sizes = read_drawing(make_plan(draw)).block_sizes
+    assert sizes == {"ZAP": (1.5, 1.5), "LED": (0.6, 0.6), "DOOR": (0.9, 0.9)}
+
+
+def test_l_shaped_room_and_the_room_in_its_notch_are_both_measured(make_plan):
+    def draw(doc, msp):
+        msp.add_lwpolyline(  # 10 x 10 minus a 6 x 6 notch: 64 m2
+            [(0, 0), (10, 0), (10, 4), (4, 4), (4, 10), (0, 10)],
+            close=True,
+            dxfattribs={"layer": "PISOS"},
+        )
+        _square(msp, 5, 5, 5, "PISOS")  # 25 m2, in the notch: inside the L's box only
+
+    (floor,) = classify(read_drawing(make_plan(draw)), {"PISOS": "floor"})
+    assert (floor.pieces, floor.nested, floor.area) == (2, 0, pytest.approx(89.0))
+
+
+def test_slab_drawn_back_to_its_first_vertex_has_an_area(make_plan):
+    def draw(doc, msp):  # closed by its last vertex, not by the closed flag
+        msp.add_lwpolyline(
+            [(0, 0), (20, 0), (20, 10), (0, 10), (0, 0)], dxfattribs={"layer": "LOSA"}
+        )
+
+    (slab,) = classify(read_drawing(make_plan(draw)), {})
+    assert (slab.concept, slab.behaviour, slab.pieces) == ("slab", "area", 1)
+    assert slab.area == pytest.approx(200.0)
+
+
+def test_arcs_inside_a_zone_are_measured(make_plan):
+    from cubica.services.measurement import measure
+
+    def draw(doc, msp):
+        msp.add_line((0, 0), (10, 0), dxfattribs={"layer": "VIGAS"})
+        msp.add_arc((5, 5), 5, 0, 180, dxfattribs={"layer": "VIGAS"})  # 15.71 m
+
+    drawing = read_drawing(make_plan(draw))
+    mapping = {"elements": [{"mark": "B", "layer": "VIGAS"}], "zone": [-100, -100, 100, 100]}
+    (beams,) = measure(drawing, mapping).measurements
+    assert (beams.count, beams.total_length) == (2, pytest.approx(10 + 5 * math.pi, abs=0.01))

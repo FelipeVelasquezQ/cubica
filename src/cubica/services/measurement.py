@@ -88,7 +88,8 @@ def _layer_statistics(shapes: dict[str, list]) -> dict[str, dict]:
 
 def _add(stats: dict, entity) -> None:
     b = entity.bbox
-    stats["axis"] += max(b[2] - b[0], b[3] - b[1]) if b else entity.length
+    # an arc's box is not its axis: its length is
+    stats["axis"] += max(b[2] - b[0], b[3] - b[1]) if b and entity.kind != "ARC" else entity.length
     stats["n"] += 1
     stats["L"] += entity.length
     stats["lengths"].append(round(entity.length, 3))
