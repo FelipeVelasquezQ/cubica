@@ -140,6 +140,17 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
     mapping = ASSEMBLY_MAPPINGS[layer.concept]
     if layer.concept == "purlin" and profile_weight(layer.layer) is None:
         return DEFAULT_PURLIN_MAPPING, []
+    if layer.concept == "slab":
+        texts = [layer.layer, *(e.text for e in layer.evidence)]
+        if beam_level(texts) == "suspended":
+            mark = next(t for t in texts if SUSPENDED_BEAM.search(t))
+            # the library has no suspended slab: the slab on grade is computed and flagged
+            return mapping, [
+                f"{layer.layer}: quantified as a slab on grade, but '{mark}' says it is a "
+                f"suspended slab; its granular subbase does not apply, and formwork and shoring "
+                f"are not computed"
+            ]
+        return mapping, []
     if layer.concept != "beam":
         return mapping, []
     texts = [layer.layer, *(e.text for e in layer.evidence)]
@@ -163,6 +174,10 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
 # Layers whose entities are elements that can be counted (blocks, closed outlines). A layer of
 # loose lines does not say how many doors or devices it draws.
 COUNTABLE_BEHAVIOURS = frozenset({"point", "area"})
+
+# Concepts whose direct rules all describe steel: without a profile on the layer the element may
+# be concrete, and a base plate or anchor bolts would be invented.
+STEEL_ONLY_CONCEPTS = frozenset({"column"})
 
 # Concepts whose assembly deducts openings that a plan does not list.
 GROSS_MEASUREMENT = frozenset({"wall"})
@@ -361,6 +376,14 @@ def _direct_items(
     }
     items: list[LineItem] = []
     warnings: list[str] = []
+    if layer.concept in STEEL_ONLY_CONCEPTS and weight is None:
+        described = ", ".join(f"'{d}'" for d, _unit, _formula in DIRECT_RULES[layer.concept])
+        warnings.append(
+            f"{layer.layer}: no steel profile in the layer name, so the elements may be concrete; "
+            f"{described} were not computed. Name the profile on the layer (for example "
+            f"'COLUMNAS HEB200') or quantify concrete columns by hand"
+        )
+        return items, warnings
     for description, unit, formula in DIRECT_RULES[layer.concept]:
         used = referenced_names(formula)
         if "count" in used and layer.behaviour not in COUNTABLE_BEHAVIOURS:

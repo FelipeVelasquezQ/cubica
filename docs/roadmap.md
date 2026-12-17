@@ -28,6 +28,10 @@ service detects them yet:
   would link a label written away from its element.
 - Read paper space viewports and bound external references.
 - Measure splines and ellipses (today they are listed in a warning).
+- Concrete columns: a column layer without a steel profile is not quantified (a warning says
+  so); an assembly for reinforced concrete columns (concrete, formwork, rebar) would cover them.
+- Suspended slabs are quantified as slabs on grade with a warning; an assembly with formwork and
+  shoring, and without subbase, is missing.
 
 ## Product
 
