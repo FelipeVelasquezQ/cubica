@@ -141,3 +141,66 @@ def test_a_shared_mark_follows_the_geometry(make_plan):
     layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
     assert layers["A-ABERTURAS"].concept == "window"
     assert layers["E-NIVEL 2"].concept == "beam"
+
+
+def test_a_footing_label_inside_the_slab_outline_names_the_footing(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # foundation plan: the slab outline contains every footing and its label
+        slab = [(0, 0), (10, 0), (10, 8), (0, 8)]
+        msp.add_lwpolyline(slab, close=True, dxfattribs={"layer": "LOSA DE ENTREPISO"})
+        for x, y in [(0, 0), (10, 0), (10, 8), (0, 8), (5, 0), (5, 8)]:
+            d = 0.6
+            footing = [(x - d, y - d), (x + d, y - d), (x + d, y + d), (x - d, y + d)]
+            msp.add_lwpolyline(footing, close=True, dxfattribs={"layer": "ZAPATAS"})
+        msp.add_text("ZAPATA Z-1 1.20x1.20", dxfattribs={"insert": (0.8, 0.8), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    # was "footing": the slab held the label 0.28 m from a footing
+    assert layers["LOSA DE ENTREPISO"].concept == "slab"
+    assert layers["ZAPATAS"].concept == "footing"
+
+
+def test_a_slab_label_in_open_space_still_names_the_slab(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # the slab label sits 2 m from the nearest beam
+        slab = [(0, 0), (12, 0), (12, 10), (0, 10)]
+        msp.add_lwpolyline(slab, close=True, dxfattribs={"layer": "CAPA-3"})
+        msp.add_line((0, 5), (12, 5), dxfattribs={"layer": "CAPA-4"})
+        msp.add_text("LOSA MACIZA e=0.12", dxfattribs={"insert": (4, 7), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["CAPA-3"].concept == "slab"
+    assert any(e.signal == "label" for e in layers["CAPA-3"].evidence)
+
+
+def test_a_wall_label_on_a_wall_drawn_over_its_grade_beam_names_the_wall(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # walls sit on their grade beams: both lines share the same axis
+        for a, b in [((0, 0), (10, 0)), ((10, 0), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0))]:
+            msp.add_line(a, b, dxfattribs={"layer": "MUROS"})
+            msp.add_line(a, b, dxfattribs={"layer": "VIGAS DE CIMENTACION"})
+        msp.add_text("MURO EN BLOQUE e=0.15", dxfattribs={"insert": (0.2, 4), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert layers["MUROS"].concept == "wall"
+    assert layers["VIGAS DE CIMENTACION"].concept == "beam"  # was "wall": it shared the label
+
+
+def test_a_slab_keeps_its_own_label_next_to_a_beam(make_plan):
+    from cubica.infrastructure.dxf.extraction import read_drawing
+    from cubica.services.classification import classify
+
+    def draw(doc, msp):  # a 12 x 8 m slab crossed by a beam; the slab label 0.4 m from the beam
+        slab = [(0, 0), (12, 0), (12, 8), (0, 8)]
+        msp.add_lwpolyline(slab, close=True, dxfattribs={"layer": "LOSA"})
+        msp.add_line((6, 0), (6, 8), dxfattribs={"layer": "VIGAS"})
+        msp.add_text("LOSA e=0.10", dxfattribs={"insert": (6.4, 4), "height": 0.2})
+
+    layers = {x.layer: x for x in classify(read_drawing(make_plan(draw)), {})}
+    assert any(e.signal == "label" and e.concept == "slab" for e in layers["LOSA"].evidence)

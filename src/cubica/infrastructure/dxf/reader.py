@@ -48,22 +48,41 @@ def repair_dxf(source: str | Path, target: str | Path) -> int:
     return joined
 
 
+class UnreadableDrawingError(ezdxf.DXFError):
+    """A DXF file that cannot be read even after repair; the message names the file."""
+
+
+# What ezdxf raises, besides DXFError, on a damaged file: ValueError from a bad binary tag,
+# StopIteration from a file cut off in the middle of a section.
+_DAMAGED = (ValueError, StopIteration)
+
+
 def open_document(path: str | Path) -> tuple[EzdxfDocument, list[str]]:
     """Open a DXF file and return ``(document, warnings)``.
 
-    Raises :class:`FileNotFoundError` if the file does not exist and :class:`ezdxf.DXFError`
-    if it cannot be read even after repair.
+    Raises :class:`FileNotFoundError` if the file does not exist and
+    :class:`UnreadableDrawingError` if it cannot be read even after repair.
     """
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"DXF file not found: {path}")
     try:
         return ezdxf.readfile(path), []
-    except ezdxf.DXFError:
+    except (ezdxf.DXFError, *_DAMAGED):
         return _repair_and_recover(path)
 
 
 def _repair_and_recover(path: Path) -> tuple[EzdxfDocument, list[str]]:
+    try:
+        return _recover(path)
+    except (ezdxf.DXFError, *_DAMAGED) as error:
+        raise UnreadableDrawingError(
+            f"{path.name} could not be read as DXF, even after repair "
+            f"({type(error).__name__}: {error})"
+        ) from error
+
+
+def _recover(path: Path) -> tuple[EzdxfDocument, list[str]]:
     warnings: list[str] = []
     with tempfile.TemporaryDirectory(prefix="cubica-") as tmp:
         repaired = Path(tmp) / path.name

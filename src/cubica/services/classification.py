@@ -43,6 +43,9 @@ LABEL_MARGIN_MAX_M = 4.0
 # Layers whose nearest entity is this much farther from a label than the closest one do not share
 # it (a label is written about 0.1-0.2 m from what it names).
 LABEL_OWNER_TOLERANCE_M = 0.25
+# A label this close to an element names that element, even when a large outline (a slab, a room)
+# contains it: the footing labels of a foundation plan sit inside the slab outline.
+LABEL_ON_ELEMENT_M = 0.5
 
 # Minimum score for a classification to be considered confident.
 CONFIDENT_SCORE = 3
@@ -137,22 +140,31 @@ def layer_statistics(drawing: Drawing) -> dict[str, dict]:
     return layers
 
 
+def names_agree(text: str, layer: str, kind: str) -> bool:
+    """Whether a label and a layer name point to the same concept."""
+    return bool(set(matching_concepts(text, kind)) & set(matching_concepts(layer, kind)))
+
+
 def label_owners(
-    texts: list[tuple[str, float, float]], boxes: dict[str, list[BBox]], margins: dict[str, float]
+    texts: list[tuple[str, float, float]],
+    boxes: dict[str, list[BBox]],
+    margins: dict[str, float],
+    kinds: dict[str, str],
 ) -> list[set[str]]:
     """Layers each text labels: the ones whose nearest entity is the closest to the text.
 
     A label names the element it sits on or next to, not every element within reach: a footing
     label inside the footing does not also name the pedestal 0.6 m away or the wall drawn across
     the footing. Layers whose nearest entity lies within ``LABEL_OWNER_TOLERANCE_M`` of the
-    closest one share the label. A large outline that contains the text (a slab, a room) keeps
-    it without taking it from the element it sits next to.
+    closest one share the label. A large outline that contains the text (a slab, a room) also
+    keeps it, unless the text sits on or next to a smaller element (``LABEL_ON_ELEMENT_M``) and
+    the outline's layer name does not say what the label says.
     """
     index = BoxIndex(
         [(name, box) for name, items in boxes.items() for box in items], LABEL_MARGIN_MAX_M
     )
     owners = []
-    for _text, tx, ty in texts:
+    for text, tx, ty in texts:
         closest: dict[str, float] = {}
         holders: set[str] = set()
         for name, box, distance in index.near((tx, ty), LABEL_MARGIN_MAX_M):
@@ -163,10 +175,29 @@ def label_owners(
             else:
                 closest[name] = min(distance, closest.get(name, distance))
         best = min(closest.values(), default=0.0)
+        if closest and best <= LABEL_ON_ELEMENT_M:
+            holders = {name for name in holders if names_agree(text, name, kinds[name])}
         owners.append(
             holders | {n for n, d in closest.items() if d <= best + LABEL_OWNER_TOLERANCE_M}
         )
     return owners
+
+
+def prefer_named_owners(
+    texts: list[tuple[str, float, float]], owners: list[set[str]], kinds: dict[str, str]
+) -> list[set[str]]:
+    """A label shared by several layers goes to the ones whose name says the same thing.
+
+    A wall drawn on top of its grade beam puts both layers next to the wall label; the label then
+    names the wall layer only. Layers keep a shared label when no name agrees with it.
+    """
+    result = []
+    for (text, _x, _y), layers in zip(texts, owners, strict=True):
+        if len(layers) > 1:
+            agree = {name for name in layers if names_agree(text, name, kinds[name])}
+            layers = agree or layers
+        result.append(layers)
+    return result
 
 
 def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[LayerClassification]:
@@ -197,9 +228,11 @@ def classify(drawing: Drawing, learned: dict[str, str] | None = None) -> list[La
         for name, (stats, _kind) in candidates.items()
     }
     texts = [(t.text, t.position[0], t.position[1]) for t in drawing.texts if t.position]
+    kinds = {n: kind for n, (_stats, kind) in candidates.items()}
     owners = label_owners(
-        texts, {n: stats["boxes"] for n, (stats, _kind) in candidates.items()}, margins
+        texts, {n: stats["boxes"] for n, (stats, _kind) in candidates.items()}, margins, kinds
     )
+    owners = prefer_named_owners(texts, owners, kinds)
 
     result: list[LayerClassification] = []
     for name, (stats, kind) in candidates.items():

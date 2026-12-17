@@ -160,6 +160,19 @@ SUSPENDED_BEAM = re.compile(
 )
 
 
+# A suspended slab says so in words. Level marks ("NIVEL 1", "N+0.15") also appear on a slab on
+# grade, so they do not count here.
+SUSPENDED_SLAB = re.compile(r"A[EÉ]REAS?\b|ENTREPISO|ELEVAD|SUSPEND", re.IGNORECASE)
+SLAB_ON_GRADE = re.compile(r"CONTRAPISO|ON GRADE|SOBRE TERRENO", re.IGNORECASE)
+
+
+def suspended_slab_mark(texts: list[str]) -> str | None:
+    """The text that says a slab is suspended, or None (also when another says it is on grade)."""
+    if any(SLAB_ON_GRADE.search(t) for t in texts):
+        return None
+    return next((t for t in texts if SUSPENDED_SLAB.search(t)), None)
+
+
 def beam_level(texts: list[str]) -> str | None:
     """``"foundation"``, ``"suspended"`` or ``None`` when the texts do not say the level.
 

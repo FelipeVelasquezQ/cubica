@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from cubica.domain.models import LayerClassification
@@ -40,7 +42,7 @@ def _footing_layer(path):
         (_layer("RED", "data_point", 10), "Patch cord", "patch_cords_per_point", 20),  # 10 x 2
         (_layer("CAM", "camera", 4), "Camera UTP cable", "utp_per_camera", 180),  # 4 x 45 m
         (_layer("AA", "hvac_unit", 3), "Refrigerant piping", "refrigerant_per_unit", 45),  # 3 x 15
-        (_layer("COL", "column", 6), "Anchor bolts", "anchor_bolts_per_column", 48),  # 6 x 8
+        (_layer("COL IPE200", "column", 6), "Anchor bolts", "anchor_bolts_per_column", 48),  # 6 x 8
         # 50 m of duct x 1.20 m of perimeter = 60 m2
         (
             _layer("DUC", "duct", 10, 50.0, "linear_regular"),
@@ -341,3 +343,23 @@ def test_purlin_weight_named_on_the_layer_is_not_assumed(library):
     purlin = _item(items, "Roof purlin")
     assert purlin.quantity == pytest.approx(200 * 22.4)  # 4480 kg
     assert "purlin_weight" not in purlin.assumptions
+
+
+def test_columns_without_a_steel_profile_get_no_base_plates(library):
+    # concrete columns drawn as squares on "COLUMNAS": a base plate and anchor bolts would be
+    # invented; nothing is computed and the warning says why
+    items, warnings = build_line_items([_layer("COLUMNAS", "column", 6)], library)
+    assert items == []
+    assert any("may be concrete" in w and "'Base plate'" in w for w in warnings)
+
+
+def test_a_suspended_slab_is_flagged(library):
+    slab = LayerClassification(
+        "LOSA DE ENTREPISO", "area", "m2", 1, 36.0, 80.0, 1, 36.0, "slab", None, 3, (), count=1
+    )
+    _items, warnings = build_line_items([slab], library)
+    assert any("suspended slab" in w and "ENTREPISO" in w for w in warnings)
+    for name in ("LOSA DE CONTRAPISO", "LOSA N+0.15", "PLACA NIVEL 1", "CONTRAPISO AREA 2"):
+        # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
+        _items, warnings = build_line_items([replace(slab, layer=name)], library)
+        assert not any("suspended slab" in w for w in warnings), name

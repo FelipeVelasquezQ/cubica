@@ -291,7 +291,13 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     _print(f"{APP_NAME} v{__version__}")
-    return args.func(args)
+    from cubica.infrastructure.dxf.reader import UnreadableDrawingError
+
+    try:
+        return args.func(args)
+    except UnreadableDrawingError as exc:
+        _print(f"  ERROR: {exc}. Save the plan again as DXF from the CAD program.")
+        return 1
 
 
 if __name__ == "__main__":
