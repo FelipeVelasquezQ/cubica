@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import collections
 
-from cubica.domain.diagnostics import OUTLIER_FACTOR
 from cubica.domain.models import (
     BlockInsert,
     Drawing,
@@ -28,7 +27,7 @@ from cubica.domain.models import (
 )
 from cubica.domain.wording import count
 from cubica.infrastructure.dxf.geometry import LINEAR, bbox_inside, is_elongated_outline
-from cubica.services.diagnosis import without_outliers
+from cubica.services.diagnosis import outlier_limit, without_outliers
 
 # How geometry becomes a useful length:
 #   length  -> the entity is the element axis; added as is
@@ -88,7 +87,8 @@ def _layer_statistics(shapes: dict[str, list]) -> dict[str, dict]:
 
 def _add(stats: dict, entity) -> None:
     b = entity.bbox
-    stats["axis"] += max(b[2] - b[0], b[3] - b[1]) if b else entity.length
+    # an arc's box is not its axis: its length is
+    stats["axis"] += max(b[2] - b[0], b[3] - b[1]) if b and entity.kind != "ARC" else entity.length
     stats["n"] += 1
     stats["L"] += entity.length
     stats["lengths"].append(round(entity.length, 3))
@@ -98,8 +98,8 @@ def _add(stats: dict, entity) -> None:
 
 def _layer_measurement(stats: dict) -> LayerMeasurement:
     lengths = sorted(stats["lengths"])
-    median = lengths[len(lengths) // 2] if lengths else 0
-    outliers = [x for x in lengths if median and x > OUTLIER_FACTOR * median]
+    median, limit = outlier_limit(lengths)
+    outliers = [x for x in lengths if x > limit]
     warnings = []
     if outliers:
         warnings.append(

@@ -31,6 +31,9 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "wall_height": Assumption(2.80, "m", "usual clear height"),
     "wall_thickness": Assumption(0.15, "m", "usual block masonry partition"),
     "purlin_spacing": Assumption(1.10, "m", "usual purlin spacing"),
+    "purlin_weight": Assumption(
+        7.03, "kg/m", "PHR C 203x67 channel, the usual purlin when the layer names no profile"
+    ),
     "waste": Assumption(0.05, "-", "fabrication waste"),
     "pipe_fittings": Assumption(0.20, "-", "fittings over pipe length"),
     # direct-rule quantities: a plan shows the devices, not the cable or pipe that serves them
@@ -67,13 +70,9 @@ PROFILE_WEIGHTS: dict[str, float] = {
     "HEA340": 105.0,
     "HEA400": 125.0,
     "PHRC-203X67": 7.03,
-    "PHR": 7.03,
     "TR-100X100X3": 8.79,
     "TR-100X200X5": 21.98,
     "TR-150X150X6": 26.4,
     "TR-100X150X4": 14.8,
     "TR-50X100X3": 6.71,
 }
-
-# Profile used for purlins when the layer name does not say which one.
-DEFAULT_PURLIN_PROFILE = "PHR"

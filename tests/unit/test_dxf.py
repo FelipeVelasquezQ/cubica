@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import math
+import random
 
 import ezdxf
 import pytest
 
+from cubica.domain.models import Shape
 from cubica.infrastructure.dxf import geometry
 from cubica.infrastructure.dxf.extraction import clean_text, read_drawing
 from cubica.infrastructure.dxf.reader import open_document, repair_dxf
@@ -44,6 +46,25 @@ def test_arc_and_circle():
     assert circle.anchor == (1, 1)
 
 
+def test_full_circle_arc_has_its_whole_length():
+    arc = _only_shape(_doc_with(lambda m: m.add_arc((0, 0), 5.0, 0, 360)))
+    assert arc.length == pytest.approx(2 * math.pi * 5)  # 31.42 m, not 0
+
+
+def test_arc_has_a_bounding_box():
+    arc = _only_shape(_doc_with(lambda m: m.add_arc((0, 0), 2.0, 0, 90)))
+    assert arc.bbox == pytest.approx((0, 0, 2, 2))
+
+
+def test_polyline_closed_by_its_last_vertex_is_closed():
+    # drawn back to the first vertex but not flagged closed: a 20 x 10 m slab all the same
+    s = _only_shape(
+        _doc_with(lambda m: m.add_lwpolyline([(0, 0), (20, 0), (20, 10), (0, 10), (0, 0)]))
+    )
+    assert (s.closed, s.vertices, s.length, s.area) == (True, 4, 60.0, 200.0)
+    assert s.path == ((0, 0), (20, 0), (20, 10), (0, 10))
+
+
 def test_elongated_outline():
     beam = _only_shape(
         _doc_with(lambda m: m.add_lwpolyline([(0, 0), (6, 0), (6, 0.3), (0, 0.3)], close=True))
@@ -60,13 +81,21 @@ def test_non_measurable_entities_are_ignored():
     assert geometry.shape(next(iter(doc.modelspace()))) is None
 
 
-def test_clean_text_removes_mtext_codes():
-    assert clean_text(r"{\fArial|b1;BEAM}\PV-1") == "BEAM} V-1"
+@pytest.mark.parametrize(
+    ("raw", "text"),
+    [
+        (r"{\fArial|b1;BEAM}\PV-1", "BEAM V-1"),
+        (r"ZAPATA\P{\fArial|b1;Z-1}", "ZAPATA Z-1"),  # a paragraph break keeps the words apart
+        (r"LOSA\PE=0.10\H0.2;m", "LOSA E=0.10m"),  # a height code ends at its semicolon
+    ],
+)
+def test_clean_text_removes_mtext_codes(raw, text):
+    assert clean_text(raw) == text
 
 
 def test_read_drawing_collects_everything(synthetic_plan):
     drawing = read_drawing(synthetic_plan)
-    assert drawing.block_sizes == {"PED45": (0.45, 0.45)}
+    assert drawing.block_sizes == {"PED45": (0.45, 0.45), "LAMPARA_LED": (0.3, 0.3)}
     assert {"ZAPATAS", "IPE300"} <= set(drawing.layer_names)
     assert any(t.text == "PLANTA DE CIMENTACION ESC 1:75" for t in drawing.texts)
     assert drawing.warnings == []
@@ -153,3 +182,51 @@ def test_box_index_finds_the_same_boxes_as_checking_them_all():
             (key, box) for key, box in boxes if geometry.box_distance(point, box) <= 4.0
         )
         assert sorted((key, box) for key, box, _d in index.near(point, 4.0)) == expected
+
+
+def _ring(*points):
+    return Shape(
+        "A",
+        "LWPOLYLINE",
+        0.0,
+        0.0,
+        True,
+        len(points),
+        geometry.bbox_of(list(points)),
+        points[0],
+        tuple(points),
+    )
+
+
+def test_outline_in_the_notch_of_an_l_shape_is_not_nested():
+    l_shape = _ring((0, 0), (10, 0), (10, 4), (4, 4), (4, 10), (0, 10))
+    in_notch = _ring((5, 5), (10, 5), (10, 10), (5, 10))  # inside the box, outside the L
+    in_arm = _ring((0, 0), (10, 0), (10, 4), (0, 4))  # a room filling one arm of the L
+    opening = _ring((1, 6), (2, 6), (2, 7), (1, 7))
+    shapes = [l_shape, in_notch, in_arm, opening, l_shape]  # the L drawn twice
+    assert geometry.nested_outlines(shapes) == {2, 3, 4}
+    filling_notch = _ring((4, 4), (10, 4), (10, 10), (4, 10))  # shares two walls with the L
+    assert geometry.nested_outlines([l_shape, filling_notch]) == set()
+
+
+def test_nested_outlines_match_checking_every_pair():
+    # many outlines of every size: the indexed search must find what the pairwise check finds
+    rng = random.Random(7)
+    shapes = []
+    for _ in range(400):
+        x, y = rng.uniform(0, 100), rng.uniform(0, 100)
+        w, h = rng.choice([0.5, 2.0, 8.0, 40.0]) * rng.uniform(0.05, 1), rng.uniform(0.1, 6)
+        shapes.append(_ring((x, y), (x + w, y), (x + w, y + h), (x, y + h)))
+    shapes += shapes[:20]  # duplicates: the first one listed is the element
+    boxes = [s.bbox for s in shapes]
+    order = sorted(
+        range(len(boxes)), key=lambda i: -(boxes[i][2] - boxes[i][0]) * (boxes[i][3] - boxes[i][1])
+    )
+    outer, expected = [], set()
+    for i in order:
+        if any(geometry.bbox_inside(boxes[i], box) for box in outer):
+            expected.add(i)
+        else:
+            outer.append(boxes[i])
+    assert len(expected) > 20
+    assert geometry.nested_outlines(shapes) == expected

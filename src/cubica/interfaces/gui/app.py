@@ -51,7 +51,7 @@ from cubica.interfaces.gui.theme import (
     GRID,
     GRID_DARK,
     INK,
-    LINE,
+    MARK_ON_INK,
     PAPER,
     SMALL,
     draw_logo,
@@ -152,9 +152,9 @@ class CubicaApp(tk.Tk):
         header.pack_propagate(False)
         logo = tk.Canvas(header, width=160, height=64, bg=INK, highlightthickness=0)
         logo.pack(side="left", padx=(18, 0))
-        draw_logo(logo, 22, 18, side=14, background=INK, ink="#0C1729", line=LINE, dimensions=False)
+        draw_logo(logo, 24, 32, side=14, colours=MARK_ON_INK)
         logo.create_text(
-            52, 32, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 15)
+            60, 32, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 15)
         )
         tk.Frame(header, bg=GRID_DARK, width=1, height=30).pack(side="left", padx=(0, 16))
         titles = tk.Frame(header, bg=INK)
@@ -305,9 +305,6 @@ class CubicaApp(tk.Tk):
     def _log(self, text: str, tag: str | None = None) -> None:
         self.text.insert("end", text, tag or ())
         self.text.see("end")
-
-    def _clear_log(self) -> None:
-        self.text.delete("1.0", "end")
 
     def _set_status(self, text: str) -> None:
         self.status.config(text=text)

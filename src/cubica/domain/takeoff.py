@@ -22,13 +22,14 @@ weights all produce a warning.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from cubica.domain.engine import Assembly
 from cubica.domain.formulas import FormulaError, evaluate, referenced_names
 from cubica.domain.models import ConsolidatedLine, LayerClassification, LineItem
-from cubica.domain.tables import ASSUMPTIONS, DEFAULT_PURLIN_PROFILE, PROFILE_WEIGHTS
+from cubica.domain.tables import ASSUMPTIONS, PROFILE_WEIGHTS
 from cubica.domain.vocabulary import SUSPENDED_BEAM, beam_level
 from cubica.domain.wording import count
 
@@ -64,11 +65,12 @@ def _footing_parameters(layer: LayerClassification, v: dict[str, float]) -> dict
     }
 
 
-def _purlin_parameters(layer: LayerClassification, _v: dict[str, float]) -> dict[str, float]:
+def _purlin_parameters(layer: LayerClassification, v: dict[str, float]) -> dict[str, float]:
     return {
         "n_purlins": layer.entities,
         "L_purlin": layer.length,
-        "kg_purlin": profile_weight(layer.layer, "purlin"),
+        # the profile named on the layer, else the usual purlin (see DEFAULT_PURLIN_MAPPING)
+        "kg_purlin": profile_weight(layer.layer) or v["purlin_weight"],
     }
 
 
@@ -123,6 +125,11 @@ SUSPENDED_BEAM_MAPPING = AssemblyMapping(
 )
 
 
+# Purlins on a layer that names no profile weigh the usual purlin: an assumption, named on the
+# line item and asked in the application.
+DEFAULT_PURLIN_MAPPING = replace(ASSEMBLY_MAPPINGS["purlin"], assumptions=("purlin_weight",))
+
+
 def is_suspended_beam(layer: LayerClassification) -> bool:
     """Whether a beam layer is quantified as suspended beams rather than grade beams."""
     return beam_level([layer.layer, *(e.text for e in layer.evidence)]) == "suspended"
@@ -131,6 +138,8 @@ def is_suspended_beam(layer: LayerClassification) -> bool:
 def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]]:
     """The assembly mapping of a classified layer, and the warning its choice needs."""
     mapping = ASSEMBLY_MAPPINGS[layer.concept]
+    if layer.concept == "purlin" and profile_weight(layer.layer) is None:
+        return DEFAULT_PURLIN_MAPPING, []
     if layer.concept != "beam":
         return mapping, []
     texts = [layer.layer, *(e.text for e in layer.evidence)]
@@ -232,14 +241,18 @@ DIRECT_RULES: dict[str, list[tuple[str, str, str]]] = {
 }
 
 
-def profile_weight(layer: str, concept: str) -> float | None:
-    """Infer the linear weight (kg/m) from the layer name."""
-    compact = layer.upper().replace(" ", "")
+def profile_weight(layer: str) -> float | None:
+    """Linear weight (kg/m) of the steel profile a layer name designates, or ``None``.
+
+    The designation must stand as a whole token: spaces, dashes and underscores inside it are
+    ignored ("IPE 200", "IPE-200"), but it is not found inside a longer word or number
+    ("IPE2000", "TIPE200").
+    """
+    name = layer.upper()
     for designation, weight in PROFILE_WEIGHTS.items():
-        if designation.replace("-", "") in compact.replace("-", ""):
+        pattern = r"[\s_-]*".join(map(re.escape, designation.replace("-", "")))
+        if re.search(rf"(?<![A-Z0-9]){pattern}(?![A-Z0-9])", name):
             return weight
-    if concept == "purlin":
-        return PROFILE_WEIGHTS[DEFAULT_PURLIN_PROFILE]
     return None
 
 
@@ -266,7 +279,7 @@ def required_assumptions(classification: list[LayerClassification]) -> list[str]
 
 
 def _measured_value(layer: LayerClassification, measure: str) -> float:
-    return {"area": layer.area, "length": layer.length, "count": layer.entities}[measure]
+    return {"area": layer.area, "length": layer.length, "count": layer.count}[measure]
 
 
 def _assembly_items(
@@ -338,10 +351,10 @@ def _names_used(code: str, formulas: dict[str, str]) -> set[str]:
 def _direct_items(
     layer: LayerClassification, values: dict[str, float]
 ) -> tuple[list[LineItem], list[str]]:
-    weight = profile_weight(layer.layer, layer.concept)
+    weight = profile_weight(layer.layer)
     context = {
         **values,
-        "count": layer.entities,
+        "count": layer.count,
         "length": layer.length,
         "area": layer.area,
         "weight": weight or 0.0,

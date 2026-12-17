@@ -7,6 +7,7 @@ returns them as a short list of questions with a suggested answer.
 from __future__ import annotations
 
 import collections
+import math
 from dataclasses import replace
 from itertools import pairwise
 
@@ -30,6 +31,14 @@ def _zones(values: list[float]) -> int:
     """Number of groups of ``values`` separated by more than :data:`VIEW_GAP`."""
     ordered = sorted(values)
     return 1 + sum(b - a > VIEW_GAP for a, b in pairwise(ordered))
+
+
+def outlier_limit(lengths: list[float]) -> tuple[float, float]:
+    """Median of ``lengths`` and the length above which an entity is atypical:
+    :data:`OUTLIER_FACTOR` times the median (none when the median is zero)."""
+    ordered = sorted(lengths)
+    median = ordered[len(ordered) // 2] if ordered else 0.0
+    return median, OUTLIER_FACTOR * median if median else math.inf
 
 
 def analyze(drawing: Drawing) -> DiagnosisResult:
@@ -71,15 +80,13 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
         # only structural layers are diagnosed: annotation, axes and details add noise
         if not PROFILE_NAME.match(name) and not STRUCTURAL_LAYER.match(name):
             continue
-        median = lengths[len(lengths) // 2]
+        median, limit = outlier_limit(lengths)
         total = sum(lengths)
 
         # For outline-drawn layers the outlier threshold is measured on the longer side, not
         # on the perimeter; otherwise every outline layer would trigger both alerts at once.
         outline_drawn = stats["outlines"] > stats["n"] * 0.5
-        outliers = (
-            [] if outline_drawn else [x for x in lengths if median and x > OUTLIER_FACTOR * median]
-        )
+        outliers = [] if outline_drawn else [x for x in lengths if x > limit]
         if outliers and stats["n"] > 2:
             decisions.append(
                 Decision(
@@ -131,8 +138,9 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
                 )
             )
 
+    sizes = drawing.block_sizes  # one pass over the drawing, not one per block name
     for name, inserts in blocks.most_common():
-        size = drawing.block_sizes.get(name)
+        size = sizes.get(name)
         if not size or inserts < 3:
             continue
         names = {name, *block_layers[name]}
@@ -163,11 +171,8 @@ def analyze(drawing: Drawing) -> DiagnosisResult:
 def without_outliers(shapes: list[Shape]) -> list[Shape]:
     """The shapes of one layer without those longer than :data:`OUTLIER_FACTOR` times the
     median length (the ``discard`` answer to an ``OUTLIER_ENTITY`` decision)."""
-    lengths = sorted(s.length for s in shapes)
-    if not lengths:
-        return shapes
-    median = lengths[len(lengths) // 2]
-    return [s for s in shapes if s.length <= OUTLIER_FACTOR * median]
+    _median, limit = outlier_limit([s.length for s in shapes])
+    return [s for s in shapes if s.length <= limit]
 
 
 def discard_outliers(drawing: Drawing, layers: set[str]) -> tuple[Drawing, list[str]]:

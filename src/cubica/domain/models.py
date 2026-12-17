@@ -101,6 +101,7 @@ class LayerClassification:
     confidence: int
     evidence: tuple[Evidence, ...]
     nested: int = 0  # closed outlines inside another outline: not counted in pieces or area
+    count: int = 0  # elements to count: blocks and closed outlines not inside another outline
 
 
 @dataclass(frozen=True)

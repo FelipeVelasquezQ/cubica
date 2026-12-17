@@ -40,7 +40,7 @@ def _area_footprints(entities: list[Shape | BlockInsert]) -> list[list[Point]]:
         for e in entities
         if isinstance(e, Shape) and e.closed and e.bbox and len(e.path) >= 3 and e.area > 0
     ]
-    nested = nested_outlines([e.bbox for e in outlines])
+    nested = nested_outlines(outlines)
     rings = [list(e.path) for i, e in enumerate(outlines) if i not in nested]
     rings += [_box_ring(e.bbox) for e in entities if isinstance(e, BlockInsert) and e.bbox]
     return rings

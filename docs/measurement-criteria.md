@@ -50,7 +50,7 @@ and every line item that uses one is marked as assumed.
 | wall | `ARC-WALL-MAS` | length | `wall_height`, `wall_thickness` |
 | floor | `ARC-FLR-TIL` | area | - |
 | ceiling | `ARC-CLG-SUS` | area | - |
-| purlin | `STR-ROOF-STL` | length | - |
+| purlin | `STR-ROOF-STL` | length | `purlin_weight`, only when the layer names no profile |
 
 A beam layer is a grade beam unless its name or its labels say it is suspended (`AEREA`,
 `ENTREPISO`, `NIVEL`, `LEVEL`, `N+3.20`, `VA-1`...). Foundation words (`CIMENTACION`, `AMARRE`,
@@ -58,7 +58,11 @@ A beam layer is a grade beam unless its name or its labels say it is suspended (
 beams and a warning says so, because the earthworks it adds would be wrong for suspended beams. A suspended choice is also reported, with the text that decided it.
 
 Pedestals, columns, steel profiles, trusses, rebar and MEP devices are counted or measured
-directly (by count, length or profile weight) without an assembly.
+directly (by count, length or profile weight) without an assembly. A count is the number of
+blocks (every item of an array or MINSERT grid) plus the closed outlines not drawn inside another
+one; loose lines on the layer, such as leaders, are not counted. A profile weight is read from the
+layer name only when it holds a designation of the profile table as a whole word (`IPE 200`,
+`PHR C 203x67`); otherwise the line item is not computed and a warning says so.
 
 ## Default assumptions
 
@@ -81,6 +85,7 @@ which the line item lists as `code=value` (for example `n_long=4` bars in a grad
 | `wall_height` | 2.8 | m | usual clear height |
 | `wall_thickness` | 0.15 | m | usual block masonry partition |
 | `purlin_spacing` | 1.1 | m | usual purlin spacing |
+| `purlin_weight` | 7.03 | kg/m | PHR C 203x67 channel, the usual purlin when the layer names no profile |
 | `waste` | 0.05 | - | fabrication waste |
 | `pipe_fittings` | 0.2 | - | fittings over pipe length |
 | `conduit_fittings` | 0.15 | - | fittings over conduit length |
