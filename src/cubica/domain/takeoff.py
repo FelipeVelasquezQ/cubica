@@ -125,6 +125,31 @@ SUSPENDED_BEAM_MAPPING = AssemblyMapping(
 )
 
 
+# Columns whose layer names no steel profile and that are drawn as closed outlines are concrete
+# columns: square, with the plan area of each outline, and the usual column height.
+CONCRETE_COLUMN_MAPPING = AssemblyMapping(
+    "STR-COL-RECT",
+    "area",
+    lambda layer, v: {
+        "N": layer.pieces,
+        "a": round(math.sqrt(layer.area / layer.pieces), 3),
+        "b": round(math.sqrt(layer.area / layer.pieces), 3),
+        "H": v["column_height"],
+    },
+    ("column_height",),
+)
+
+
+def is_concrete_column(layer: LayerClassification) -> bool:
+    """A column layer with no steel profile in its name and closed outlines to measure."""
+    return (
+        layer.concept == "column"
+        and profile_weight(layer.layer) is None
+        and layer.pieces > 0
+        and layer.area > 0
+    )
+
+
 # Purlins on a layer that names no profile weigh the usual purlin: an assumption, named on the
 # line item and asked in the application.
 DEFAULT_PURLIN_MAPPING = replace(ASSEMBLY_MAPPINGS["purlin"], assumptions=("purlin_weight",))
@@ -137,6 +162,12 @@ def is_suspended_beam(layer: LayerClassification) -> bool:
 
 def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]]:
     """The assembly mapping of a classified layer, and the warning its choice needs."""
+    if is_concrete_column(layer):
+        return CONCRETE_COLUMN_MAPPING, [
+            f"{layer.layer}: no steel profile in the layer name, so the columns are quantified "
+            f"as concrete, square, with the plan area of each outline; if they are steel, name "
+            f"the profile on the layer (for example 'COLUMNAS HEB200') and compute again"
+        ]
     mapping = ASSEMBLY_MAPPINGS[layer.concept]
     if layer.concept == "purlin" and profile_weight(layer.layer) is None:
         return DEFAULT_PURLIN_MAPPING, []
@@ -458,7 +489,7 @@ def build_line_items(
         concept = layer.concept
         if concept is None:
             continue
-        if concept in ASSEMBLY_MAPPINGS:
+        if concept in ASSEMBLY_MAPPINGS or is_concrete_column(layer):
             mapping, choice_warnings = _mapping_for(layer)
             new_items, new_warnings = _assembly_items(layer, mapping, values, library, criteria)
             new_warnings = choice_warnings + new_warnings

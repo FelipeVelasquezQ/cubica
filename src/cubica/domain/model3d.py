@@ -65,9 +65,14 @@ class QuantityModel:
     checks: tuple[str, ...]  # what the model shows that the numbers alone do not
 
 
-def parts(concept: str, values: dict[str, float], suspended: bool = False) -> list[Part]:
+def parts(
+    concept: str, values: dict[str, float], suspended: bool = False, concrete: bool = False
+) -> list[Part]:
     """The solids one footprint (or one drawn line) of ``concept`` produces, from the take-off's
-    assumptions. Concepts without a volume (devices, pipes, finishes) produce none."""
+    assumptions. Concepts without a volume (devices, pipes, finishes) produce none.
+
+    ``suspended``: a beam or slab above ground; ``concrete``: a column without a steel profile.
+    """
     exc, ftg = values["excavation_depth"], values["footing_depth"]
     ped_top = -exc + ftg + values["pedestal_height"]
     column = values["column_height"]
@@ -106,7 +111,8 @@ def parts(concept: str, values: dict[str, float], suspended: bool = False) -> li
             )
         ]
     if concept == "column":
-        return [Part("column", "steel", "outline", 0.0, 0.0, column, ("column_height",))]
+        material = "concrete" if concrete else "steel"
+        return [Part("column", material, "outline", 0.0, 0.0, column, ("column_height",))]
     if concept == "slab":
         slab = values["slab_thickness"]
         return [Part("slab", "concrete", "outline", 0.0, 0.0, slab, ("slab_thickness",))]

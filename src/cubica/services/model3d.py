@@ -12,7 +12,7 @@ import collections
 from cubica.domain.model3d import AREA_CONCEPTS, QuantityModel, Solid, model_checks, parts
 from cubica.domain.models import BlockInsert, Drawing, LayerClassification, Point, Shape
 from cubica.domain.tables import ASSUMPTIONS
-from cubica.domain.takeoff import is_suspended_beam
+from cubica.domain.takeoff import is_concrete_column, is_suspended_beam
 from cubica.domain.wording import count
 from cubica.infrastructure.dxf.geometry import (
     bbox_centre,
@@ -85,7 +85,7 @@ def build_model(
         if concept is None:
             continue
         suspended = concept == "beam" and is_suspended_beam(layer)
-        layer_parts = parts(concept, values, suspended)
+        layer_parts = parts(concept, values, suspended, concrete=is_concrete_column(layer))
         if not layer_parts:
             notes.append(f"{layer.layer}: {concept} is quantified but has no volume to draw")
             continue
