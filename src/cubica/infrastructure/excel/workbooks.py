@@ -113,7 +113,7 @@ def write_project_workbook(
             line.unit,
             line.quantity,
             line.formula,
-            ", ".join(line.assumptions),
+            ", ".join(t(name) for name in line.assumptions),
         )
         for j, value in enumerate(values, 1):
             cell = w3.cell(row=i, column=j, value=value)
