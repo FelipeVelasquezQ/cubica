@@ -88,7 +88,7 @@ def _lines(view) -> list[str]:
 
 
 def test_startup_reports_the_library(window):
-    assert "Library loaded: 25 assemblies" in _log(window)
+    assert "Library loaded: 26 assemblies" in _log(window)
 
 
 def test_opening_a_plan_analyses_it(app, synthetic_plan):

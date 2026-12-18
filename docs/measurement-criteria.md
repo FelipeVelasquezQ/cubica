@@ -18,10 +18,10 @@ two units, and the take-off never adds quantities of different units.
 | `MC_BULKING` | Bulking factor for haul-off of surplus | `1.00`, `1.20`, `1.25`, `1.30` | `1.00` | MEP-PIPE-TRN, STR-BEAM-GRD, STR-FTG-ISO |
 | `MC_CEILING_VOIDS` | Are ceiling voids deducted? | `yes`, `no` | `yes` | ARC-CLG-SUS |
 | `MC_COLUMN_HEIGHT` | Is column height measured clear between slabs or floor to floor? | `clear`, `floor_to_floor` | `clear` | STR-COL-RECT |
-| `MC_DEDUCT_VOIDS` | Are slab voids deducted? | `yes`, `no` | `yes` | STR-SLAB-JST, STR-SLAB-SOG |
+| `MC_DEDUCT_VOIDS` | Are slab voids deducted? | `yes`, `no` | `yes` | STR-SLAB-JST, STR-SLAB-SOG, STR-SLAB-SUS |
 | `MC_EXC_OVERBREAK` | Is excavation paid with working overbreak? | `theoretical_profile`, `with_overbreak` | `theoretical_profile` | STR-FTG-ISO |
 | `MC_FLOOR_WASTE` | Is tile waste included in the quantity or in the cost item? | `in_quantity`, `in_cost_item` | `in_quantity` | ARC-FLR-TIL |
-| `MC_FORMWORK_ITEM` | Is formwork paid as a separate item or included in the concrete cost item? | `separate_item`, `included_in_cost_item` | `included_in_cost_item` | STR-BEAM-GRD, STR-BEAM-SUS, STR-COL-RECT, STR-FTG-ISO, STR-SLAB-JST, STR-WALL-SHR |
+| `MC_FORMWORK_ITEM` | Is formwork paid as a separate item or included in the concrete cost item? | `separate_item`, `included_in_cost_item` | `included_in_cost_item` | STR-BEAM-GRD, STR-BEAM-SUS, STR-COL-RECT, STR-FTG-ISO, STR-SLAB-JST, STR-SLAB-SUS, STR-WALL-SHR |
 | `MC_GRADE_BEAM_LENGTH` | Is the grade beam measured centre to centre or deducting footings? | `centre_to_centre`, `deduct_footings` | `centre_to_centre` | STR-BEAM-GRD |
 | `MC_OPENING_DEDUCTION` | From what area are openings deducted? | `no_deduction`, `0.50`, `2.00` | `2.00` | ARC-WALL-MAS, ARC-WALL-PVP |
 | `MC_PVP_FINISH` | Is the surface finish included in the wall? | `included`, `separate_item` | `included` | ARC-WALL-PVP |

@@ -180,3 +180,14 @@ def test_checks_need_footings():
     # Hp = 0.20 puts the top at -1.00 + 0.35 + 0.20 = -0.45, below ground by more than 0.15
     (check,) = model_checks({**DEFAULTS, "pedestal_height": 0.2}, {"footing"})
     assert check.startswith("Pedestals end 0.45 m below ground")
+
+
+def test_suspended_slabs_sit_on_the_columns_and_unprofiled_columns_are_concrete():
+    values = {key: a.value for key, a in ASSUMPTIONS.items()}
+    (slab,) = parts("slab", values, suspended=True)
+    top = values["column_height"]
+    assert (slab.z0, slab.z1) == pytest.approx((top - values["slab_thickness"], top))
+    (on_grade,) = parts("slab", values)
+    assert on_grade.z0 == 0.0
+    assert parts("column", values, concrete=True)[0].material == "concrete"
+    assert parts("column", values)[0].material == "steel"

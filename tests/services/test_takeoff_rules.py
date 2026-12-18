@@ -353,12 +353,34 @@ def test_columns_without_a_steel_profile_get_no_base_plates(library):
     assert any("may be concrete" in w and "'Base plate'" in w for w in warnings)
 
 
+def test_columns_drawn_as_outlines_without_a_profile_are_concrete(library):
+    # 6 columns of 0.30 x 0.30 m (0.54 m2 of outlines) and the usual 3.60 m column height
+    columns = LayerClassification(
+        "COLUMNAS", "area", "m2", 6, 7.2, 0.54, 6, 0.3, "column", None, 3, (), count=6
+    )
+    items, warnings = build_line_items([columns], library)
+    by_name = {i.description: i for i in items}
+    # concrete: 6 x 0.30 x 0.30 x 3.60 = 1.944 m3
+    assert by_name["Column concrete"].quantity == 1.94
+    assert by_name["Column concrete"].assembly == "STR-COL-RECT"
+    assert "column_height" in by_name["Column concrete"].assumptions
+    assert "Column reinforcing steel" in by_name
+    assert not {"Steel column", "Base plate", "Anchor bolts"} & by_name.keys()
+    assert any("quantified as concrete" in w for w in warnings)
+
+
 def test_a_suspended_slab_is_flagged(library):
     slab = LayerClassification(
         "LOSA DE ENTREPISO", "area", "m2", 1, 36.0, 80.0, 1, 36.0, "slab", None, 3, (), count=1
     )
-    _items, warnings = build_line_items([slab], library)
+    items, warnings = build_line_items([slab], library)
     assert any("suspended slab" in w and "ENTREPISO" in w for w in warnings)
+    # 80 m2 x 0.10 m = 8.00 m3 of concrete; no subbase; formwork is in the concrete item
+    assert [(i.description, i.quantity, i.assembly) for i in items] == [
+        ("Solid suspended slab concrete", 8.0, "STR-SLAB-SUS")
+    ]
+    items, _ = build_line_items([slab], library, criteria={"MC_FORMWORK_ITEM": "separate_item"})
+    assert ("Slab formwork and shoring", 80.0) in [(i.description, i.quantity) for i in items]
     for name in ("LOSA DE CONTRAPISO", "LOSA N+0.15", "PLACA NIVEL 1", "CONTRAPISO AREA 2"):
         # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
         _items, warnings = build_line_items([replace(slab, layer=name)], library)

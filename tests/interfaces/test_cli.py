@@ -13,7 +13,7 @@ ROOT_EXAMPLES = "examples"
 
 def test_validate(capsys):
     assert main(["validate"]) == 0
-    assert "NO ERRORS - 25 assemblies loaded" in capsys.readouterr().out
+    assert "NO ERRORS - 26 assemblies loaded" in capsys.readouterr().out
 
 
 def test_quantities_writes_the_workbook(tmp_path, capsys):

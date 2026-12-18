@@ -70,3 +70,33 @@ def test_workbook_lists_values_and_points_to_review(demo, library, tmp_path):
     assert count == len(takeoff.consolidated)
     sheets = openpyxl.load_workbook(tmp_path / "q.xlsx").sheetnames
     assert {"Quantities", "Assumptions", "Review"} <= set(sheets)
+
+
+def test_workbook_words_every_text_through_translate(demo, library, tmp_path):
+    paths, plans = demo
+    takeoff = quick_takeoff.compute(plans, library)
+    values = {key: a.value for key, a in ASSUMPTIONS.items()}
+    names = {
+        "Quantities": "Cantidades",
+        "Footing concrete": "Concreto de zapatas",
+        "wall_height": "Altura de muro",
+    }
+    seen: set[str] = set()
+
+    def translate(text: str) -> str:
+        seen.add(text)
+        return names.get(text, text)
+
+    target = tmp_path / "es.xlsx"
+    quick_takeoff.write_workbook(takeoff, library, paths, values, target, translate)
+    book = openpyxl.load_workbook(target)
+    assert "Cantidades" in book.sheetnames and "Quantities" not in book.sheetnames
+    column = [c.value for c in book["Cantidades"]["B"]]
+    assert "Concreto de zapatas" in column and "Footing concrete" not in column
+    # headings, warnings, assumption names and sources go through it too
+    assert {"DESCRIPTION", "POINTS TO REVIEW", takeoff.warnings[0]} <= seen
+    used = [c.value or "" for c in book["Detail per element"]["K"]]
+    assert any("Altura de muro" in text for text in used)
+    assert not any("wall_height" in text for text in used)
+    # the totals still add the renamed detail sheet
+    assert "Detail per element" in book["Cantidades"]["D4"].value
