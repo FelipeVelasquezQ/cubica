@@ -76,14 +76,18 @@ def write_workbook(
     plan_paths: Sequence[str],
     values: dict[str, float],
     target: str | Path,
+    translate: Callable[[str], str] | None = None,
 ) -> int:
     """Write ``takeoff`` to the Excel workbook ``target``; return the consolidated item count.
-    ``values`` are every assumption as used, listed on their own sheet."""
+    ``values`` are every assumption as used, listed on their own sheet; ``translate`` words the
+    workbook in another language (see ``write_project_workbook``)."""
     project = {
         "name": "Quantities taken from the plans",
         "plans": ", ".join(PurePath(p).name for p in plan_paths),
         "date": datetime.date.today().isoformat(),
     }
     project_takeoff = takeoff_from_line_items(takeoff.items, library, project)
-    _detail, count = write_project_workbook(project_takeoff, target, values, takeoff.warnings)
+    _detail, count = write_project_workbook(
+        project_takeoff, target, values, takeoff.warnings, translate
+    )
     return count
