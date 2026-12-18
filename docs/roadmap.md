@@ -31,8 +31,8 @@ service detects them yet:
 - Concrete columns are taken as square, with the plan area of each outline; rectangular sections
   would need the two sides of each outline. Columns drawn as loose lines or blocks without a
   steel profile are not quantified (a warning says so).
-- Suspended slabs are quantified as slabs on grade with a warning; an assembly with formwork and
-  shoring, and without subbase, is missing.
+- Suspended slabs are quantified as solid slabs (STR-SLAB-SUS) without reinforcing steel, which
+  needs the slab design; joist slabs (STR-SLAB-JST) need the slab's two sides, not read yet.
 
 ## Product
 

@@ -115,6 +115,9 @@ def parts(
         return [Part("column", material, "outline", 0.0, 0.0, column, ("column_height",))]
     if concept == "slab":
         slab = values["slab_thickness"]
+        if suspended:  # STR-SLAB-SUS: on top of the columns
+            used = ("column_height", "slab_thickness")
+            return [Part("slab", "concrete", "outline", 0.0, column - slab, column, used)]
         return [Part("slab", "concrete", "outline", 0.0, 0.0, slab, ("slab_thickness",))]
     if concept == "wall":
         return [

@@ -125,6 +125,16 @@ SUSPENDED_BEAM_MAPPING = AssemblyMapping(
 )
 
 
+# Slabs whose layer or labels say they are suspended (vocabulary.suspended_slab_mark): no
+# subbase; formwork and shoring follow the contract criterion; reinforcing steel needs the design.
+SUSPENDED_SLAB_MAPPING = AssemblyMapping(
+    "STR-SLAB-SUS",
+    "area",
+    lambda layer, v: {"area": layer.area, "e": v["slab_thickness"]},
+    ("slab_thickness",),
+)
+
+
 # Columns whose layer names no steel profile and that are drawn as closed outlines are concrete
 # columns: square, with the plan area of each outline, and the usual column height.
 CONCRETE_COLUMN_MAPPING = AssemblyMapping(
@@ -155,6 +165,14 @@ def is_concrete_column(layer: LayerClassification) -> bool:
 DEFAULT_PURLIN_MAPPING = replace(ASSEMBLY_MAPPINGS["purlin"], assumptions=("purlin_weight",))
 
 
+def is_suspended_slab(layer: LayerClassification) -> bool:
+    """Whether a slab layer is quantified as a suspended slab rather than a slab on grade."""
+    return (
+        layer.concept == "slab"
+        and suspended_slab_mark([layer.layer, *(e.text for e in layer.evidence)]) is not None
+    )
+
+
 def is_suspended_beam(layer: LayerClassification) -> bool:
     """Whether a beam layer is quantified as suspended beams rather than grade beams."""
     return beam_level([layer.layer, *(e.text for e in layer.evidence)]) == "suspended"
@@ -172,13 +190,13 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
     if layer.concept == "purlin" and profile_weight(layer.layer) is None:
         return DEFAULT_PURLIN_MAPPING, []
     if layer.concept == "slab":
-        mark = suspended_slab_mark([layer.layer, *(e.text for e in layer.evidence)])
-        if mark:
-            # the library has no suspended slab: the slab on grade is computed and flagged
-            return mapping, [
-                f"{layer.layer}: quantified as a slab on grade, but '{mark}' says it is a "
-                f"suspended slab; its granular subbase does not apply, and formwork and shoring "
-                f"are not computed"
+        if is_suspended_slab(layer):
+            mark = suspended_slab_mark([layer.layer, *(e.text for e in layer.evidence)])
+            return SUSPENDED_SLAB_MAPPING, [
+                f"{layer.layer}: quantified as a solid suspended slab because of '{mark}' (no "
+                f"subbase); its reinforcing steel is not computed, it needs the slab design. If "
+                f"it is a slab on grade, rename the layer (for example 'PLACA CONTRAPISO') and "
+                f"compute again"
             ]
         return mapping, []
     if layer.concept != "beam":

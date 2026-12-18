@@ -373,8 +373,14 @@ def test_a_suspended_slab_is_flagged(library):
     slab = LayerClassification(
         "LOSA DE ENTREPISO", "area", "m2", 1, 36.0, 80.0, 1, 36.0, "slab", None, 3, (), count=1
     )
-    _items, warnings = build_line_items([slab], library)
+    items, warnings = build_line_items([slab], library)
     assert any("suspended slab" in w and "ENTREPISO" in w for w in warnings)
+    # 80 m2 x 0.10 m = 8.00 m3 of concrete; no subbase; formwork is in the concrete item
+    assert [(i.description, i.quantity, i.assembly) for i in items] == [
+        ("Solid suspended slab concrete", 8.0, "STR-SLAB-SUS")
+    ]
+    items, _ = build_line_items([slab], library, criteria={"MC_FORMWORK_ITEM": "separate_item"})
+    assert ("Slab formwork and shoring", 80.0) in [(i.description, i.quantity) for i in items]
     for name in ("LOSA DE CONTRAPISO", "LOSA N+0.15", "PLACA NIVEL 1", "CONTRAPISO AREA 2"):
         # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
         _items, warnings = build_line_items([replace(slab, layer=name)], library)
