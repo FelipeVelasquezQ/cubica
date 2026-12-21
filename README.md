@@ -19,13 +19,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FelipeVelasquezQ/cubica/releases/latest">Download</a> ·
+  <a href="https://github.com/FelipeVelasquezQ/cubica/releases/latest"><b>⬇️ Download for Windows</b></a><br>
+  <sub>Unzip <code>Cubica-&lt;version&gt;-windows.zip</code> and run <code>Cubica.exe</code>. No installation, no Python.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/img/demo.gif" alt="From two demonstration plans to the Excel workbook in four steps" width="960">
+</p>
+
+<p align="center">
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="docs/accuracy.md">Accuracy and limits</a>
 </p>
-
-![Quantities, grouped by chapter, with the origin of each line](docs/img/app-4-quantities.png)
 
 ## Why it exists
 
@@ -42,6 +48,7 @@ assumptions**, so a take-off can be defended in a bid review instead of trusted 
 - 📋 **Contract criteria, not drawing guesses**: overbreak, opening deductions and waste change how quantities are paid.
 - 🚨 **Nothing dropped silently**: every line is *measured* or *assumed*, and whatever cannot be measured becomes a visible warning.
 - 🧊 **3D check**: draws the take-off in 3D; change a wall height and every quantity is computed again.
+- 🌎 **English or Spanish**: the window and the Excel workbook, chosen by the user.
 
 <details>
 <summary>More detail on each feature</summary>
@@ -121,7 +128,8 @@ The window follows the work in four steps, listed on the left with what each one
    the formula. Points to review come most important first; a pedestal that may also be counted
    with its footing is flagged on its line.
 
-**Export to Excel** writes the workbook: Project, Quantities, Measurement criteria, Detail per
+The language menu at the top right switches the window and the workbook between English and
+Spanish from the next start. **Export to Excel** writes the workbook: Project, Quantities, Measurement criteria, Detail per
 element, Assumptions and Review. **3D model** draws the take-off of each plan: footings in their
 pits with pedestals, grade beams in their trenches, walls, slabs and steel. Click an element or a
 layer to see what was measured and what was assumed; try another wall height or founding depth
@@ -136,8 +144,8 @@ values**. It is a check of the take-off, not a building model. See
 
 | Command | Question it answers |
 |---|---|
-| `cubica takeoff plan.dwg [more …] -o Quantities.xlsx` | Quick take-off of whole plans, with the points to review. |
-| `cubica demo [folder]` | The quick take-off of two demonstration plans written to `folder`. |
+| `cubica takeoff plan.dwg [more …] -o Quantities.xlsx [-l es]` | Quick take-off of whole plans, with the points to review. |
+| `cubica demo [folder] [-l es]` | The quick take-off of two demonstration plans written to `folder`. |
 | `cubica inventory plan.dxf [more.dxf …]` | Is the information enough to bid? |
 | `cubica classify plan.dxf` | What does each layer represent? |
 | `cubica diagnose plan.dxf -o decisions.json` | Which decisions must be made before measuring? |
@@ -146,7 +154,8 @@ values**. It is a check of the take-off, not a building model. See
 | `cubica quantities package.json Quantities.xlsx` | Compute and export the quantity workbook. |
 | `cubica validate` | Is the assembly library consistent? |
 
-Run them as `.venv\Scripts\python -m cubica …`. Answer a decision by adding `"answer"` to it in
+Run them as `.venv\Scripts\python -m cubica …`. `-l es` writes the workbook in Spanish;
+`cubica gui --language es` opens the window in Spanish. Answer a decision by adding `"answer"` to it in
 `decisions.json` (for example `"discard"` for an outlier entity) and pass the file to `measure`.
 Start from `examples/templates/`, or try the complete example:
 
@@ -219,7 +228,7 @@ Commits co-authored by the agent are kept as they are, so the history shows how 
 
 ## 📈 Project status
 
-Version 0.3.0 is released. CUBICA is an independent project, used on demonstration and sample
+Version 0.4.0 is released. CUBICA is an independent project, used on demonstration and sample
 plans; it quantifies what a design says to build and does not check structural, hydraulic or
 electrical design. What is verified and the known limits are in
 [docs/accuracy.md](docs/accuracy.md); next steps in [docs/roadmap.md](docs/roadmap.md).
