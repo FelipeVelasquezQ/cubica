@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -367,6 +368,18 @@ def test_columns_drawn_as_outlines_without_a_profile_are_concrete(library):
     assert "Column reinforcing steel" in by_name
     assert not {"Steel column", "Base plate", "Anchor bolts"} & by_name.keys()
     assert any("quantified as concrete" in w for w in warnings)
+
+
+def test_the_profile_the_column_warnings_suggest_is_recognised(library):
+    # the warnings tell the user how to name a steel profile; that name must then work
+    lines = _layer("COLUMNAS", "column", 6)
+    outlines = LayerClassification(
+        "COLUMNAS", "area", "m2", 6, 7.2, 0.54, 6, 0.3, "column", None, 3, (), count=6
+    )
+    for layer in (lines, outlines):
+        _, warnings = build_line_items([layer], library)
+        suggested = re.search(r"for example '([^']+)'", " ".join(warnings)).group(1)
+        assert profile_weight(suggested) is not None, suggested
 
 
 def test_a_suspended_slab_is_flagged(library):

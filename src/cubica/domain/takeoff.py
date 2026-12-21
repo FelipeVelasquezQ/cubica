@@ -184,7 +184,7 @@ def _mapping_for(layer: LayerClassification) -> tuple[AssemblyMapping, list[str]
         return CONCRETE_COLUMN_MAPPING, [
             f"{layer.layer}: no steel profile in the layer name, so the columns are quantified "
             f"as concrete, square, with the plan area of each outline; if they are steel, name "
-            f"the profile on the layer (for example 'COLUMNAS HEB200') and compute again"
+            f"the profile on the layer (for example 'COLUMNAS HEA200') and compute again"
         ]
     mapping = ASSEMBLY_MAPPINGS[layer.concept]
     if layer.concept == "purlin" and profile_weight(layer.layer) is None:
@@ -429,7 +429,7 @@ def _direct_items(
         warnings.append(
             f"{layer.layer}: no steel profile in the layer name, so the elements may be concrete; "
             f"{described} were not computed. Name the profile on the layer (for example "
-            f"'COLUMNAS HEB200') or quantify concrete columns by hand"
+            f"'COLUMNAS HEA200') or quantify concrete columns by hand"
         )
         return items, warnings
     for description, unit, formula in DIRECT_RULES[layer.concept]:
