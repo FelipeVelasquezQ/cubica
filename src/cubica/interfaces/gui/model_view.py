@@ -50,6 +50,7 @@ from cubica.interfaces.gui.theme import (
     TITLE,
 )
 from cubica.interfaces.gui.widgets import ChipRow, KpiTile, ScrolledFrame, caption, card, strong
+from cubica.interfaces.language import t
 from cubica.services.classification import CONFIDENT_SCORE
 
 DIMMED = 0.72  # how far the elements outside the selection fade into the background
@@ -157,7 +158,7 @@ class ModelWindow(tk.Toplevel):
     def _build_toolbar(self) -> None:
         bar = tk.Frame(self, bg=PAPER, padx=16, pady=10)
         bar.pack(fill="x")
-        ttk.Label(bar, text="Plan", style="CardDim.TLabel").pack(side="left")
+        ttk.Label(bar, text=t("Plan"), style="CardDim.TLabel").pack(side="left")
         self.plan_box = ttk.Combobox(
             bar, values=[p.name for p in self.plans], state="readonly", width=28, font=SMALL
         )
@@ -171,13 +172,13 @@ class ModelWindow(tk.Toplevel):
             ttk.Button(
                 bar, text=text, style="Light.TButton", command=lambda s=step: self.rotate(s)
             ).pack(side="left", padx=(0, 6))
-        ttk.Button(bar, text="Fit", style="Light.TButton", command=self.fit).pack(
+        ttk.Button(bar, text=t("Fit"), style="Light.TButton", command=self.fit).pack(
             side="left", padx=(0, 18)
         )
         for text, value in (("Material", "material"), ("Plan or assumed", "origin")):
             ttk.Radiobutton(
                 bar,
-                text=text,
+                text=t(text),
                 value=value,
                 variable=self.mode,
                 style="Card.TRadiobutton",
@@ -185,13 +186,13 @@ class ModelWindow(tk.Toplevel):
             ).pack(side="left", padx=(0, 10))
         ttk.Checkbutton(
             bar,
-            text="Slabs",
+            text=t("Slabs"),
             variable=self.show_slabs,
             style="Card.TCheckbutton",
             command=self._show_slabs,
         ).pack(side="left", padx=(8, 0))
         self.btn_use = ttk.Button(
-            bar, text="Use these values", style="Action.TButton", command=self.use_values
+            bar, text=t("Use these values"), style="Action.TButton", command=self.use_values
         )
         tk.Frame(self, bg=GRID, height=1).pack(fill="x")
 
@@ -212,12 +213,12 @@ class ModelWindow(tk.Toplevel):
         self.layer_title.pack(anchor="w")
         self.layer_info = ttk.Label(detail, style="CardDim.TLabel", wraplength=WRAP)
         self.layer_info.pack(anchor="w", pady=(2, 10))
-        tk.Label(detail, text="From the plan", bg=PAPER, fg=LINE, font=LABEL).pack(anchor="w")
+        tk.Label(detail, text=t("From the plan"), bg=PAPER, fg=LINE, font=LABEL).pack(anchor="w")
         self.from_plan = tk.Label(
             detail, bg=PAPER, fg=INK, font=SMALL, justify="left", wraplength=WRAP
         )
         self.from_plan.pack(anchor="w", pady=(2, 8))
-        tk.Label(detail, text="Assumed", bg=PAPER, fg=AMBER_DARK, font=LABEL).pack(anchor="w")
+        tk.Label(detail, text=t("Assumed"), bg=PAPER, fg=AMBER_DARK, font=LABEL).pack(anchor="w")
         self.assumed = tk.Frame(detail, bg=PAPER)
         self.assumed.pack(fill="x", pady=(2, 0))
         self.assumed.columnconfigure(0, weight=1)
@@ -226,9 +227,9 @@ class ModelWindow(tk.Toplevel):
         self.table = ttk.Treeview(
             rows, columns=("qty", "change"), height=7, style="Small.Treeview", selectmode="none"
         )
-        self.table.heading("#0", text="LINE ITEM", anchor="w")
-        self.table.heading("qty", text="QUANTITY", anchor="e")
-        self.table.heading("change", text="CHANGE", anchor="e")
+        self.table.heading("#0", text=t("LINE ITEM"), anchor="w")
+        self.table.heading("qty", text=t("QUANTITY"), anchor="e")
+        self.table.heading("change", text=t("CHANGE"), anchor="e")
         self.table.column("#0", width=200)
         self.table.column("qty", width=95, anchor="e")
         self.table.column("change", width=60, anchor="e")
@@ -289,7 +290,7 @@ class ModelWindow(tk.Toplevel):
         """A plan with nothing to draw says why, instead of an empty canvas."""
         quantified = [x for x in self.plan.layers if x.concept]
         self.canvas.create_text(
-            28, 28, anchor="nw", fill="white", font=TITLE, text="Nothing to draw for this plan"
+            28, 28, anchor="nw", fill="white", font=TITLE, text=t("Nothing to draw for this plan")
         )
         self.canvas.create_text(
             28,
@@ -298,8 +299,10 @@ class ModelWindow(tk.Toplevel):
             fill=DIM_DARK,
             font=BODY,
             width=520,
-            text=f"{count(len(quantified), 'layer')} quantified, none with a volume (devices, "
-            f"pipes, finishes). Their line items are listed on the right; 'Not drawn' says why.",
+            text=t(
+                f"{count(len(quantified), 'layer')} quantified, none with a volume (devices, "
+                f"pipes, finishes). Their line items are listed on the right; 'Not drawn' says why."
+            ),
         )
 
     def _draw_labels(self) -> None:
@@ -370,7 +373,7 @@ class ModelWindow(tk.Toplevel):
             fill=DIM_DARK,
             font=SMALL,
             tags="legend",
-            text=f"{len(self.plan.model.solids)} solids{turn} · drag to move, wheel to zoom",
+            text=t(f"{len(self.plan.model.solids)} solids{turn} · drag to move, wheel to zoom"),
         )
 
     # Zoom and pan act on the drawn items only: the model is not projected again.
@@ -490,7 +493,7 @@ class ModelWindow(tk.Toplevel):
                 iid=layer,
                 text=f"  {layer}",
                 image=self._swatch(colour),
-                values=(presenters.measure_text(found) if found else "",),
+                values=(t(presenters.measure_text(found)) if found else "",),
             )
         tree.configure(height=max(1, min(len(colours), 8)))
 
@@ -504,11 +507,13 @@ class ModelWindow(tk.Toplevel):
         base = self._base_plan()
         if layer is None:
             self.layer_title.config(text=self.plan.name)
-            self.layer_info.config(text="Click an element or a layer to trace its quantities.")
+            self.layer_info.config(text=t("Click an element or a layer to trace its quantities."))
             drawn = {s.layer for s in self.plan.model.solids}
             self.from_plan.config(
-                text=f"{count(len(drawn), 'layer')} drawn\n"
-                f"{count(len(self.plan.layers), 'layer')} read"
+                text=t(
+                    f"{count(len(drawn), 'layer')} drawn\n"
+                    f"{count(len(self.plan.layers), 'layer')} read"
+                )
             )
             names = sorted({n for s in self.plan.model.solids for n in s.assumed})
             self._list_items(self.plan.items, base.items)
@@ -516,16 +521,18 @@ class ModelWindow(tk.Toplevel):
             self.layer_title.config(text=layer.layer)
             recognised = layer.confidence >= CONFIDENT_SCORE
             self.layer_info.config(
-                text=f"{presenters.concept_label(layer.concept)} · "
-                f"{presenters.discipline_name(layer.discipline)} · "
-                + ("recognised" if recognised else "to confirm in Layers")
+                text=t(
+                    f"{presenters.concept_label(layer.concept)} · "
+                    f"{presenters.discipline_name(layer.discipline)} · "
+                    + ("recognised" if recognised else "to confirm in Layers")
+                )
             )
             measured = [f"{layer.entities} entities"]
             if layer.pieces:
                 measured.append(f"{layer.pieces} pieces, {layer.area:,.2f} m2")
             if layer.length:
                 measured.append(f"{layer.length:,.2f} m drawn")
-            self.from_plan.config(text="\n".join(measured))
+            self.from_plan.config(text=t("\n".join(measured)))
             solids = [s for s in self.plan.model.solids if s.layer == layer.layer]
             names = sorted({n for s in solids for n in s.assumed})
             self._list_items(
@@ -543,8 +550,8 @@ class ModelWindow(tk.Toplevel):
             self.table.insert(
                 "",
                 "end",
-                text=item.description,
-                values=(f"{item.quantity:,.2f} {item.unit}", f"{delta:+,.2f}" if delta else "—"),
+                text=t(item.description),
+                values=(t(f"{item.quantity:,.2f} {item.unit}"), f"{delta:+,.2f}" if delta else "—"),
                 tags=("changed",) if delta else (),
             )
 
@@ -564,7 +571,7 @@ class ModelWindow(tk.Toplevel):
         for child in self.assumed.winfo_children():
             child.destroy()
         if not names:
-            tk.Label(self.assumed, text="No value assumed", bg=PAPER, fg=DIM, font=SMALL).grid(
+            tk.Label(self.assumed, text=t("No value assumed"), bg=PAPER, fg=DIM, font=SMALL).grid(
                 row=0, column=0, sticky="w"
             )
             return
@@ -575,17 +582,17 @@ class ModelWindow(tk.Toplevel):
             state = self.assumption_state(name)
             tk.Label(
                 self.assumed,
-                text=label,
+                text=t(label),
                 bg=PAPER,
                 fg=INK,
                 font=SMALL,
                 wraplength=WRAP - 170,
                 justify="left",
             ).grid(row=row, column=0, sticky="w")
-            tk.Label(self.assumed, text=value, bg=PAPER, fg=INK, font=DATA).grid(
+            tk.Label(self.assumed, text=t(value), bg=PAPER, fg=INK, font=DATA).grid(
                 row=row, column=1, sticky="e"
             )
-            tk.Label(self.assumed, text=state, bg=PAPER, fg=colours[state], font=SMALL).grid(
+            tk.Label(self.assumed, text=t(state), bg=PAPER, fg=colours[state], font=SMALL).grid(
                 row=row, column=2, sticky="e", padx=(10, 0)
             )
 
@@ -599,7 +606,7 @@ class ModelWindow(tk.Toplevel):
         if not checks:
             tk.Label(
                 box,
-                text="Nothing to report: the stacked pieces agree.",
+                text=t("Nothing to report: the stacked pieces agree."),
                 bg=PAPER,
                 fg=DIM,
                 font=SMALL,
@@ -617,7 +624,7 @@ class ModelWindow(tk.Toplevel):
         row.pack(fill="x", pady=(6, 0))
         tk.Label(row, text="●", bg=PAPER, fg=colour, font=SMALL).pack(side="left", anchor="n")
         tk.Label(
-            row, text=text, bg=PAPER, fg=INK, font=SMALL, wraplength=WRAP - 20, justify="left"
+            row, text=t(text), bg=PAPER, fg=INK, font=SMALL, wraplength=WRAP - 20, justify="left"
         ).pack(side="left", padx=(6, 0))
 
     def _fill_figures(self) -> None:
@@ -650,7 +657,7 @@ class ModelWindow(tk.Toplevel):
             group.grid(row=0, column=column, sticky="w", padx=(0, 28))
             tk.Label(
                 group,
-                text=f"What if the {presenters.assumption_label(key).lower()} is…",
+                text=t(f"What if the {presenters.name_of(key).lower()} is…"),
                 bg=INK,
                 fg=GRID,
                 font=SMALL,
@@ -664,8 +671,11 @@ class ModelWindow(tk.Toplevel):
             ).pack(anchor="w")
         tk.Label(
             self.what_if,
-            text="Ringed: the usual value. Every number here is computed again by the same "
-            "assemblies that fill the workbook; the take-off changes only with 'Use these values'.",
+            text=t(
+                "Ringed: the usual value. Every number here is computed again by the same "
+                "assemblies that fill the workbook; the take-off changes only with "
+                "'Use these values'."
+            ),
             bg=INK,
             fg=DIM_DARK,
             font=SMALL,

@@ -33,11 +33,19 @@ from cubica.domain.models import (
 )
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import build_line_items, required_assumptions
+from cubica.domain.translation import ENGLISH
 from cubica.domain.wording import count
 from cubica.infrastructure import dwg_converter
 from cubica.infrastructure.dxf.extraction import read_drawing
 from cubica.infrastructure.json_files import load_learned_layers, save_learned_layers
 from cubica.infrastructure.library_repository import load_library
+from cubica.infrastructure.locales import (
+    UnknownLanguageError,
+    available_languages,
+    load_catalogue,
+    save_language,
+    saved_language,
+)
 from cubica.infrastructure.paths import library_path
 from cubica.interfaces import text_reports
 from cubica.interfaces.gui import presenters
@@ -61,6 +69,9 @@ from cubica.interfaces.gui.views.plans import PlansView
 from cubica.interfaces.gui.views.quantities import QuantitiesView
 from cubica.interfaces.gui.views.values import ValuesView
 from cubica.interfaces.gui.widgets import StepButton, caption, elide, strong
+from cubica.interfaces.language import catalogue as current_catalogue
+from cubica.interfaces.language import t
+from cubica.interfaces.language import use as use_language
 from cubica.services import inventory, quick_takeoff
 from cubica.services.classification import CONFIDENT_SCORE
 from cubica.services.model3d import build_model
@@ -124,7 +135,7 @@ class CubicaApp(tk.Tk):
         footer.pack(fill="x", side="bottom")
         footer.pack_propagate(False)
         tk.Frame(footer, bg=GRID, height=1).pack(fill="x", side="top")
-        self.status = ttk.Label(footer, text="Ready", style="Footer.TLabel")
+        self.status = ttk.Label(footer, text=t("Ready"), style="Footer.TLabel")
         self.status.pack(side="left", padx=20)
         self.progress = ttk.Progressbar(footer, mode="indeterminate", length=170)
 
@@ -164,24 +175,46 @@ class CubicaApp(tk.Tk):
         self.header_note = ttk.Label(titles, style="HeaderNote.TLabel")
         self.header_note.pack(anchor="w")
         self.btn_compute = ttk.Button(
-            header, text="Compute quantities", style="Action.TButton", command=self.compute
+            header, text=t("Compute quantities"), style="Action.TButton", command=self.compute
         )
         self.btn_export = ttk.Button(
             header,
-            text="Export to Excel",
+            text=t("Export to Excel"),
             style="Action.TButton",
             command=self.export,
             state="disabled",
         )
         self.btn_model = ttk.Button(
             header,
-            text="3D model",
+            text=t("3D model"),
             style="Ghost.TButton",
             command=self.show_model,
             state="disabled",
         )
         self.btn_open = ttk.Button(
-            header, text="Add plans", style="Ghost.TButton", command=self.open_plans
+            header, text=t("Add plans"), style="Ghost.TButton", command=self.open_plans
+        )
+        self._build_language_menu(header)
+
+    def _build_language_menu(self, header: ttk.Frame) -> None:
+        languages = available_languages()
+        current = current_catalogue().language
+        button = ttk.Menubutton(header, text=languages.get(current, current), style="Ghost.TButton")
+        menu = tk.Menu(button, tearoff=False)
+        for code, name in languages.items():
+            menu.add_command(label=name, command=lambda c=code, n=name: self.choose_language(c, n))
+        button["menu"] = menu
+        button.pack(side="right", padx=(0, 20))
+
+    def choose_language(self, code: str, name: str) -> None:
+        """Remember the language; the window shows it from the next start."""
+        try:
+            save_language(code)
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"{t('The language could not be saved')}:\n{exc}")
+            return
+        messagebox.showinfo(
+            APP_NAME, t("Restart CUBICA to see the window in this language.") + f"\n\n{name}"
         )
 
     def _build_rail(self, body: tk.Frame) -> None:
@@ -200,7 +233,7 @@ class CubicaApp(tk.Tk):
         self.plan_cards = tk.Frame(rail, bg=PAPER)
         self.plan_cards.pack(fill="x", padx=12, pady=(6, 0))
         self.btn_remove = ttk.Button(
-            rail, text="Remove all", style="Light.TButton", command=self.clear
+            rail, text=t("Remove all"), style="Light.TButton", command=self.clear
         )
         self.btn_remove.pack(fill="x", padx=12, pady=(8, 0))
         tk.Label(rail, text=f"v{__version__}", bg=PAPER, fg=DIM, font=SMALL).pack(
@@ -234,8 +267,8 @@ class CubicaApp(tk.Tk):
         self._header_actions()
         view = self.views[self.current]
         number = next(n for n, (key, _t) in enumerate(STEPS, 1) if key == self.current)
-        self.header_title.config(text=f"Step {number} · {view.title}")
-        self.header_note.config(text=view.subtitle())
+        self.header_title.config(text=f"{t('Step')} {number} · {t(view.title)}")
+        self.header_note.config(text=t(view.subtitle()))
         analysed = self.analysed()
         weak = sum(
             1
@@ -272,7 +305,7 @@ class CubicaApp(tk.Tk):
         for child in self.plan_cards.winfo_children():
             child.destroy()
         if not self.plans:
-            tk.Label(self.plan_cards, text="No plan yet", bg=PAPER, fg=DIM, font=SMALL).pack(
+            tk.Label(self.plan_cards, text=t("No plan yet"), bg=PAPER, fg=DIM, font=SMALL).pack(
                 anchor="w", padx=4
             )
         for path in self.plans:
@@ -285,29 +318,29 @@ class CubicaApp(tk.Tk):
             strong(box, name).pack(anchor="w")
             state = self.states.get(path)
             if state is None:
-                tk.Label(box, text="Reading…", bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
+                tk.Label(box, text=t("Reading…"), bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
                 continue
             tk.Label(
                 box,
-                text=presenters.units_text(state.drawing),
+                text=t(presenters.units_text(state.drawing)),
                 bg=PAPER,
                 fg=AMBER_DARK if state.drawing.units.inferred else GREEN_DARK,
                 font=SMALL,
             ).pack(anchor="w")
-            tk.Label(box, text=presenters.plan_summary(state), bg=PAPER, fg=DIM, font=SMALL).pack(
-                anchor="w"
-            )
+            tk.Label(
+                box, text=t(presenters.plan_summary(state)), bg=PAPER, fg=DIM, font=SMALL
+            ).pack(anchor="w")
 
     def library_note(self) -> str:
-        return f"library {len(self.library)} assemblies"
+        return t(f"library {len(self.library)} assemblies")
 
     # Log, status and workers
     def _log(self, text: str, tag: str | None = None) -> None:
-        self.text.insert("end", text, tag or ())
+        self.text.insert("end", t(text), tag or ())
         self.text.see("end")
 
     def _set_status(self, text: str) -> None:
-        self.status.config(text=text)
+        self.status.config(text=t(text))
 
     def _set_busy(self, busy: bool, status: str = "Ready") -> None:
         """While a worker runs, nothing that changes the plans or the take-off can be pressed:
@@ -451,12 +484,12 @@ class CubicaApp(tk.Tk):
     # Plans
     def open_plans(self) -> None:
         chosen = filedialog.askopenfilenames(
-            title="Select the plans",
+            title=t("Select the plans"),
             filetypes=[
-                ("AutoCAD drawings", "*.dwg *.dxf"),
-                ("DWG drawings", "*.dwg"),
-                ("DXF drawings", "*.dxf"),
-                ("All files", "*.*"),
+                (t("AutoCAD drawings"), "*.dwg *.dxf"),
+                (t("DWG drawings"), "*.dwg"),
+                (t("DXF drawings"), "*.dxf"),
+                (t("All files"), "*.*"),
             ],
         )
         if not chosen:
@@ -539,7 +572,7 @@ class CubicaApp(tk.Tk):
         try:
             total = save_learned_layers(decisions)
         except (OSError, ValueError) as exc:  # ValueError: a damaged memory file
-            messagebox.showerror(APP_NAME, f"The layer memory could not be saved:\n{exc}")
+            messagebox.showerror(APP_NAME, f"{t('The layer memory could not be saved')}:\n{exc}")
             return
         self._invalidate_takeoff("Layer memory updated")
         self._log(f"\n  {count(len(decisions), 'layer answer')} saved ({total} in memory).\n", "ok")
@@ -547,7 +580,7 @@ class CubicaApp(tk.Tk):
 
     def _require_plans(self) -> bool:
         if not self.plans:
-            messagebox.showinfo(APP_NAME, "Open one or more plans first.")
+            messagebox.showinfo(APP_NAME, t("Open one or more plans first."))
             return False
         return True
 
@@ -555,14 +588,14 @@ class CubicaApp(tk.Tk):
         try:
             open_in_shell(self.output_dir)
         except OSError as exc:
-            messagebox.showerror(APP_NAME, f"The folder could not be opened:\n{exc}")
+            messagebox.showerror(APP_NAME, f"{t('The folder could not be opened')}:\n{exc}")
 
     def save_text(self) -> None:
         target = filedialog.asksaveasfilename(
             defaultextension=".txt",
             initialdir=self.output_dir,
-            filetypes=[("Text", "*.txt")],
-            title="Save the activity log",
+            filetypes=[(t("Text"), "*.txt")],
+            title=t("Save the activity log"),
         )
         if not target:
             return
@@ -601,7 +634,7 @@ class CubicaApp(tk.Tk):
         try:
             self.library = load_library()  # edits to the library apply without restarting
         except (OSError, ValueError, KeyError, TypeError) as exc:
-            messagebox.showerror(APP_NAME, f"The library could not be loaded:\n{exc}")
+            messagebox.showerror(APP_NAME, f"{t('The library could not be loaded')}:\n{exc}")
             return
         takeoff = quick_takeoff.compute(self.analysed(), self.library, self.assumptions)
         self._items = takeoff.items
@@ -621,7 +654,7 @@ class CubicaApp(tk.Tk):
     def show_model(self) -> None:
         """Draw the computed take-off of each plan in 3D (built on a worker: plans can be large)."""
         if not self._quantities:
-            messagebox.showinfo(APP_NAME, "Compute the quantities first.")
+            messagebox.showinfo(APP_NAME, t("Compute the quantities first."))
             return
         values = self.values()
 
@@ -664,41 +697,54 @@ class CubicaApp(tk.Tk):
 
     def export(self) -> None:
         if not self._quantities:
-            messagebox.showinfo(APP_NAME, "Compute the quantities first.")
+            messagebox.showinfo(APP_NAME, t("Compute the quantities first."))
             return
         target = filedialog.asksaveasfilename(
-            title="Save the quantity table",
+            title=t("Save the quantity table"),
             defaultextension=".xlsx",
             initialdir=self.output_dir,
-            initialfile="Quantities.xlsx",
-            filetypes=[("Excel workbook", "*.xlsx")],
+            initialfile=t("Quantities") + ".xlsx",
+            filetypes=[(t("Excel workbook"), "*.xlsx")],
         )
         if not target:
             return
         try:
             items = self.write_workbook(target)
         except OSError as exc:
-            messagebox.showerror(APP_NAME, f"The workbook could not be written:\n\n{exc}")
+            messagebox.showerror(APP_NAME, f"{t('The workbook could not be written')}:\n\n{exc}")
             return
         self._log(f"\n  Table exported: {count(items, 'consolidated item')}\n", "ok")
         self._log(f"    {target}\n\n", "faint")
         self._set_status("Table exported")
-        if messagebox.askyesno(APP_NAME, "Table exported.\n\nOpen it now?"):
+        if messagebox.askyesno(APP_NAME, t("Table exported.") + "\n\n" + t("Open it now?")):
             try:
                 open_in_shell(target)
             except OSError as exc:
-                messagebox.showerror(APP_NAME, f"The workbook could not be opened:\n{exc}")
+                messagebox.showerror(APP_NAME, f"{t('The workbook could not be opened')}:\n{exc}")
 
     def write_workbook(self, target: str | Path) -> int:
         """Write the computed take-off to ``target``; return the consolidated item count."""
         takeoff = QuickTakeoff(self._items, self._quantities, self._warnings)
         return quick_takeoff.write_workbook(
-            takeoff, self.library, self.plans, self.values(), target
+            takeoff, self.library, self.plans, self.values(), target, current_catalogue()
         )
 
 
-def main() -> None:
-    CubicaApp().mainloop()
+def main(language: str | None = None) -> None:
+    """Open the window in ``language``, else in the one last chosen in the window."""
+    chosen = language or saved_language()
+    try:
+        catalogue = load_catalogue(chosen)
+    except (UnknownLanguageError, OSError, ValueError, KeyError) as exc:
+        catalogue = load_catalogue(ENGLISH)
+        problem = f"The language '{chosen}' could not be loaded ({exc}); using English."
+    else:
+        problem = ""
+    use_language(catalogue)
+    app = CubicaApp()
+    if problem:
+        app._log(f"  {problem}\n", "warn")
+    app.mainloop()
 
 
 if __name__ == "__main__":

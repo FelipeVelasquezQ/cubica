@@ -24,6 +24,7 @@ from cubica.interfaces.gui.theme import (
 )
 from cubica.interfaces.gui.views.base import View
 from cubica.interfaces.gui.widgets import ScrolledFrame, caption, card
+from cubica.interfaces.language import t
 
 COLUMNS = ("Value", "Your value", "", "Usual value and source", "Used by")
 COLUMN_WIDTHS = (260, 130, 30, 360, 120)
@@ -44,22 +45,24 @@ class ValuesView(View):
 
         top = tk.Frame(body, bg=CANVAS)
         top.pack(fill="x")
-        ttk.Label(top, text="Values this plan does not give", style="Heading.TLabel").pack(
+        ttk.Label(top, text=t("Values this plan does not give"), style="Heading.TLabel").pack(
             side="left"
         )
         self.btn_save = ttk.Button(
-            top, text="Save and compute", style="Action.TButton", command=self.save
+            top, text=t("Save and compute"), style="Action.TButton", command=self.save
         )
         self.btn_save.pack(side="right")
         self.btn_usual = ttk.Button(
-            top, text="Usual values", style="Light.TButton", command=self.usual_values
+            top, text=t("Usual values"), style="Light.TButton", command=self.usual_values
         )
         self.btn_usual.pack(side="right", padx=(0, 8))
         ttk.Label(
             body,
-            text="Each one is named on every line item that uses it, in the application and in "
-            "the workbook. Change a value and the quantities are computed again; nothing "
-            "exported keeps the old value.",
+            text=t(
+                "Each one is named on every line item that uses it, in the application and in "
+                "the workbook. Change a value and the quantities are computed again; nothing "
+                "exported keeps the old value."
+            ),
             style="Dim.TLabel",
             wraplength=760,
             justify="left",
@@ -104,7 +107,7 @@ class ValuesView(View):
             self._group(self.unused, "Not used by these plans", others, counts)
         which = "this plan" if len(self.app.plans) == 1 else "these plans"
         arrow = "▾" if self._show_unused else "▸"
-        self.toggle.config(text=f"{arrow} {count(len(others), 'value')} not used by {which}")
+        self.toggle.config(text=t(f"{arrow} {count(len(others), 'value')} not used by {which}"))
         if self._show_unused:
             self.unused.pack(fill="x")
         else:
@@ -112,7 +115,7 @@ class ValuesView(View):
         if not used and not self.app.plans:
             tk.Label(
                 self.groups,
-                text="Open a plan to see which of these values its take-off uses.",
+                text=t("Open a plan to see which of these values its take-off uses."),
                 bg=CANVAS,
                 fg=DIM,
                 font=SMALL,
@@ -124,7 +127,7 @@ class ValuesView(View):
         self.btn_usual.config(state=state)
 
     def _group(self, parent: tk.Frame, title: str, keys: list[str], counts) -> None:
-        tk.Label(parent, text=title, bg=CANVAS, fg=DIM, font=("Segoe UI Semibold", 11)).pack(
+        tk.Label(parent, text=t(title), bg=CANVAS, fg=DIM, font=("Segoe UI Semibold", 11)).pack(
             anchor="w", pady=(14, 6)
         )
         box = card(parent, padding=0)
@@ -138,12 +141,12 @@ class ValuesView(View):
             default = ASSUMPTIONS[key]
             name = tk.Frame(box, bg=PAPER)
             name.grid(row=row, column=0, sticky="w", padx=14, pady=6)
-            tk.Label(
-                name, text=presenters.assumption_label(key), bg=PAPER, fg=INK, font=SMALL
-            ).pack(side="left")
+            tk.Label(name, text=presenters.name_of(key), bg=PAPER, fg=INK, font=SMALL).pack(
+                side="left"
+            )
             if key in self.to_confirm and key not in self.app.assumptions:
                 tk.Label(
-                    name, text="to confirm", bg=AMBER_SOFT, fg=AMBER_DARK, font=SMALL, padx=6
+                    name, text=t("to confirm"), bg=AMBER_SOFT, fg=AMBER_DARK, font=SMALL, padx=6
                 ).pack(side="left", padx=(8, 0))
             cell = tk.Frame(box, bg=PAPER)
             cell.grid(row=row, column=1, sticky="w", padx=14, pady=6)
@@ -154,13 +157,13 @@ class ValuesView(View):
             tk.Label(box, text=default.unit, bg=PAPER, fg=DIM, font=SMALL).grid(
                 row=row, column=2, sticky="w"
             )
-            tk.Label(box, text=presenters.usual_value(key), bg=PAPER, fg=DIM, font=SMALL).grid(
+            tk.Label(box, text=t(presenters.usual_value(key)), bg=PAPER, fg=DIM, font=SMALL).grid(
                 row=row, column=3, sticky="w", padx=14
             )
             used_by = counts.get(key, 0)
             tk.Label(
                 box,
-                text=count(used_by, "line item") if used_by else "—",
+                text=t(count(used_by, "line item")) if used_by else "—",
                 bg=PAPER,
                 fg=INK if used_by else DIM,
                 font=SMALL,
@@ -176,7 +179,7 @@ class ValuesView(View):
         if not text:
             self.banner.pack_forget()
             return
-        self.banner.config(text=text, bg=background, fg=colour)
+        self.banner.config(text=t(text), bg=background, fg=colour)
         self.banner.pack(fill="x", pady=(0, 8), before=self.groups)
 
     def read(self) -> dict[str, float] | None:
@@ -188,7 +191,7 @@ class ValuesView(View):
             value = presenters.parse_value(entry.get(), unit)
             if value is None:
                 entry.config(style="Invalid.TEntry")
-                error.config(text=presenters.value_rule(unit).capitalize())
+                error.config(text=t(presenters.value_rule(unit).capitalize()))
                 error.pack(anchor="w")
                 wrong.append(key)
                 continue
@@ -199,7 +202,7 @@ class ValuesView(View):
             first = wrong[0]
             rule = presenters.value_rule(ASSUMPTIONS[first].unit)
             self._say(
-                f"{presenters.assumption_label(first)} must be a number {rule}; got "
+                f"{presenters.name_of(first)} must be a number {rule}; got "
                 f"'{self.fields[first][0].get()}'. Nothing was saved."
             )
             self.fields[first][0].focus_set()
