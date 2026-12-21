@@ -137,6 +137,18 @@ def test_a_failing_worker_reenables_the_interface(app):
     assert app.current == "plans"  # the error is shown where the log is
 
 
+def test_a_failing_callback_does_not_stop_later_results(app):
+    def broken(_result):
+        raise ValueError("broken view update")
+
+    app._run_in_background(lambda: 1, broken, "testing")
+    _wait_until_idle(app)
+    app._run_in_background(lambda: 2, lambda _result: None, "testing again")
+    _wait_until_idle(app)  # the second result still reaches the UI thread
+    assert "broken view update" in _log(app)
+    assert str(app.btn_compute["state"]) == "normal"
+
+
 def test_plans_cannot_change_while_a_worker_runs(app):
     app._set_busy(True, "working")
     try:

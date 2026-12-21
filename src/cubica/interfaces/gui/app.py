@@ -357,13 +357,18 @@ class CubicaApp(tk.Tk):
         self._ui_calls.put((callback, args))
 
     def _drain_ui_calls(self) -> None:
-        while True:
-            try:
-                callback, args = self._ui_calls.get_nowait()
-            except queue.Empty:
-                break
-            callback(*args)
-        self.after(UI_POLL_MS, self._drain_ui_calls)
+        try:
+            while True:
+                try:
+                    callback, args = self._ui_calls.get_nowait()
+                except queue.Empty:
+                    break
+                try:
+                    callback(*args)
+                except Exception:  # one broken view update must not block the next results
+                    self._show_error(traceback.format_exc())
+        finally:
+            self.after(UI_POLL_MS, self._drain_ui_calls)
 
     def _show_error(self, details: str) -> None:
         self._set_busy(False, "Finished with an error: see the activity log in Plans")
