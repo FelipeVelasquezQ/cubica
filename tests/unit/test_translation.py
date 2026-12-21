@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -14,6 +15,7 @@ from cubica.domain.vocabulary import CONCEPT_PATTERNS
 from cubica.infrastructure.dxf.demo_plans import write_demo_plans
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.locales import (
+    DamagedCatalogueError,
     UnknownLanguageError,
     available_languages,
     load_catalogue,
@@ -106,6 +108,18 @@ def test_a_damaged_catalogue_is_listed_by_its_code(tmp_path):
     (tmp_path / "es.json").write_text('{"language": "es", "name": "Esp', encoding="utf-8")
     (tmp_path / "pt.json").write_text('{"language": "pt"}', encoding="utf-8")
     assert available_languages(tmp_path) == {"en": "English", "es": "es", "pt": "pt"}
+
+
+@pytest.mark.parametrize(
+    ("match", "problem"),
+    [("(", "not a valid expression"), (r"(?P<n>\d+) x", "does not have: rest")],
+)
+def test_a_damaged_pattern_is_refused_when_loaded(tmp_path, match, problem):
+    entry = {"match": match, "text": "{n} {rest}"}
+    data = {"language": "xx", "name": "Test", "patterns": [entry]}
+    (tmp_path / "xx.json").write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(DamagedCatalogueError, match=problem):
+        load_catalogue("xx", tmp_path)
 
 
 def test_the_chosen_language_is_remembered(tmp_path):

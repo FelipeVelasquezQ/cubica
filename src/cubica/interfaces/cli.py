@@ -305,11 +305,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     _print(f"{APP_NAME} v{__version__}")
     from cubica.infrastructure.dxf.reader import UnreadableDrawingError
-    from cubica.infrastructure.locales import UnknownLanguageError
+    from cubica.infrastructure.locales import DamagedCatalogueError, UnknownLanguageError
 
     try:
         return args.func(args)
-    except UnknownLanguageError as exc:
+    except (UnknownLanguageError, DamagedCatalogueError) as exc:
         _print(f"  ERROR: {exc}")
         return 1
     except UnreadableDrawingError as exc:

@@ -14,6 +14,10 @@ class UnknownLanguageError(ValueError):
     """No catalogue for the requested language."""
 
 
+class DamagedCatalogueError(ValueError):
+    """The catalogue file exists but cannot be read."""
+
+
 def available_languages(folder: Path | None = None) -> dict[str, str]:
     """Language code -> its own name, English first."""
     folder = folder or locales_dir()
@@ -35,7 +39,10 @@ def load_catalogue(language: str, folder: Path | None = None) -> Catalogue:
             f"No catalogue for language '{language}'. Available: "
             + ", ".join(available_languages(folder))
         )
-    return catalogue_from_data(read_json(path))
+    try:
+        return catalogue_from_data(read_json(path))
+    except (OSError, ValueError, KeyError) as exc:
+        raise DamagedCatalogueError(f"{path.name} cannot be used: {exc}") from exc
 
 
 def saved_language(path: Path | None = None) -> str:

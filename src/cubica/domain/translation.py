@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from string import Formatter
 
 ENGLISH = "en"
 
@@ -92,7 +93,21 @@ def catalogue_from_data(data: dict) -> Catalogue:
         thousands=numbers.get("thousands", ","),
         decimal=numbers.get("decimal", "."),
         phrases=dict(data.get("phrases", {})),
-        patterns=tuple(
-            (re.compile(entry["match"]), entry["text"]) for entry in data.get("patterns", [])
-        ),
+        patterns=tuple(_pattern(entry) for entry in data.get("patterns", [])),
     )
+
+
+def _pattern(entry: dict) -> tuple[re.Pattern[str], str]:
+    """A pattern entry, refused here when it could only fail later, while a text is worded."""
+    try:
+        pattern = re.compile(entry["match"])
+    except re.error as exc:
+        raise ValueError(f"pattern '{entry['match']}' is not a valid expression: {exc}") from exc
+    fields = {name for _text, name, _spec, _conv in Formatter().parse(entry["text"]) if name}
+    unknown = fields - set(pattern.groupindex)
+    if unknown:
+        raise ValueError(
+            f"pattern '{entry['match']}': its text names groups it does not have: "
+            + ", ".join(sorted(unknown))
+        )
+    return pattern, entry["text"]
