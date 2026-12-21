@@ -8,6 +8,7 @@ import pytest
 
 from cubica.domain.disciplines import DISCIPLINES
 from cubica.domain.tables import ASSUMPTIONS
+from cubica.domain.takeoff import DIRECT_RULES
 from cubica.domain.translation import ENGLISH_CATALOGUE, Catalogue
 from cubica.domain.vocabulary import CONCEPT_PATTERNS
 from cubica.infrastructure.dxf.demo_plans import write_demo_plans
@@ -63,6 +64,18 @@ def test_spanish_covers_every_library_text_assumption_and_concept():
         texts |= set(discipline["patterns"]) | set(discipline["requirements"])
         texts |= {d.then_exists for d in discipline["deductions"]}
     assert {text for text in texts if not spanish.covers(text)} == set()
+
+
+def test_spanish_never_merges_two_line_items():
+    """The workbook sums lines without a cost code by description and unit: two English
+    descriptions worded alike in one unit would add up each other's quantities."""
+    spanish = load_catalogue("es")
+    lines = {(q.name, q.unit) for assembly in load_library().values() for q in assembly.quantities}
+    lines |= {(name, unit) for rules in DIRECT_RULES.values() for name, unit, _formula in rules}
+    worded: dict[tuple[str, str], set[str]] = {}
+    for name, unit in lines:
+        worded.setdefault((spanish(name), unit), set()).add(name)
+    assert {key: names for key, names in worded.items() if len(names) > 1} == {}
 
 
 def test_spanish_keeps_plan_names_as_they_are():
