@@ -6,6 +6,8 @@ Editable data, read at run time (copied next to `Cubica.exe` when packaged):
 |---|---|
 | `library.json` | Assembly library: parameters, measurement criteria, quantity formulas, catalogs. |
 | `learned_layers.json` | Layer name to concept decisions confirmed in earlier projects. Ships empty; a rebuild never overwrites the user's copy. |
+| `locales/` | Language catalogues: how the window and the workbook word CUBICA's English texts (`es.json`: Spanish). |
+| `settings.json` | The language chosen in the window. Written by the application, not versioned. |
 
 Check the library after editing it: `python -m cubica validate`. Besides formulas and names, it
 checks that every cost code is measured in a single unit (a quantity whose unit is chosen by a

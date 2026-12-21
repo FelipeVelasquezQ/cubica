@@ -9,6 +9,8 @@ from pathlib import Path
 
 from cubica import APP_NAME, __version__
 
+LANGUAGE_HELP = "language of the workbook: en (default) or es"
+
 USUAL_WORKFLOW = """
 quick take-off of whole plans:
   takeoff       plans -> Excel workbook, with the points to review
@@ -167,12 +169,16 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
-def _quick_takeoff(paths: list[str], learned: dict[str, str], output: str) -> int:
+def _quick_takeoff(
+    paths: list[str], learned: dict[str, str], output: str, language: str = "en"
+) -> int:
     from cubica.domain.tables import ASSUMPTIONS
     from cubica.infrastructure.library_repository import load_library
+    from cubica.infrastructure.locales import load_catalogue
     from cubica.interfaces.text_reports import quick_takeoff_report
     from cubica.services import quick_takeoff
 
+    catalogue = load_catalogue(language)
     plans = quick_takeoff.analyse_files(paths, learned, notify=_print)
     if not plans:
         _print("  no DWG or DXF plan to read")
@@ -183,7 +189,9 @@ def _quick_takeoff(paths: list[str], learned: dict[str, str], output: str) -> in
     if not takeoff.consolidated:
         return 1
     values = {key: a.value for key, a in ASSUMPTIONS.items()}
-    count = quick_takeoff.write_workbook(takeoff, library, paths, values, output)
+    count = quick_takeoff.write_workbook(
+        takeoff, library, paths, values, output, translate=catalogue
+    )
     _print(f"\n  {count} consolidated items written to: {output}")
     return 0
 
@@ -200,7 +208,7 @@ def _cmd_takeoff(args: argparse.Namespace) -> int:
     learned = load_learned_layers(args.learned, problems)
     for problem in problems:
         _print(f"  WARNING: {problem}")
-    return _quick_takeoff(args.plans, learned, args.output)
+    return _quick_takeoff(args.plans, learned, args.output, args.language)
 
 
 def _cmd_demo(args: argparse.Namespace) -> int:
@@ -212,13 +220,15 @@ def _cmd_demo(args: argparse.Namespace) -> int:
     for plan in plans:
         _print(f"    {plan.name}")
     # no layer memory: the demonstration gives the same result on every computer
-    return _quick_takeoff([str(p) for p in plans], {}, str(folder / "Quantities.xlsx"))
+    return _quick_takeoff(
+        [str(p) for p in plans], {}, str(folder / "Quantities.xlsx"), args.language
+    )
 
 
-def _cmd_gui(_args: argparse.Namespace) -> int:
+def _cmd_gui(args: argparse.Namespace) -> int:
     from cubica.interfaces.gui.app import main as gui_main
 
-    gui_main()
+    gui_main(args.language)
     return 0
 
 
@@ -236,10 +246,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("plans", nargs="+", help="DWG or DXF plans")
     p.add_argument("-o", "--output", default="Quantities.xlsx", help="workbook to write")
     p.add_argument("-a", "--learned", help="learned layers file (default: data folder)")
+    p.add_argument("-l", "--language", default="en", help=LANGUAGE_HELP)
     p.set_defaults(func=_cmd_takeoff)
 
     p = sub.add_parser("demo", help="write two demonstration plans and take them off")
     p.add_argument("folder", nargs="?", default="cubica-demo", help="folder to write into")
+    p.add_argument("-l", "--language", default="en", help=LANGUAGE_HELP)
     p.set_defaults(func=_cmd_demo)
 
     p = sub.add_parser("inventory", help="what can and cannot be quantified with these plans")
@@ -280,6 +292,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=_cmd_validate)
 
     p = sub.add_parser("gui", help="open the desktop application")
+    p.add_argument("-l", "--language", help="language of the window (default: the one last chosen)")
     p.set_defaults(func=_cmd_gui)
     return parser
 
@@ -292,9 +305,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     _print(f"{APP_NAME} v{__version__}")
     from cubica.infrastructure.dxf.reader import UnreadableDrawingError
+    from cubica.infrastructure.locales import UnknownLanguageError
 
     try:
         return args.func(args)
+    except UnknownLanguageError as exc:
+        _print(f"  ERROR: {exc}")
+        return 1
     except UnreadableDrawingError as exc:
         _print(f"  ERROR: {exc}. Save the plan again as DXF from the CAD program.")
         return 1
