@@ -787,7 +787,7 @@
       "text": "{raw_layer}: la capa no dice el perfil, así que '{item}' no se calculó. Pon el perfil en el nombre de la capa."
     },
     {
-      "match": "(?P<raw_layer>.+?): (?P<rule>.+?) \\(.+\\) is included in the quantities as drawn, (?P<num_m>[\\d.,]+) m\\. Check it on the plan\\.",
+      "match": "(?P<raw_layer>.+): (?P<rule>[^:]+?) \\(.+\\) is included in the quantities as drawn, (?P<num_m>[\\d.,]+) m\\. Check it on the plan\\.",
       "text": "{raw_layer}: hay {rule} ({num_m} m) y se incluyó tal como está dibujada. Revísala en el plano."
     },
     {

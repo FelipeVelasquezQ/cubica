@@ -10,6 +10,7 @@ from cubica.domain.disciplines import DISCIPLINES
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.translation import ENGLISH_CATALOGUE, Catalogue
 from cubica.domain.vocabulary import CONCEPT_PATTERNS
+from cubica.infrastructure.dxf.demo_plans import write_demo_plans
 from cubica.infrastructure.library_repository import load_library
 from cubica.infrastructure.locales import (
     UnknownLanguageError,
@@ -18,6 +19,7 @@ from cubica.infrastructure.locales import (
     save_language,
     saved_language,
 )
+from cubica.services import quick_takeoff
 
 
 def test_phrases_patterns_and_numbers():
@@ -68,6 +70,17 @@ def test_spanish_keeps_plan_names_as_they_are():
     assert spanish("1.2 Bodega.dxf") == "1.2 Bodega.dxf"
     assert spanish("2024.10.05 Planta.DWG") == "2024.10.05 Planta.DWG"
     assert spanish("0.35 m") == "0,35 m"
+
+
+def test_spanish_words_every_point_to_review_of_the_demo(tmp_path):
+    spanish = load_catalogue("es")
+    paths = [str(p) for p in write_demo_plans(tmp_path)]
+    plans = quick_takeoff.analyse_files(paths, learned={})
+    takeoff = quick_takeoff.compute(plans, load_library(), {})
+    worded = [spanish(warning) for warning in takeoff.warnings]
+    assert [w for w, s in zip(takeoff.warnings, worded, strict=True) if w == s] == []
+    atypical = next(s for s in worded if "atípica" in s)
+    assert re.match(r"Warehouse_ground_floor\.dxf: VIGAS DE CIMENTACION: hay una", atypical)
 
 
 def test_unknown_language_names_the_available_ones():

@@ -322,14 +322,14 @@ class QuantitiesView(View):
             anchor="w", pady=(0, 6)
         )
         for warning in self.warnings[:REVIEW_SHOWN]:
-            subject, text = presenters.review_point(warning)
+            subject, text = presenters.review_point(t(warning))
             background = AMBER_SOFT
             point = tk.Frame(box, bg=background, padx=10, pady=8)
             point.pack(fill="x", pady=(0, 6))
             if subject:
                 tk.Label(
                     point,
-                    text=t(subject),
+                    text=subject,
                     bg=background,
                     fg=AMBER_DARK,
                     font=("Segoe UI Semibold", 10),
@@ -338,7 +338,7 @@ class QuantitiesView(View):
                 ).pack(anchor="w")
             tk.Label(
                 point,
-                text=t(text),
+                text=text,
                 bg=background,
                 fg=INK,
                 font=SMALL,
