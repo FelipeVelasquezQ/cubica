@@ -116,6 +116,8 @@ def prepare(paths: list[str], notify: Callable[[str], None] | None = None) -> li
             output.append(raw)
             continue
         if suffix != ".dwg":
+            if notify:
+                notify(f"    {path.name} - skipped: CUBICA reads DWG and DXF plans only")
             continue
         target = path.parent / CACHE_FOLDER
         previous = target / (path.stem + ".dxf")

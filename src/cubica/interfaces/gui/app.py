@@ -471,7 +471,8 @@ class CubicaApp(tk.Tk):
                 "Converting DWG to DXF…",
             )
         else:
-            self._add_plans(list(chosen))
+            notify = lambda m: self._log(m + "\n", "warn")  # noqa: E731
+            self._add_plans(dwg_converter.prepare(list(chosen), notify))
 
     def _add_plans(self, paths: list[str]) -> None:
         added = [path for path in paths if path not in self.plans]
