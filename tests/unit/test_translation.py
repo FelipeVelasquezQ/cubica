@@ -76,6 +76,12 @@ def test_unknown_language_names_the_available_ones():
         load_catalogue("fr")
 
 
+def test_a_damaged_catalogue_is_listed_by_its_code(tmp_path):
+    (tmp_path / "es.json").write_text('{"language": "es", "name": "Esp', encoding="utf-8")
+    (tmp_path / "pt.json").write_text('{"language": "pt"}', encoding="utf-8")
+    assert available_languages(tmp_path) == {"en": "English", "es": "es", "pt": "pt"}
+
+
 def test_the_chosen_language_is_remembered(tmp_path):
     settings = tmp_path / "settings.json"
     assert saved_language(settings) == "en"

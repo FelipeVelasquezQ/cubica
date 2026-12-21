@@ -19,7 +19,10 @@ def available_languages(folder: Path | None = None) -> dict[str, str]:
     folder = folder or locales_dir()
     found = {ENGLISH: ENGLISH_CATALOGUE.name}
     for path in sorted(folder.glob("*.json")) if folder.is_dir() else []:
-        found[path.stem] = read_json(path)["name"]
+        try:
+            found[path.stem] = read_json(path)["name"]
+        except (OSError, ValueError, KeyError):  # damaged: listed by code, loading it reports why
+            found[path.stem] = path.stem
     return found
 
 
