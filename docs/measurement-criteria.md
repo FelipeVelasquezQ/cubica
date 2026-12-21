@@ -89,7 +89,7 @@ which the line item lists as `code=value` (for example `n_long=4` bars in a grad
 | `waste` | 0.05 | - | fabrication waste |
 | `pipe_fittings` | 0.2 | - | fittings over pipe length |
 | `conduit_fittings` | 0.15 | - | fittings over conduit length |
-| `rebar_kg_per_m` | 0.99 | kg/m | linear weight of a #4 (1/2 in) bar |
+| `rebar_kg_per_m` | 0.994 | kg/m | linear weight of a #4 (1/2 in) bar |
 | `anchor_bolts_per_column` | 8 | ea | usual base plate with 8 anchor bolts |
 | `utp_per_data_point` | 40 | m | usual cable run from the rack to a data point |
 | `patch_cords_per_point` | 2 | ea | one patch cord at the rack, one at the desk |

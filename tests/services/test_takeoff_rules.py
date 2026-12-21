@@ -58,12 +58,12 @@ def _footing_layer(path):
             "conduit_fittings",
             7.5,
         ),
-        # 100 m of #4 bar x 0.99 kg/m = 99 kg
+        # 100 m of #4 bar x 0.994 kg/m = 99.4 kg
         (
             _layer("VAR", "rebar", 10, 100.0, "linear_regular"),
             "Reinforcing steel",
             "rebar_kg_per_m",
-            99,
+            99.4,
         ),
     ],
 )
@@ -398,3 +398,9 @@ def test_a_suspended_slab_is_flagged(library):
         # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
         _items, warnings = build_line_items([replace(slab, layer=name)], library)
         assert not any("suspended slab" in w for w in warnings), name
+
+
+def test_one_weight_for_a_number_4_bar():
+    from cubica.domain.tables import ASSUMPTIONS, REBAR_WEIGHT
+
+    assert ASSUMPTIONS["rebar_kg_per_m"].value == REBAR_WEIGHT[4]

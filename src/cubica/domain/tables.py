@@ -16,6 +16,9 @@ class Assumption(NamedTuple):
     source: str
 
 
+# Linear weight of deformed reinforcing bars, kg/m, by bar number (eighths of an inch).
+REBAR_WEIGHT: dict[int, float] = {3: 0.560, 4: 0.994, 5: 1.552, 6: 2.235, 7: 3.042, 8: 3.973}
+
 # Default values, all reviewable from the user interface.
 ASSUMPTIONS: dict[str, Assumption] = {
     "footing_depth": Assumption(0.35, "m", "usual depth for 1.20 to 2.00 m footings"),
@@ -38,7 +41,7 @@ ASSUMPTIONS: dict[str, Assumption] = {
     "pipe_fittings": Assumption(0.20, "-", "fittings over pipe length"),
     # direct-rule quantities: a plan shows the devices, not the cable or pipe that serves them
     "conduit_fittings": Assumption(0.15, "-", "fittings over conduit length"),
-    "rebar_kg_per_m": Assumption(0.99, "kg/m", "linear weight of a #4 (1/2 in) bar"),
+    "rebar_kg_per_m": Assumption(REBAR_WEIGHT[4], "kg/m", "linear weight of a #4 (1/2 in) bar"),
     "anchor_bolts_per_column": Assumption(8, "ea", "usual base plate with 8 anchor bolts"),
     "utp_per_data_point": Assumption(40, "m", "usual cable run from the rack to a data point"),
     "patch_cords_per_point": Assumption(2, "ea", "one patch cord at the rack, one at the desk"),
