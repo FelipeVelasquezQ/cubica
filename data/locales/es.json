@@ -855,7 +855,7 @@
       "text": "{n}"
     },
     {
-      "match": "(?P<n>[\\d.,]+) (?P<rest>.+)",
+      "match": "(?P<n>[\\d.,]+) (?P<rest>(?!.*\\.(?i:dxf|dwg)\\b).+)",
       "text": "{n} {rest}"
     }
   ]

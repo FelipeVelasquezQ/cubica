@@ -63,6 +63,13 @@ def test_spanish_covers_every_library_text_assumption_and_concept():
     assert {text for text in texts if not spanish.covers(text)} == set()
 
 
+def test_spanish_keeps_plan_names_as_they_are():
+    spanish = load_catalogue("es")
+    assert spanish("1.2 Bodega.dxf") == "1.2 Bodega.dxf"
+    assert spanish("2024.10.05 Planta.DWG") == "2024.10.05 Planta.DWG"
+    assert spanish("0.35 m") == "0,35 m"
+
+
 def test_unknown_language_names_the_available_ones():
     assert available_languages() == {"en": "English", "es": "Español"}
     with pytest.raises(UnknownLanguageError, match="es"):
