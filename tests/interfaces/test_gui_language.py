@@ -24,7 +24,7 @@ def _english(text: str, worded: set[str]) -> bool:
             part in worded
             or part[:1].lower() + part[1:] in worded
             or not re.search(r"[a-z]{3}", part)  # layer names, units, numbers
-            or re.fullmatch(r"[\w.-]+\.(dxf|dwg)|\w+_\w+|CUBICA v[\d.]+", part)
+            or re.fullmatch(r".+\.(dxf|dwg)|\w+_\w+|CUBICA v[\d.]+", part)  # plans, codes
         ):
             continue
         return True
