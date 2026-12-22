@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" alt="From two demonstration plans to the Excel workbook in four steps" width="960">
+  <img src="docs/img/demo.gif" alt="CUBICA recorded: open two demonstration plans, confirm layers, give missing values, trace each quantity, check it in 3D and export to Excel" width="960">
 </p>
 
 <p align="center">
