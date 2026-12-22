@@ -25,7 +25,7 @@
 
 <p align="center">
   <img src="docs/img/demo.gif" alt="A tour of CUBICA: open two demonstration plans, confirm layers, give missing values, trace each quantity, check it in 3D and export to Excel, where every line says whether it was measured or assumed" width="960"><br>
-  <sub>▶️ <a href="https://github.com/FelipeVelasquezQ/cubica/releases/tag/v0.4.0">Watch it in 1080p</a></sub>
+  <sub>▶️ <a href="https://github.com/FelipeVelasquezQ/cubica/releases/tag/v0.4.1">Watch it in 1080p</a></sub>
 </p>
 
 <p align="center">
@@ -247,7 +247,7 @@ Commits co-authored by the agent are kept as they are, so the history shows how 
 
 ## 📈 Project status
 
-Version 0.4.0 is the current version. CUBICA is an independent project, used on demonstration and sample
+Version 0.4.1 is the current version. CUBICA is an independent project, used on demonstration and sample
 plans; it quantifies what a design says to build and does not check structural, hydraulic or
 electrical design. What is verified and the known limits are in
 [docs/accuracy.md](docs/accuracy.md); next steps in [docs/roadmap.md](docs/roadmap.md).
