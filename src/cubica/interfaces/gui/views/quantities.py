@@ -10,6 +10,7 @@ from tkinter import ttk
 from cubica.domain.models import ConsolidatedLine, LineItem
 from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
+from cubica.interfaces.gui.styles import ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
     AMBER_SOFT,
@@ -56,7 +57,7 @@ class QuantitiesView(View):
         self.query.trace_add("write", lambda *_a: self._fill_table())
 
         panel = ScrolledFrame(self)
-        panel.configure(width=PANEL_WIDTH)
+        panel.configure(width=int(PANEL_WIDTH * ui_scale(self)))
         panel.pack(side="right", fill="y", pady=(22, 0))
         panel.pack_propagate(False)
         self.trace_box = tk.Frame(panel.inner, bg=CANVAS)

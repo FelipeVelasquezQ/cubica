@@ -24,7 +24,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" alt="From two demonstration plans to the Excel workbook in four steps" width="960">
+  <img src="docs/img/demo.webp" alt="A tour of CUBICA: open two demonstration plans, confirm layers, give missing values, trace each quantity, check it in 3D and export to Excel, where every line says whether it was measured or assumed" width="960"><br>
+  <sub>▶️ <a href="https://github.com/FelipeVelasquezQ/cubica/releases/tag/v0.4.1">Watch it in 1080p</a></sub>
 </p>
 
 <p align="center">
@@ -169,7 +170,25 @@ Start from `examples/templates/`, or try the complete example:
 
 Each [release](https://github.com/FelipeVelasquezQ/cubica/releases) carries
 `Cubica-<version>-windows.zip`, built by the continuous integration: unzip it and run
-`Cubica.exe`. To build it yourself:
+`Cubica.exe`.
+
+### First run on Windows
+
+Windows SmartScreen may say *"Windows protected your PC"*, because `Cubica.exe` is not signed with
+a code-signing certificate yet. The executable is built by GitHub Actions from this repository's
+code ([Release workflow](.github/workflows/release.yml)), never on a personal computer. To open it:
+
+- click **More info → Run anyway**, or
+- before unzipping, right-click the zip → **Properties** → tick **Unblock** → **OK**.
+
+To check that the zip is the one the workflow built, compare its SHA-256 with the
+`Cubica-<version>-windows.zip.sha256` file attached to the same release:
+
+```powershell
+Get-FileHash .\Cubica-<version>-windows.zip -Algorithm SHA256
+```
+
+To build it yourself:
 
 ```bat
 packaging\build.bat
@@ -228,7 +247,7 @@ Commits co-authored by the agent are kept as they are, so the history shows how 
 
 ## 📈 Project status
 
-Version 0.4.0 is the current version. CUBICA is an independent project, used on demonstration and sample
+Version 0.4.1 is the current version. CUBICA is an independent project, used on demonstration and sample
 plans; it quantifies what a design says to build and does not check structural, hydraulic or
 electrical design. What is verified and the known limits are in
 [docs/accuracy.md](docs/accuracy.md); next steps in [docs/roadmap.md](docs/roadmap.md).
@@ -257,9 +276,7 @@ to a folder of DWG files (requires ODA File Converter).
 | `docs/` | Architecture, measurement criteria, accuracy and limits, roadmap. |
 
 Measurement criteria, the concept-to-assembly map and default assumptions are listed in
-[docs/measurement-criteria.md](docs/measurement-criteria.md). What is verified, what is assumed
-and the known limits are in [docs/accuracy.md](docs/accuracy.md); next steps in
-[docs/roadmap.md](docs/roadmap.md).
+[docs/measurement-criteria.md](docs/measurement-criteria.md).
 
 </details>
 

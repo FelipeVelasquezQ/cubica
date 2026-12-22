@@ -47,9 +47,11 @@ jobs:
           $version = $env:TAG.TrimStart('v')
           $zip = "Cubica-$version-windows.zip"
           Compress-Archive -Path dist\* -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "$zip.sha256" -Value "$hash  $zip" -Encoding ascii -NoNewline
           gh release view $env:TAG *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG $zip --clobber
+            gh release upload $env:TAG $zip "$zip.sha256" --clobber
           } else {
-            gh release create $env:TAG $zip --title "CUBICA $version" --generate-notes --verify-tag
+            gh release create $env:TAG $zip "$zip.sha256" --title "CUBICA $version" --generate-notes --verify-tag
           }

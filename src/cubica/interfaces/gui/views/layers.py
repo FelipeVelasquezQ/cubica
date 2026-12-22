@@ -11,6 +11,7 @@ from cubica.domain.models import BlockInsert, Decision, PlanAnalysis, Shape
 from cubica.domain.vocabulary import CONCEPT_PATTERNS, IGNORE_CONCEPT
 from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
+from cubica.interfaces.gui.styles import ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER_SOFT,
     CANVAS,
@@ -48,7 +49,7 @@ class LayersView(View):
         self._concepts["Not quantified (ignore)"] = IGNORE_CONCEPT
 
         side = ScrolledFrame(self)
-        side.configure(width=SIDE_WIDTH)
+        side.configure(width=int(SIDE_WIDTH * ui_scale(self)))
         side.pack(side="left", fill="y", padx=(28, 0), pady=22)
         side.pack_propagate(False)
         preview = card(side.inner, padding=12)
