@@ -31,7 +31,7 @@ from cubica.interfaces.gui.projection import (
     project,
     solid_colour,
 )
-from cubica.interfaces.gui.styles import size_window
+from cubica.interfaces.gui.styles import size_window, ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER,
     AMBER_DARK,
@@ -131,7 +131,7 @@ class ModelWindow(tk.Toplevel):
         body = tk.Frame(self, bg=CANVAS)
         body.pack(fill="both", expand=True, padx=16, pady=12)
         side = ScrolledFrame(body)
-        side.configure(width=PANEL_WIDTH)
+        side.configure(width=int(PANEL_WIDTH * ui_scale(self)))
         side.pack(side="right", fill="y", padx=(12, 0))
         side.pack_propagate(False)
         self._build_panel(side.inner)
@@ -202,8 +202,9 @@ class ModelWindow(tk.Toplevel):
         self.layer_list = ttk.Treeview(
             box, columns=("measure",), show="tree", height=6, style="Small.Treeview"
         )
-        self.layer_list.column("#0", width=200)
-        self.layer_list.column("measure", width=130, anchor="e")
+        scale = ui_scale(self)
+        self.layer_list.column("#0", width=int(200 * scale))
+        self.layer_list.column("measure", width=int(130 * scale), anchor="e")
         self.layer_list.pack(fill="x", padx=6, pady=6)
         self.layer_list.bind("<<TreeviewSelect>>", lambda _e: self._list_selected())
 
@@ -230,9 +231,10 @@ class ModelWindow(tk.Toplevel):
         self.table.heading("#0", text=t("LINE ITEM"), anchor="w")
         self.table.heading("qty", text=t("QUANTITY"), anchor="e")
         self.table.heading("change", text=t("CHANGE"), anchor="e")
-        self.table.column("#0", width=200)
-        self.table.column("qty", width=95, anchor="e")
-        self.table.column("change", width=60, anchor="e")
+        scale = ui_scale(self)
+        self.table.column("#0", width=int(200 * scale))
+        self.table.column("qty", width=int(95 * scale), anchor="e")
+        self.table.column("change", width=int(60 * scale), anchor="e")
         self.table.tag_configure("changed", foreground=AMBER_DARK)
         scroll = ttk.Scrollbar(rows, orient="vertical", command=self.table.yview)
         self.table.configure(yscrollcommand=scroll.set)
@@ -471,8 +473,9 @@ class ModelWindow(tk.Toplevel):
 
     def _swatch(self, colour: str) -> tk.PhotoImage:
         if colour not in self._swatches:
-            image = tk.PhotoImage(master=self, width=12, height=12)
-            image.put(colour, to=(0, 0, 12, 12))
+            size = int(12 * ui_scale(self))
+            image = tk.PhotoImage(master=self, width=size, height=size)
+            image.put(colour, to=(0, 0, size, size))
             self._swatches[colour] = image
         return self._swatches[colour]
 

@@ -51,7 +51,7 @@ from cubica.interfaces import text_reports
 from cubica.interfaces.gui import presenters
 from cubica.interfaces.gui.dpi import enable_dpi_awareness
 from cubica.interfaces.gui.model_view import ModelWindow, PlanModel
-from cubica.interfaces.gui.styles import apply_styles, size_window
+from cubica.interfaces.gui.styles import apply_styles, size_window, ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
     CANVAS,
@@ -131,7 +131,7 @@ class CubicaApp(tk.Tk):
     # Layout
     def _build(self) -> None:
         self._build_header()
-        footer = ttk.Frame(self, style="Footer.TFrame", height=30)
+        footer = ttk.Frame(self, style="Footer.TFrame", height=int(30 * ui_scale(self)))
         footer.pack(fill="x", side="bottom")
         footer.pack_propagate(False)
         tk.Frame(footer, bg=GRID, height=1).pack(fill="x", side="top")
@@ -158,14 +158,17 @@ class CubicaApp(tk.Tk):
         self.text = self.views["plans"].text
 
     def _build_header(self) -> None:
-        header = ttk.Frame(self, style="Header.TFrame", height=64)
+        header = ttk.Frame(self, style="Header.TFrame", height=int(64 * ui_scale(self)))
         header.pack(fill="x", side="top")
         header.pack_propagate(False)
-        logo = tk.Canvas(header, width=160, height=64, bg=INK, highlightthickness=0)
+        k = ui_scale(self)
+        logo = tk.Canvas(
+            header, width=int(160 * k), height=int(64 * k), bg=INK, highlightthickness=0
+        )
         logo.pack(side="left", padx=(18, 0))
-        draw_logo(logo, 24, 32, side=14, colours=MARK_ON_INK)
+        draw_logo(logo, 24 * k, 32 * k, side=14 * k, colours=MARK_ON_INK)
         logo.create_text(
-            60, 32, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 15)
+            60 * k, 32 * k, text=APP_NAME, anchor="w", fill="white", font=("Segoe UI Semibold", 15)
         )
         tk.Frame(header, bg=GRID_DARK, width=1, height=30).pack(side="left", padx=(0, 16))
         titles = tk.Frame(header, bg=INK)
@@ -218,7 +221,7 @@ class CubicaApp(tk.Tk):
         )
 
     def _build_rail(self, body: tk.Frame) -> None:
-        rail = tk.Frame(body, bg=PAPER, width=RAIL_WIDTH)
+        rail = tk.Frame(body, bg=PAPER, width=int(RAIL_WIDTH * ui_scale(self)))
         rail.pack(side="left", fill="y")
         rail.pack_propagate(False)
         steps = tk.Frame(rail, bg=PAPER)

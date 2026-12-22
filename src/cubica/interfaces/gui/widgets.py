@@ -8,6 +8,7 @@ from collections.abc import Callable, Sequence
 from tkinter import font as tkfont
 from tkinter import ttk
 
+from cubica.interfaces.gui.styles import ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER,
     AMBER_DARK,
@@ -130,8 +131,9 @@ def fit_column(
     layer names are read whole. Measured in the table font (``SMALL``)."""
     measure = tkfont.Font(root=tree, font=SMALL).measure
     indent = 36 if column == "#0" else 16  # the tree column also holds the open/close sign
-    width = max([minimum, *(measure(text) + indent for text in texts)])
-    tree.column(column, width=min(width, maximum))
+    scale = ui_scale(tree)
+    width = max([int(minimum * scale), *(measure(text) + indent for text in texts)])
+    tree.column(column, width=min(width, int(maximum * scale)))
 
 
 def table(
@@ -155,12 +157,13 @@ def table(
         height=height,
         style=style,
     )
+    scale = ui_scale(tree)
     if tree_heading:
         tree.heading("#0", text=t(tree_heading[0]).upper(), anchor="w")
-        tree.column("#0", width=tree_heading[1], stretch=False)
+        tree.column("#0", width=int(tree_heading[1] * scale), stretch=False)
     for key, heading, width, anchor in columns:
         tree.heading(key, text=t(heading).upper(), anchor=anchor)
-        tree.column(key, width=width, anchor=anchor, stretch=anchor == "w")
+        tree.column(key, width=int(width * scale), anchor=anchor, stretch=anchor == "w")
     scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=scroll.set)
     tree.pack(side="left", fill="both", expand=True)
