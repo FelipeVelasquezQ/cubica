@@ -31,6 +31,7 @@ from cubica.interfaces.gui.projection import (
     project,
     solid_colour,
 )
+from cubica.interfaces.gui.styles import size_window
 from cubica.interfaces.gui.theme import (
     AMBER,
     AMBER_DARK,
@@ -91,8 +92,7 @@ class ModelWindow(tk.Toplevel):
         super().__init__(master)
         self.title("3D quantity model")
         self.configure(bg=CANVAS)
-        self.geometry("1280x820")
-        self.minsize(1000, 640)
+        size_window(self, 1280, 820, 1000, 640)
         self.base = plans  # with the take-off's values
         self.plans = plans  # with the values being tried
         self.values = values

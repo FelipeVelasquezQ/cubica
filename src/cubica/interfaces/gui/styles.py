@@ -31,6 +31,24 @@ from cubica.interfaces.gui.theme import (
 )
 
 SELECTED_ROW = "#E7EDF7"
+
+
+def ui_scale(widget: tk.Misc) -> float:
+    """The screen's scale setting (1.0 at 96 DPI, 1.5 at 150 %), in Windows' quarter steps.
+
+    Fonts follow the DPI by themselves because they are sized in points; sizes in pixels use this.
+    """
+    return max(1.0, round(widget.winfo_fpixels("1i") / 96 * 4) / 4)
+
+
+def size_window(window: tk.Wm, width: int, height: int, min_width: int, min_height: int) -> None:
+    """Size ``window`` for a 96-DPI layout, scaled to the screen and kept inside it."""
+    scale = ui_scale(window)
+    room_w, room_h = int(window.winfo_screenwidth() * 0.95), int(window.winfo_screenheight() * 0.9)
+    window.minsize(min(int(min_width * scale), room_w), min(int(min_height * scale), room_h))
+    window.geometry(f"{min(int(width * scale), room_w)}x{min(int(height * scale), room_h)}")
+
+
 HEADING = ("Segoe UI Semibold", 16)
 
 
@@ -42,7 +60,7 @@ def apply_styles(root: tk.Misc) -> ttk.Style:
     _labels(style)
     _buttons(style)
     _inputs(style)
-    _tables(style)
+    _tables(style, ui_scale(root))
     return style
 
 
@@ -155,11 +173,11 @@ def _inputs(style: ttk.Style) -> None:
     style.configure("Card.TRadiobutton", background=PAPER, foreground=INK, font=SMALL)
 
 
-def _tables(style: ttk.Style) -> None:
+def _tables(style: ttk.Style, scale: float) -> None:
     style.configure(
         "Table.Treeview",
         font=SMALL,
-        rowheight=30,
+        rowheight=int(30 * scale),
         background=PAPER,
         fieldbackground=PAPER,
         foreground=INK,
@@ -182,7 +200,11 @@ def _tables(style: ttk.Style) -> None:
     )
     style.map("Table.Treeview.Heading", background=[("active", PAPER_2)])
     style.configure(
-        "Small.Treeview", font=SMALL, rowheight=24, background=PAPER, fieldbackground=PAPER
+        "Small.Treeview",
+        font=SMALL,
+        rowheight=int(24 * scale),
+        background=PAPER,
+        fieldbackground=PAPER,
     )
     style.map(
         "Small.Treeview", background=[("selected", SELECTED_ROW)], foreground=[("selected", INK)]

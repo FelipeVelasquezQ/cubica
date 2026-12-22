@@ -10,6 +10,7 @@ from tkinter import ttk
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.wording import count
 from cubica.interfaces.gui import presenters
+from cubica.interfaces.gui.styles import ui_scale
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
     AMBER_SOFT,
@@ -132,8 +133,9 @@ class ValuesView(View):
         )
         box = card(parent, padding=0)
         box.pack(fill="x")
+        scale = ui_scale(parent)
         for column, width in enumerate(COLUMN_WIDTHS):  # the same columns in every group
-            box.columnconfigure(column, minsize=width, weight=int(column == 3))
+            box.columnconfigure(column, minsize=int(width * scale), weight=int(column == 3))
         for column, text in enumerate(COLUMNS):
             caption(box, text).grid(row=0, column=column, sticky="w", padx=14, pady=(10, 8))
         values = self.app.values()

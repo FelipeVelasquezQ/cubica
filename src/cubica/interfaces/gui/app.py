@@ -49,8 +49,9 @@ from cubica.infrastructure.locales import (
 from cubica.infrastructure.paths import library_path
 from cubica.interfaces import text_reports
 from cubica.interfaces.gui import presenters
+from cubica.interfaces.gui.dpi import enable_dpi_awareness
 from cubica.interfaces.gui.model_view import ModelWindow, PlanModel
-from cubica.interfaces.gui.styles import apply_styles
+from cubica.interfaces.gui.styles import apply_styles, size_window
 from cubica.interfaces.gui.theme import (
     AMBER_DARK,
     CANVAS,
@@ -102,8 +103,7 @@ class CubicaApp(tk.Tk):
     def __init__(self) -> None:
         super().__init__()
         self.title(f"{APP_NAME} - {APP_TAGLINE}")
-        self.geometry("1280x800")
-        self.minsize(1100, 700)
+        size_window(self, 1280, 800, 1100, 700)
         self.configure(bg=CANVAS)
 
         self.plans: list[str] = []
@@ -741,9 +741,11 @@ def main(language: str | None = None) -> None:
     else:
         problem = ""
     use_language(catalogue)
+    display = enable_dpi_awareness()
     app = CubicaApp()
-    if problem:
-        app._log(f"  {problem}\n", "warn")
+    for warning in (problem, display):
+        if warning:
+            app._log(f"  {warning}\n", "warn")
     app.mainloop()
 
 
