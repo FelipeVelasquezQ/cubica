@@ -170,7 +170,25 @@ Start from `examples/templates/`, or try the complete example:
 
 Each [release](https://github.com/FelipeVelasquezQ/cubica/releases) carries
 `Cubica-<version>-windows.zip`, built by the continuous integration: unzip it and run
-`Cubica.exe`. To build it yourself:
+`Cubica.exe`.
+
+### First run on Windows
+
+Windows SmartScreen may say *"Windows protected your PC"*, because `Cubica.exe` is not signed with
+a code-signing certificate yet. The executable is built by GitHub Actions from this repository's
+code ([Release workflow](.github/workflows/release.yml)), never on a personal computer. To open it:
+
+- click **More info → Run anyway**, or
+- before unzipping, right-click the zip → **Properties** → tick **Unblock** → **OK**.
+
+To check that the zip is the one the workflow built, compare its SHA-256 with the
+`Cubica-<version>-windows.zip.sha256` file attached to the same release:
+
+```powershell
+Get-FileHash .\Cubica-<version>-windows.zip -Algorithm SHA256
+```
+
+To build it yourself:
 
 ```bat
 packaging\build.bat
