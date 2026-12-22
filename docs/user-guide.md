@@ -9,6 +9,10 @@ main action, a rail with the four steps and the open plans, and one view per ste
 (`interfaces/gui/views/`). What each view shows is computed by `interfaces/gui/presenters.py`,
 without Tk, and tested without a screen.
 
+The language menu at the top right (**English** / **Español**) is remembered in
+`data/settings.json` and applies from the next start, to the window and to the exported workbook.
+The plan inventory in the activity log stays in English.
+
 ## 1 · Plans
 
 ![Plans](img/app-1-plans.png)

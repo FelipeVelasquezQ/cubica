@@ -33,6 +33,7 @@ from cubica.interfaces.gui.widgets import (
     strong,
     table,
 )
+from cubica.interfaces.language import t
 from cubica.services.classification import CONFIDENT_SCORE
 
 REVIEW_SHOWN = 4
@@ -87,7 +88,7 @@ class QuantitiesView(View):
             button = ttk.Button(bar, text=text, command=lambda k=key: self.filter(k))
             button.pack(side="left", padx=(0, 6))
             self.filters[key] = button
-        ttk.Label(bar, text="Search", style="Dim.TLabel").pack(side="left", padx=(14, 6))
+        ttk.Label(bar, text=t("Search"), style="Dim.TLabel").pack(side="left", padx=(14, 6))
         ttk.Entry(bar, textvariable=self.query, width=22).pack(side="left")
 
         box = card(main, padding=0)
@@ -109,7 +110,7 @@ class QuantitiesView(View):
         self.table.bind("<<TreeviewSelect>>", lambda _e: self._trace_selected())
         self.empty = ttk.Label(
             main,
-            text="Compute the quantities to see them here.",
+            text=t("Compute the quantities to see them here."),
             style="Dim.TLabel",
         )
         self.filter("all")
@@ -135,7 +136,7 @@ class QuantitiesView(View):
             self.tiles[key].set(str(value) if lines else "—", tone=tone if value else "")
         counts = {"all": figures.lines, "assumed": figures.assumed, "measured": figures.measured}
         for key, text in FILTERS:
-            self.filters[key].config(text=f"{text} {counts[key]}")
+            self.filters[key].config(text=f"{t(text)} {counts[key]}")
         self._fill_table()
         self._fill_review()
 
@@ -162,21 +163,21 @@ class QuantitiesView(View):
             shown = [x for x in lines if presenters.matches(x, query, self.origin)]
             if not shown:
                 continue
-            tree.insert("", "end", values=("", chapter, "", "", "", ""), tags=("chapter",))
+            tree.insert("", "end", values=("", t(chapter), "", "", "", ""), tags=("chapter",))
             for line in shown:
                 n = self.lines.index(line)
                 flagged = n in self._flagged
-                description = line.description + (" · may be counted twice" if flagged else "")
                 row = tree.insert(
                     "",
                     "end",
                     iid=f"line:{n}",
                     values=(
                         line.cost_code or "—",
-                        description,
+                        t(line.description)
+                        + (" · " + t("may be counted twice") if flagged else ""),
                         line.unit,
                         f"{line.quantity:,.2f}",
-                        presenters.origin_label(line),
+                        t(presenters.origin_label(line)),
                         ", ".join(line.layers),
                     ),
                     tags=("flag",) if flagged else (),
@@ -203,11 +204,13 @@ class QuantitiesView(View):
         if line is None:
             return
         ttk.Label(
-            top, text=f"SELECTED LINE · {line.cost_code or 'no cost code'}", style="Caption.TLabel"
+            top,
+            text=f"{t('SELECTED LINE')} · {line.cost_code or t('no cost code')}",
+            style="Caption.TLabel",
         ).pack(anchor="w")
         tk.Label(
             top,
-            text=line.description,
+            text=t(line.description),
             bg=CANVAS,
             fg=INK,
             font=("Segoe UI Semibold", 12),
@@ -215,7 +218,11 @@ class QuantitiesView(View):
             justify="left",
         ).pack(anchor="w", pady=(2, 0))
         tk.Label(
-            top, text=f"{line.quantity:,.2f} {line.unit}", bg=CANVAS, fg=INK, font=("Consolas", 18)
+            top,
+            text=f"{line.quantity:,.2f} {line.unit}",
+            bg=CANVAS,
+            fg=INK,
+            font=("Consolas", 18),
         ).pack(anchor="w", pady=(0, 10))
 
         sources = presenters.contributing_items(line, self.items)
@@ -234,7 +241,9 @@ class QuantitiesView(View):
                 how = presenters.evidence_strength(layer, CONFIDENT_SCORE)
                 tk.Label(
                     measured,
-                    text=f"Recognised as {presenters.concept_label(layer.concept).lower()} · {how}",
+                    text=t(
+                        f"Recognised as {presenters.concept_label(layer.concept).lower()} · {how}"
+                    ),
                     bg=PAPER,
                     fg=DIM,
                     font=SMALL,
@@ -254,19 +263,19 @@ class QuantitiesView(View):
                 name, value = presenters.assumption_entry(key, values, symbols)
                 tk.Label(
                     grid,
-                    text=name,
+                    text=t(name),
                     bg=PAPER,
                     fg=INK,
                     font=SMALL,
                     wraplength=WRAP - 110,
                     justify="left",
                 ).grid(row=row, column=0, sticky="w", pady=(0, 2))
-                tk.Label(grid, text=value, bg=PAPER, fg=INK, font=DATA).grid(
+                tk.Label(grid, text=t(value), bg=PAPER, fg=INK, font=DATA).grid(
                     row=row, column=1, sticky="ne", padx=(8, 0)
                 )
             ttk.Button(
                 assumed,
-                text="Change values",
+                text=t("Change values"),
                 style="Link.TButton",
                 command=lambda: self.app.show_view("values"),
             ).pack(anchor="w", pady=(6, 0))
@@ -295,7 +304,7 @@ class QuantitiesView(View):
                 )
                 tk.Label(
                     legend,
-                    text=name,
+                    text=t(name),
                     bg=PAPER_2,
                     fg=DIM,
                     font=SMALL,
@@ -313,7 +322,7 @@ class QuantitiesView(View):
             anchor="w", pady=(0, 6)
         )
         for warning in self.warnings[:REVIEW_SHOWN]:
-            subject, text = presenters.review_point(warning)
+            subject, text = presenters.review_point(t(warning))
             background = AMBER_SOFT
             point = tk.Frame(box, bg=background, padx=10, pady=8)
             point.pack(fill="x", pady=(0, 6))
@@ -340,7 +349,7 @@ class QuantitiesView(View):
         if rest > 0:
             tk.Label(
                 box,
-                text=f"{rest} more · all listed in the Review sheet of the workbook",
+                text=f"{rest} " + t("more · all listed in the Review sheet of the workbook"),
                 bg=CANVAS,
                 fg=DIM,
                 font=SMALL,

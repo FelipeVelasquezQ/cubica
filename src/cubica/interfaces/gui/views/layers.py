@@ -24,6 +24,7 @@ from cubica.interfaces.gui.theme import (
 )
 from cubica.interfaces.gui.views.base import View
 from cubica.interfaces.gui.widgets import ScrolledFrame, caption, card, fit_column, strong, table
+from cubica.interfaces.language import t
 from cubica.services.classification import CONFIDENT_SCORE
 
 CONCEPT_COLOURS = ["#E09B2D", "#3FA96B", "#5B84C4", "#9C6ADE", "#C98A64", "#2C9CA8", "#D9584A"]
@@ -94,13 +95,15 @@ class LayersView(View):
         bar = card(main, padding=12)
         bar.pack(fill="x", pady=(12, 0))
         self.btn_save = ttk.Button(
-            bar, text="Save answers", style="Chosen.TButton", command=self.save
+            bar, text=t("Save answers"), style="Chosen.TButton", command=self.save
         )
         self.btn_save.pack(side="right")
         tk.Label(
             bar,
-            text="Select a layer to change what it is. Your answers are remembered: the next "
-            "plan with these layer names will not ask again.",
+            text=t(
+                "Select a layer to change what it is. Your answers are remembered: the next "
+                "plan with these layer names will not ask again."
+            ),
             bg=PAPER,
             fg=INK,
             font=SMALL,
@@ -123,10 +126,12 @@ class LayersView(View):
         layers = self._all_layers()
         recognised = [x for x in layers if x.concept]
         weak = [x for x in recognised if not presenters.is_confident(x, CONFIDENT_SCORE)]
-        self.heading.config(text=f"{len(recognised)} layers recognised")
+        self.heading.config(text=t(f"{len(recognised)} layers recognised"))
         self.counts.config(
-            text=f"{len(weak)} need your confirmation · {len(layers) - len(recognised)} are "
-            f"annotation, empty or not recognised"
+            text=t(
+                f"{len(weak)} need your confirmation · {len(layers) - len(recognised)} are "
+                f"annotation, empty or not recognised"
+            )
         )
         self._fill_table()
         self._fill_decisions()
@@ -180,14 +185,14 @@ class LayersView(View):
         elif layer.concept:
             concept = presenters.concept_label(layer.concept)
             if not presenters.is_confident(layer, CONFIDENT_SCORE):
-                concept = f"Confirm: {concept}"
+                concept = f"{t('Confirm')}: {t(concept)}"
         else:
             concept = presenters.concept_label(None)
         return (
-            concept,
-            presenters.evidence_strength(layer, CONFIDENT_SCORE),
+            t(concept),
+            t(presenters.evidence_strength(layer, CONFIDENT_SCORE)),
             presenters.evidence_text(layer),
-            presenters.found_on_plan(layer),
+            t(presenters.found_on_plan(layer)),
         )
 
     def _label(self, concept: str) -> str:
@@ -239,7 +244,7 @@ class LayersView(View):
     def _update_save(self) -> None:
         answers = len(self.answers)
         self.btn_save.config(
-            text=f"Save {count(answers, 'answer')}" if answers else "Save answers",
+            text=t(f"Save {count(answers, 'answer')}" if answers else "Save answers"),
             state="normal" if answers and not self.app.busy else "disabled",
         )
 
@@ -257,7 +262,7 @@ class LayersView(View):
         if not pending:
             tk.Label(
                 self.decisions,
-                text="None: the plan can be measured as drawn.",
+                text=t("None: the plan can be measured as drawn."),
                 bg=PAPER,
                 fg=DIM,
                 font=SMALL,
@@ -275,7 +280,7 @@ class LayersView(View):
         ).pack(anchor="w", pady=(8, 0))
         tk.Label(
             box,
-            text=presenters.decision_question(decision),
+            text=t(presenters.decision_question(decision)),
             bg=PAPER,
             fg=DIM,
             font=SMALL,
@@ -285,7 +290,7 @@ class LayersView(View):
         if not presenters.answerable(decision):
             tk.Label(
                 box,
-                text=presenters.review_hint(decision),
+                text=t(presenters.review_hint(decision)),
                 bg=PAPER,
                 fg=DIM,
                 font=SMALL,
@@ -299,7 +304,7 @@ class LayersView(View):
         for option in RULES[decision.rule].options:
             button = ttk.Button(
                 row,
-                text=presenters.option_label(option, None if chosen else decision.suggested),
+                text=t(presenters.option_label(option, None if chosen else decision.suggested)),
                 style="Chosen.TButton" if option == chosen else "Light.TButton",
                 command=lambda o=option: self.app.answer_decision(state.path, decision, o),
             )
@@ -318,9 +323,9 @@ class LayersView(View):
         plans = self.app.analysed()
         state = state or (plans[0] if plans else None)
         if state is None:
-            c.create_text(12, 12, anchor="nw", text="No plan yet", fill=DIM, font=SMALL)
+            c.create_text(12, 12, anchor="nw", text=t("No plan yet"), fill=DIM, font=SMALL)
             return
-        self.preview_title.config(text=f"PLAN · {state.name}")
+        self.preview_title.config(text=f"{t('PLAN')} · {state.name}")
         concept = {x.layer: x.concept for x in state.layers}
         colours = {
             name: CONCEPT_COLOURS[i % len(CONCEPT_COLOURS)]
@@ -334,7 +339,7 @@ class LayersView(View):
         boxes = [e.bbox for e in shapes if e.bbox]
         if not boxes:
             c.create_text(
-                12, 12, anchor="nw", text="Nothing drawn in model space", fill=DIM, font=SMALL
+                12, 12, anchor="nw", text=t("Nothing drawn in model space"), fill=DIM, font=SMALL
             )
             return
         x0, y0, x1, y1 = presenters.preview_extent(boxes)
@@ -364,6 +369,5 @@ class LayersView(View):
             item = tk.Frame(self.legend, bg=PAPER)
             item.grid(row=n // LEGEND_COLUMNS, column=n % LEGEND_COLUMNS, sticky="w", padx=(0, 10))
             tk.Frame(item, bg=colour, width=10, height=10).pack(side="left")
-            tk.Label(item, text=presenters.concept_label(name), bg=PAPER, fg=INK, font=SMALL).pack(
-                side="left", padx=(4, 0)
-            )
+            label = t(presenters.concept_label(name))
+            tk.Label(item, text=label, bg=PAPER, fg=INK, font=SMALL).pack(side="left", padx=(4, 0))

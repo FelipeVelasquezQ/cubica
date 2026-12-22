@@ -56,8 +56,10 @@ Layout: `src/cubica/{domain,services,infrastructure,interfaces}` (src layout, se
 ## 4. Conventions
 
 - **English only**: identifiers, comments, docstrings, UI text, messages, data keys and docs.
-  Exception: regex patterns that match drawing content keep the languages found in real plans
-  (Spanish, English, …).
+  Exceptions: regex patterns that match drawing content keep the languages found in real plans
+  (Spanish, English, …); the translations in `data/locales/<code>.json`, which the user chooses
+  for the window and the workbook. Code still writes every UI text in English and words it
+  through `interfaces/language.t()`.
 - Python 3.12, type hints on every public function, `dataclass(frozen=True)` for value objects.
 - `snake_case` functions/modules, `PascalCase` classes, `UPPER_CASE` constants.
 - Catch specific exceptions. `except Exception: pass` is forbidden; if a failure is tolerated,
@@ -115,10 +117,11 @@ the search).
 | `src/cubica/domain/model3d.py` | Quantity model: solids per concept, levels from assumptions, stacking checks |
 | `src/cubica/domain/units.py` | Drawing unit resolution (header checked against extents) |
 | `src/cubica/domain/models.py` | Dataclasses exchanged between layers |
+| `src/cubica/domain/translation.py` | Language catalogue: exact phrases and patterns that word English texts |
 | `src/cubica/services/` | Use cases: classification, diagnosis, plan analysis with answered decisions, inventory, measurement, linking, quick take-off (shared by the GUI and `cubica takeoff`), 3D model |
 | `src/cubica/infrastructure/dxf/` | DXF opening/repair/units, geometry, entity extraction |
-| `src/cubica/infrastructure/` | DWG conversion, Excel workbooks, library/memory JSON, paths |
-| `src/cubica/interfaces/` | CLI, text reports, Tkinter GUI: shell, one view per step, presenters (display logic without Tk), 3D quantity model window |
-| `data/` | `library.json` (assemblies) and `learned_layers.json` (layer memory) |
+| `src/cubica/infrastructure/` | DWG conversion, Excel workbooks, library/memory JSON, language catalogues and setting (`locales.py`), paths |
+| `src/cubica/interfaces/` | CLI, text reports, current language (`language.py`), Tkinter GUI: shell, one view per step, presenters (display logic without Tk), 3D quantity model window |
+| `data/` | `library.json` (assemblies), `learned_layers.json` (layer memory) and `locales/` (translations) |
 | `tests/` | unit, service, regression (golden) and architecture tests |
 | `packaging/` | PyInstaller spec, build script, icons |

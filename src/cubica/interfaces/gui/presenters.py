@@ -26,6 +26,7 @@ from cubica.domain.models import (
 )
 from cubica.domain.tables import ASSUMPTIONS
 from cubica.domain.takeoff import consolidate, consolidation_key, double_counted_pedestals
+from cubica.interfaces.language import t
 from cubica.interfaces.text_reports import layer_measure
 
 OTHER_CHAPTER = "Other line items"
@@ -37,9 +38,13 @@ ANSWERABLE_RULES = {"OUTLIER_ENTITY"}
 # Values that are not on the plan
 
 
-def assumption_label(key: str) -> str:
-    """The one way an assumption is named on screen: ``wall_height`` -> ``Wall height``."""
-    return key.replace("_", " ").capitalize()
+def name_of(key: str) -> str:
+    """The one way a key is named on screen: ``wall_height`` -> ``Wall height``, or the name the
+    current language gives it."""
+    worded = t(key)
+    if worded == key:
+        worded = key.replace("_", " ")
+    return worded[:1].upper() + worded[1:]
 
 
 def number_text(value: float, unit: str) -> str:
@@ -96,9 +101,9 @@ def assumption_entry(
     names it when ``names`` (from :func:`symbol_names`) has it."""
     if key in ASSUMPTIONS:
         default = ASSUMPTIONS[key]
-        return assumption_label(key), format_value(values.get(key, default.value), default.unit)
+        return name_of(key), format_value(values.get(key, default.value), default.unit)
     code, _equals, value = key.partition("=")
-    name, unit = (names or {}).get(code, (assumption_label(code.strip("_")), ""))
+    name, unit = (names or {}).get(code, (name_of(code.strip("_")), ""))
     if unit and re.fullmatch(r"-?\d+(\.\d+)?", value):  # not a list, such as openings
         value = format_value(float(value), unit)
     return f"{name} · library", value
@@ -117,7 +122,7 @@ def formula_legend(
             if symbol in names:
                 legend[symbol] = names[symbol][0]
             elif symbol in ASSUMPTIONS:
-                legend[symbol] = assumption_label(symbol)
+                legend[symbol] = name_of(symbol)
             elif symbol in PLAN_SYMBOLS:
                 legend[symbol] = PLAN_SYMBOLS[symbol][0]
     return list(legend.items())
@@ -229,7 +234,7 @@ def evidence_strength(layer: LayerClassification, confident_score: int) -> str:
 
 def evidence_text(layer: LayerClassification) -> str:
     """The labels, block names and layer names that point to the layer's concept."""
-    found = [f"{e.signal}: {e.text}" for e in layer.evidence if e.concept == layer.concept]
+    found = [f"{t(e.signal)}: {e.text}" for e in layer.evidence if e.concept == layer.concept]
     return "; ".join(dict.fromkeys(found)) or "—"
 
 
@@ -243,7 +248,7 @@ def found_on_plan(layer: LayerClassification) -> str:
 
 
 def concept_label(concept: str | None) -> str:
-    return concept.replace("_", " ").capitalize() if concept else "Not recognised"
+    return name_of(concept) if concept else t("Not recognised")
 
 
 def answerable(decision: Decision) -> bool:

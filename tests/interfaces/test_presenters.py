@@ -29,7 +29,7 @@ def _line(description, assumptions=(), layers=("L",), cost_code=None):
 
 
 def test_every_assumption_is_named_and_written_one_way():
-    assert presenters.assumption_label("wall_height") == "Wall height"
+    assert presenters.name_of("wall_height") == "Wall height"
     assert presenters.format_value(2.8, "m") == "2.80 m"
     assert presenters.format_value(8, "ea") == "8 ea"
     assert presenters.format_value(0.05, "-") == "0.05"  # a fraction has no unit

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import openpyxl
 
@@ -120,6 +121,22 @@ def test_demo_writes_plans_and_workbook(tmp_path, capsys):
     assert "7 points to review" in capsys.readouterr().out
     names = {p.name for p in tmp_path.iterdir()}
     assert {"Warehouse_ground_floor.dxf", "Warehouse_roof.dxf", "Quantities.xlsx"} <= names
+
+
+def test_demo_writes_the_workbook_in_spanish(tmp_path):
+    import openpyxl
+
+    assert main(["demo", str(tmp_path), "--language", "es"]) == 0
+    book = openpyxl.load_workbook(tmp_path / "Quantities.xlsx")
+    assert book.sheetnames[:2] == ["Proyecto", "Cantidades"]
+    review = [row[0].value for row in book["Revisión"].iter_rows(min_row=4)]
+    english = re.compile(r"\b(the|is|was|line item|measured)\b")
+    assert review and not [text for text in review if english.search(text)]
+
+
+def test_an_unknown_language_is_refused(tmp_path, capsys):
+    assert main(["demo", str(tmp_path), "--language", "fr"]) == 1
+    assert "No catalogue for language 'fr'" in capsys.readouterr().out
 
 
 def test_takeoff_reports_an_unreadable_plan(tmp_path, capsys):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -57,12 +58,12 @@ def _footing_layer(path):
             "conduit_fittings",
             7.5,
         ),
-        # 100 m of #4 bar x 0.99 kg/m = 99 kg
+        # 100 m of #4 bar x 0.994 kg/m = 99.4 kg
         (
             _layer("VAR", "rebar", 10, 100.0, "linear_regular"),
             "Reinforcing steel",
             "rebar_kg_per_m",
-            99,
+            99.4,
         ),
     ],
 )
@@ -369,6 +370,18 @@ def test_columns_drawn_as_outlines_without_a_profile_are_concrete(library):
     assert any("quantified as concrete" in w for w in warnings)
 
 
+def test_the_profile_the_column_warnings_suggest_is_recognised(library):
+    # the warnings tell the user how to name a steel profile; that name must then work
+    lines = _layer("COLUMNAS", "column", 6)
+    outlines = LayerClassification(
+        "COLUMNAS", "area", "m2", 6, 7.2, 0.54, 6, 0.3, "column", None, 3, (), count=6
+    )
+    for layer in (lines, outlines):
+        _, warnings = build_line_items([layer], library)
+        suggested = re.search(r"for example '([^']+)'", " ".join(warnings)).group(1)
+        assert profile_weight(suggested) is not None, suggested
+
+
 def test_a_suspended_slab_is_flagged(library):
     slab = LayerClassification(
         "LOSA DE ENTREPISO", "area", "m2", 1, 36.0, 80.0, 1, 36.0, "slab", None, 3, (), count=1
@@ -385,3 +398,9 @@ def test_a_suspended_slab_is_flagged(library):
         # level marks are normal on a slab on grade; "contrapiso" wins over a stray word
         _items, warnings = build_line_items([replace(slab, layer=name)], library)
         assert not any("suspended slab" in w for w in warnings), name
+
+
+def test_one_weight_for_a_number_4_bar():
+    from cubica.domain.tables import ASSUMPTIONS, REBAR_WEIGHT
+
+    assert ASSUMPTIONS["rebar_kg_per_m"].value == REBAR_WEIGHT[4]

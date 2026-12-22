@@ -16,9 +16,7 @@ from math import ceil, floor, sqrt
 from typing import Any
 
 from cubica.domain.formulas import FormulaError, evaluate
-
-# Linear weight of deformed reinforcing bars, kg/m, by bar number (eighths of an inch).
-REBAR_WEIGHT = {3: 0.560, 4: 0.994, 5: 1.552, 6: 2.235, 7: 3.042, 8: 3.973}
+from cubica.domain.tables import REBAR_WEIGHT
 
 
 def rebar_weight(bar_number: int, length: float, count: float) -> float:

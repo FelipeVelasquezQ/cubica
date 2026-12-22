@@ -28,6 +28,7 @@ from cubica.interfaces.gui.theme import (
     RED_DARK,
     SMALL,
 )
+from cubica.interfaces.language import t
 
 TONES = {"": INK, "warn": AMBER_DARK, "bad": RED_DARK, "ok": GREEN_DARK}
 
@@ -51,15 +52,15 @@ class KpiTile(tk.Frame):
         self.configure(padx=16, pady=12)
         self.figure = tk.Label(self, bg=PAPER, fg=INK, font=FIGURE, anchor="w")
         self.figure.pack(fill="x")
-        self.caption = tk.Label(self, text=caption, bg=PAPER, fg=DIM, font=SMALL, anchor="w")
+        self.caption = tk.Label(self, text=t(caption), bg=PAPER, fg=DIM, font=SMALL, anchor="w")
         self.caption.pack(fill="x")
         self.note = tk.Label(self, bg=PAPER, fg=DIM, font=SMALL, anchor="w")
 
     def set(self, figure: str, tone: str = "", caption: str | None = None, note: str = "") -> None:
         self.figure.config(text=figure, fg=TONES[tone])
         if caption is not None:
-            self.caption.config(text=caption)
-        self.note.config(text=note, fg=TONES["warn"] if note.startswith(("+", "-")) else DIM)
+            self.caption.config(text=t(caption))
+        self.note.config(text=t(note), fg=TONES["warn"] if note.startswith(("+", "-")) else DIM)
         if note:
             self.note.pack(fill="x")
         else:
@@ -73,7 +74,7 @@ class StepButton(tk.Frame):
 
     def __init__(self, parent: tk.Misc, number: int, text: str, command: Callable[[], None]):
         super().__init__(parent, bg=PAPER, cursor="hand2", padx=10, pady=7)
-        self.number, self.text, self.command = number, text, command
+        self.number, self.text, self.command = number, t(text), command
         self.badge = tk.Canvas(
             self, width=self.BADGE, height=self.BADGE, bg=PAPER, highlightthickness=0
         )
@@ -93,7 +94,7 @@ class StepButton(tk.Frame):
         self.state = state or self.state
         self.current = self.current if current is None else current
         if note is not None:
-            self.note.config(text=note)
+            self.note.config(text=t(note))
             if note:
                 self.note.pack(anchor="w")
             else:
@@ -155,10 +156,10 @@ def table(
         style=style,
     )
     if tree_heading:
-        tree.heading("#0", text=tree_heading[0].upper(), anchor="w")
+        tree.heading("#0", text=t(tree_heading[0]).upper(), anchor="w")
         tree.column("#0", width=tree_heading[1], stretch=False)
     for key, heading, width, anchor in columns:
-        tree.heading(key, text=heading.upper(), anchor=anchor)
+        tree.heading(key, text=t(heading).upper(), anchor=anchor)
         tree.column(key, width=width, anchor=anchor, stretch=anchor == "w")
     scroll = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=scroll.set)
@@ -279,7 +280,7 @@ class ChipRow(tk.Frame):
 
 def caption(parent: tk.Misc, text: str, background: str = PAPER) -> tk.Label:
     """An upper-case section caption."""
-    return tk.Label(parent, text=text.upper(), bg=background, fg=DIM, font=CAPTION, anchor="w")
+    return tk.Label(parent, text=t(text).upper(), bg=background, fg=DIM, font=CAPTION, anchor="w")
 
 
 def elide(text: str, width: int, font: tuple = LABEL, root: tk.Misc | None = None) -> str:
@@ -297,4 +298,4 @@ def elide(text: str, width: int, font: tuple = LABEL, root: tk.Misc | None = Non
 
 
 def strong(parent: tk.Misc, text: str = "", background: str = PAPER, **options) -> tk.Label:
-    return tk.Label(parent, text=text, bg=background, fg=INK, font=LABEL, anchor="w", **options)
+    return tk.Label(parent, text=t(text), bg=background, fg=INK, font=LABEL, anchor="w", **options)

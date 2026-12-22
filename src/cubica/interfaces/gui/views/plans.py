@@ -22,6 +22,7 @@ from cubica.interfaces.gui.theme import (
 )
 from cubica.interfaces.gui.views.base import View
 from cubica.interfaces.gui.widgets import caption, card, report_text, strong
+from cubica.interfaces.language import t
 
 CARDS_PER_ROW = 3
 
@@ -33,18 +34,18 @@ class PlansView(View):
         super().__init__(parent, app)
         top = ttk.Frame(self, style="Canvas.TFrame")
         top.pack(fill="x", padx=28, pady=(22, 0))
-        ttk.Label(top, text="Plans", style="Heading.TLabel").pack(side="left")
-        ttk.Button(top, text="Save the log…", style="Light.TButton", command=app.save_text).pack(
+        ttk.Label(top, text=t("Plans"), style="Heading.TLabel").pack(side="left")
+        ttk.Button(top, text=t("Save the log…"), style="Light.TButton", command=app.save_text).pack(
             side="right"
         )
         ttk.Button(
-            top, text="Open output folder", style="Light.TButton", command=app.open_output_folder
+            top, text=t("Open output folder"), style="Light.TButton", command=app.open_output_folder
         ).pack(side="right", padx=(0, 8))
         self.cards = tk.Frame(self, bg=CANVAS)
         self.cards.pack(fill="x", padx=28, pady=(14, 0))
         self.package = tk.Frame(self, bg=CANVAS)
         self.package.pack(fill="x", padx=28)
-        ttk.Label(self, text="ACTIVITY", style="Caption.TLabel").pack(
+        ttk.Label(self, text=t("ACTIVITY"), style="Caption.TLabel").pack(
             anchor="w", padx=28, pady=(18, 6)
         )
         log = tk.Frame(self, bg=CANVAS)
@@ -68,8 +69,10 @@ class PlansView(View):
             strong(empty, "No plan yet").pack(anchor="w")
             tk.Label(
                 empty,
-                text="Add DWG or DXF plans: CUBICA reads them, recognises their layers and "
-                "asks only for what the plan does not give.",
+                text=t(
+                    "Add DWG or DXF plans: CUBICA reads them, recognises their layers and "
+                    "asks only for what the plan does not give."
+                ),
                 bg=PAPER,
                 fg=DIM,
                 font=SMALL,
@@ -78,7 +81,7 @@ class PlansView(View):
                 wraplength=640,
             ).pack(anchor="w", pady=(4, 10))
             ttk.Button(
-                empty, text="Add plans…", style="Action.TButton", command=self.app.open_plans
+                empty, text=t("Add plans…"), style="Action.TButton", command=self.app.open_plans
             ).pack(anchor="w")
             return
         for n, path in enumerate(self.app.plans):
@@ -109,11 +112,11 @@ class PlansView(View):
             frame = tk.Frame(columns, bg=PAPER)
             frame.grid(row=0, column=n, sticky="nw", padx=(0 if n == 0 else 16, 0))
             columns.columnconfigure(n, weight=1, uniform="package")
-            title = f"{column.title} · {len(column.entries)}"
+            title = f"{t(column.title)} · {len(column.entries)}"
             tk.Label(frame, text=title, bg=PAPER, fg=tones[column.tone], font=LABEL).pack(
                 anchor="w"
             )
-            text = ", ".join(column.entries) if column.entries else "None"
+            text = ", ".join(map(t, column.entries)) if column.entries else t("None")
             tk.Label(
                 frame,
                 text=text,
@@ -130,19 +133,19 @@ class PlansView(View):
         state = self.app.states.get(path)
         strong(box, Path(path).name).pack(anchor="w")
         if state is None:
-            tk.Label(box, text="Reading…", bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
+            tk.Label(box, text=t("Reading…"), bg=PAPER, fg=DIM, font=SMALL).pack(anchor="w")
             return box
         inferred = state.drawing.units.inferred
         tk.Label(
             box,
-            text=presenters.units_text(state.drawing),
+            text=t(presenters.units_text(state.drawing)),
             bg=PAPER,
             fg=AMBER_DARK if inferred else GREEN_DARK,
             font=SMALL,
             anchor="w",
         ).pack(anchor="w", pady=(2, 0))
         tk.Label(
-            box, text=presenters.plan_summary(state), bg=PAPER, fg=INK, font=SMALL, anchor="w"
+            box, text=t(presenters.plan_summary(state)), bg=PAPER, fg=INK, font=SMALL, anchor="w"
         ).pack(anchor="w")
         open_decisions = len(state.open_decisions)
         warnings = len(state.drawing.warnings)

@@ -72,6 +72,9 @@ def convert(
 
     target = Path(target_dir) if target_dir else dwg.parent / CACHE_FOLDER
     target.mkdir(parents=True, exist_ok=True)
+    output = target / (dwg.stem + ".dxf")
+    # A failed run leaves no file behind, so an earlier conversion must not survive it.
+    output.unlink(missing_ok=True)
 
     # ODA converts whole folders, not single files: isolate the DWG in a temporary folder.
     with tempfile.TemporaryDirectory() as tmp:
@@ -90,7 +93,6 @@ def convert(
         except OSError as exc:
             raise ConversionError(f"The conversion failed:\n{exc}") from exc
 
-    output = target / (dwg.stem + ".dxf")
     if output.exists():
         return str(output)
     # Never fall back to another DXF of the shared cache folder: it may be a different plan.
@@ -114,6 +116,8 @@ def prepare(paths: list[str], notify: Callable[[str], None] | None = None) -> li
             output.append(raw)
             continue
         if suffix != ".dwg":
+            if notify:
+                notify(f"    {path.name} - skipped: CUBICA reads DWG and DXF plans only")
             continue
         target = path.parent / CACHE_FOLDER
         previous = target / (path.stem + ".dxf")

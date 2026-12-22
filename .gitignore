@@ -25,6 +25,9 @@ dist/
 *.dxf
 _dxf/
 
+# The language chosen in the window belongs to the user
+data/settings.json
+
 # Run outputs written by the CLI and the GUI
 *.xlsx
 !examples/**/*.xlsx

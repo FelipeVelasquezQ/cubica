@@ -25,6 +25,8 @@ if errorlevel 1 exit /b 1
 
 echo  [3/3] Copying the editable data next to the executable...
 copy /Y data\library.json dist\ >nul
+if not exist dist\locales mkdir dist\locales
+copy /Y data\locales\*.json dist\locales\ >nul
 REM the layer memory belongs to the user: never overwrite it on a rebuild
 if not exist dist\learned_layers.json copy data\learned_layers.json dist\ >nul
 if not exist dist\templates mkdir dist\templates
@@ -37,6 +39,7 @@ echo  Done. dist\ contains:
 echo      Cubica.exe            the application (double click)
 echo      library.json          assemblies (editable, no rebuild needed)
 echo      learned_layers.json   layer memory
+echo      locales\             language catalogues (es.json: Spanish)
 echo      templates\            example project, mapping and link files
 echo      LICENSE.txt           MIT license
 endlocal
