@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" alt="A tour of CUBICA: open two demonstration plans, confirm layers, give missing values, trace each quantity, check it in 3D and export to Excel, where every line says whether it was measured or assumed" width="960"><br>
+  <img src="docs/img/demo.webp" alt="A tour of CUBICA: open two demonstration plans, confirm layers, give missing values, trace each quantity, check it in 3D and export to Excel, where every line says whether it was measured or assumed" width="960"><br>
   <sub>▶️ <a href="https://github.com/FelipeVelasquezQ/cubica/releases/tag/v0.4.1">Watch it in 1080p</a></sub>
 </p>
 
