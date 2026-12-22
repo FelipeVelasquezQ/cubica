@@ -276,9 +276,7 @@ to a folder of DWG files (requires ODA File Converter).
 | `docs/` | Architecture, measurement criteria, accuracy and limits, roadmap. |
 
 Measurement criteria, the concept-to-assembly map and default assumptions are listed in
-[docs/measurement-criteria.md](docs/measurement-criteria.md). What is verified, what is assumed
-and the known limits are in [docs/accuracy.md](docs/accuracy.md); next steps in
-[docs/roadmap.md](docs/roadmap.md).
+[docs/measurement-criteria.md](docs/measurement-criteria.md).
 
 </details>
 
